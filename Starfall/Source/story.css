@@ -1,0 +1,17 @@
+#story{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:end;padding-bottom:2.4cqw;background:linear-gradient(#10092487,#110625cc)}
+main:has(#story:not([hidden])) :is(#bar,#pad,#steps){visibility:hidden}
+#story article{flex:none;width:73cqw;border:2px solid var(--accent);border-radius:2cqw;display:grid;grid-template-columns:1fr;gap:0 1.6cqw;align-items:center;text-align:left;padding:1.2cqw 2.2cqw;background:linear-gradient(130deg,#302651,#14132f);box-shadow:0 1cqw 4cqw #0902219e}
+/* The panel and stage travel together, including when the line wraps. */
+#story canvas{flex:none;width:100%;height:auto;aspect-ratio:8/3;margin-bottom:-1.6cqw;z-index:-1;pointer-events:none}
+#story p{font-size:2cqw;line-height:1.25;margin:.36cqw 0 .8cqw;min-height:5cqw;color:white}
+#story b{font:bold 2.25cqw Georgia;color:var(--accent)}
+#story footer{display:flex;justify-content:space-between;align-items:center;gap:1cqw}
+#story button{min-height:3.3cqw;padding:0 1.5cqw;font-size:1.5cqw}
+#story .next{color:#181432;background:var(--accent);text-shadow:none}
+#story small{font-size:1.25cqw;color:white}
+@media(max-aspect-ratio:1/1){
+ #story{position:fixed;justify-content:center;padding-bottom:0;background:#0c07274d}
+ #story article{width:94vw;grid-template-columns:1fr;padding:4vw;gap:2vw}
+ #story b{font-size:5vw}#story p{font-size:4.3vw;min-height:16vw}#story footer{grid-column:1/-1}
+ #story button{font-size:4vw;min-height:10vw;padding:1vw 4vw}#story small{font-size:3vw}
+}

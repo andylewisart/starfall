@@ -1,0 +1,72 @@
+#map{gap:.45em;padding:0 1em;color:#fff0c2}
+#map svg{stroke-width:1.6}
+#atlas{
+ --honey:#ffdf97;--night:#100e28;
+ width:min(100vw,177.77778dvh);height:min(56.25vw,100dvh);
+ max-width:none;max-height:none;container-type:inline-size;isolation:isolate;
+ margin:auto;padding:0;border:0;overflow:hidden;background:var(--night);color:#fff9e9;
+}
+#atlas::backdrop{background:#080d1e}
+#atlas[open]{display:grid;grid-template-rows:9cqw 1fr 7cqw}
+#atlas .scenery,#atlas:before{position:absolute;inset:0;height:100%;width:100%;pointer-events:none;z-index:-1}
+#atlas .scenery{object-fit:cover;opacity:.58}
+#atlas:before{content:"";z-index:0;background:linear-gradient(#11122cf5,#21183644 34%,#19143144 60%,#0b0c27eb),radial-gradient(ellipse,#11103900,#070c26a6)}
+#atlas header,#atlas footer{position:relative;display:flex;gap:1.4cqw;align-items:center;padding:0 3cqw}
+#atlas header{border-bottom:1px solid #ffdb9238}
+#atlas header svg{width:5.4cqw;height:5.4cqw;stroke:var(--honey);stroke-width:1.5}
+#atlas small{color:var(--honey);font-size:1.1cqw}
+#atlas h2{margin:0;font:bold 2.92cqw Georgia}
+#atlas :is(header,footer) button{flex:none;margin-left:auto;min-height:3.7cqw;padding:0 1.5em;font-size:1.45cqw}
+#atlas header button{background:linear-gradient(#fff5c4,#ffc66c);color:var(--night);text-shadow:none}
+#atlas footer{border-top:1px solid #edcf8955;background:#100f26c7;font-weight:600;font-size:1.64cqw}
+#atlas footer:before{content:'✦';color:var(--honey);font-size:2.6cqw}
+.trails{position:relative}
+.trails svg{position:absolute;width:100%;height:100%;overflow:visible}
+.trails path{vector-effect:non-scaling-stroke;stroke:var(--honey);stroke-linecap:round;stroke-width:.32cqw;stroke-dasharray:.32cqw .74cqw}
+.trails .outline{stroke:#12132fb3;stroke-width:.72cqw;stroke-dasharray:none}
+.trails .visited{stroke:#9ef5ed;stroke-dasharray:none}
+.trails path.locked{stroke:#cec8e0}
+#atlas .place{
+ --size:8.1cqw;position:absolute;display:grid;justify-items:center;gap:.18cqw;
+ width:max-content;min-width:0;min-height:0;padding:0;transform:translate(-50%,calc(var(--size) * -.5));
+ background:none;color:inherit;border:0;box-shadow:none;border-radius:.6em;font-size:1.25cqw;
+ text-shadow:0 1px 3px #070520,0 0 .36em #070520;
+}
+.place canvas{width:var(--size);aspect-ratio:1;object-fit:cover;border:.25cqw solid #fff0ca;border-radius:50%;background:#232142;box-shadow:0 0 0 .28cqw #1a193d,0 .3cqw 1.3cqw #040620b0;transition:box-shadow .16s}
+.place.locked canvas{filter:saturate(.24) brightness(.74)}
+.place b,.place span{position:relative;background:#11102bee;border-radius:1em;padding:.14em .68em}
+.place b{margin-top:-.65em;font:bold 1.6cqw Georgia}
+.place span{color:#f5e7ff;font-weight:600}
+.place.done b:before{content:'✓ ';color:#9effdf}
+.place.here canvas,.place[aria-pressed=true] canvas,.place:hover canvas{border-color:#ffe593;box-shadow:0 0 0 .22cqw #331f41,0 0 0 .47cqw #ffc759,0 0 2cqw #ffcb55}
+.place.here:before{content:'You are here';position:absolute;top:-1.35em;color:var(--night);background:var(--honey);padding:.14em .85em;border-radius:1em;text-shadow:none;white-space:nowrap;z-index:1}
+.place.here b{color:var(--honey)}
+@media(max-aspect-ratio:1/1){
+ #map{padding:0 .65em}
+}
+@media(max-aspect-ratio:4/5){
+ #atlas[open]{width:100vw;height:100dvh;grid-template-rows:15cqw 1fr 20cqw}
+ #atlas header svg{height:9cqw;width:9cqw}
+ #atlas small{font-size:2.3cqw}#atlas h2{font-size:4.6cqw}
+ #atlas :is(header,footer) button{font-size:3.4cqw;min-height:9cqw;padding:0 1em}
+ #atlas .place{--size:min(16.8cqw,10dvh);font-size:min(3.2cqw,2.2dvh)}
+ #atlas .place b{font-size:min(3.85cqw,2.7dvh)}
+ #atlas footer{font-size:min(3.75cqw,3dvh)}
+ .trails path{stroke-width:.8cqw;stroke-dasharray:.52cqw 1.6cqw}
+ .trails .outline{stroke-width:1.5cqw}
+}
+@media(min-aspect-ratio:4/5) and (max-aspect-ratio:1/1){
+ #atlas[open]{height:92dvh;grid-template-rows:12cqw 1fr 12cqw}
+ #atlas :is(header,footer) button{min-height:7cqw;font-size:2.3cqw}
+ #atlas .place{--size:11cqw;font-size:1.9cqw}
+ #atlas .place b{font-size:2.2cqw}
+ #atlas footer{font-size:2.2cqw}
+}
+
+.survey{position:relative;min-height:0}
+.survey canvas{position:absolute;height:100%;width:100%;inset:0;cursor:grab}
+.survey canvas:active{cursor:grabbing}
+.survey aside{display:flex;position:absolute;bottom:.45cqw;left:50%;transform:translateX(-50%);gap:.5cqw;white-space:nowrap}
+.survey button{height:3.6cqw;min-height:0;min-width:3.6cqw;padding:0 1cqw;border-radius:1.1cqw;color:#fff3c8}
+.survey button:disabled{opacity:.5;cursor:default}
+@media(max-aspect-ratio:1/1){.survey button{height:9cqw;min-width:9cqw;padding:0 3cqw;border-radius:3cqw}.survey aside{bottom:1.6cqw;gap:1.5cqw}}

@@ -481,14 +481,29 @@
       spine.r=mix(spine.r,-.18,s.brace);
       if(tipOnly)return arm(spine,1,s,true);
       const neck=spine.child(0,-42);
-      const head=neck.child(3,1,-.62*spine.r-.093*glide-.19*(1-flow)-.22*lift*air+.045*sin(5.55*t)+.09*crouch-.32*s.gaze+.12*s.hurt-.24*s.bank);
+      const heads=images['expressions.png'];
+      // She looks down the path. Only glance up at a companion in front of her.
+      const nearby=(s.pipX-s.x)*s.face;
+      const glance=nearby>0&&s.pipY<s.y-87?
+        clamp((nearby-30)/55)*clamp((185-nearby)/55)*(1-flow)*clamp((sin(t*1.5)-.48)*2):0;
+      const look=heads ? .12-.18*glance-.10*lift*air+.09*max(0,-lift)*air+.16*s.aim*s.wand:
+        -.19*(1-flow)-.22*lift*air-.32*s.gaze;
+      const head=neck.child(3,1,-.72*spine.r-.093*glide+look+.032*sin(5.55*t)+.09*crouch+.12*s.hurt-.24*s.bank);
       const hair=head.child(-19,-42,.05+.14*sin(7.39*t)-.086*gait*sin(step-.45)+.42*lift*air+.17*crouch+1.56*s.reverse+.15*s.skid);
       const blink=s.hurt>.44||closed(t%6.97,[.54,2.37,3.55,5.16,6.59],.055);
       attach('hair',hair,(.187+.015*flow)*(1-.30*s.reverse),.179);
       scarf(neck,s,flow);
       leg(hips,-1,s); arm(spine,-1,s);
       leg(hips,1,s);
-      attach(blink?'blink':'face',head,.204);
+      if(heads){
+        c.save();c.translate(head.x,head.y);c.rotate(head.r);c.scale(.173,.173);
+        c.drawImage(heads,0,0,443,443,-262,-388,443,443);
+        if(blink){
+          c.beginPath();c.ellipse(84,-166,65,40,-.1,0,2*PI);c.clip();
+          c.drawImage(heads,277,611,130,100,280-262,168-388,130,100);
+        }
+        c.restore();
+      }else attach(blink?'blink':'face',head,.204);
       attach('dress',spine,.174,.17);
       arm(spine,1,s);
         return {head,neck};

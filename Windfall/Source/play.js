@@ -362,14 +362,15 @@ function restart(){
   updateHUD();
 }
 // The first gesture unlocks music even in browsers that block autoplay.
-// Only New Game leaves the selected practice route and starts at the mill.
+// Continue stays in Windfall. New Game starts the campaign in Lantern Vale.
 let returnMode=null;
 function showMenu(){
   wake();
   $('begin').hidden=true;
   $('continueGame').hidden=!returnMode;
   $('newGame').classList.toggle('sunButton',!returnMode);
-  $('newGame').hidden=$('titleDifficulty').hidden=$('titleAudio').hidden=false;
+  $('newGame').hidden=$('titleAudio').hidden=false;
+  $('titleDifficulty').hidden=!returnMode;
   $('titleMute').toggleAttribute('hidden',enabled);
   $('titleAudio').setAttribute('aria-label',enabled?'Mute music':'Play music');
 }
@@ -386,12 +387,8 @@ $('continueGame').onclick=()=>{
   updateMusic();score?.follow(s,mode);
 };
 $('newGame').onclick=()=>{
-  if(returnMode&&!window.confirm('Start over at the windmill? You will lose this run.'))return;
-  returnMode=null;
-  if(practice)history.replaceState(null,'',location.pathname);
-  practice=false;
-  restart();
-  score?.follow(s,mode);
+  if(returnMode&&!window.confirm('Start Level 1 at Clover Hill? You will leave this Windfall run.'))return;
+  location.assign('../Level%201/The%20Lantern%20Vale.html'+(enabled?'':'?muted'));
 };
 function leaveSpire(){if(s.sun||s.iceRealm||s.waterRealm){screen('play');trip.enter(true)}}
 function chatNext(){if(talk.next())sound('talk');else screen('play')}
@@ -447,7 +444,7 @@ window.addEventListener('keydown',e=>{
       e.preventDefault();
       if(!$('begin').hidden)showMenu();
       else $(returnMode?'continueGame':'newGame').click();
-    }else if(e.code==='KeyI'&&$('begin').hidden)$('titleDifficulty').click();
+    }else if(e.code==='KeyI'&&!$('titleDifficulty').hidden)$('titleDifficulty').click();
     else if(e.code==='KeyM'&&$('begin').hidden)$('titleAudio').click();
     else if(e.code==='KeyG')action('size');
     else if(e.code==='Escape'&&returnMode)$('continueGame').click();
@@ -573,7 +570,7 @@ async function start(){
     spark.style.cssText='left:'+((n*37.41)%99)+'%;top:'+((n*17.7)%97)+'%;--size:'+(n%5*.22+.38)+'cqw;--speed:'+(1.3+n%7*.32)+'s;--delay:-'+n*.73+'s';
     $('starlight').append(spark);
   }
-  screen(practice?'play':'title');prev=performance.now();frame(prev);$('loading').hidden=true;
+  screen(practice||location.hash==='#prototype'?'play':'title');prev=performance.now();frame(prev);$('loading').hidden=true;
 }
 start().catch(e=>{$('loading').textContent='Open Windfall.html to start the adventure.';console.error(e)});
 })();

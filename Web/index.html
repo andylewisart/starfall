@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Starfall</title>
+<link rel="stylesheet" href="title.css">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#091933;height:100dvh;display:grid;place-items:center}
+main{width:min(100vw,177.777778dvh);aspect-ratio:16/9;position:relative;container-type:inline-size}
+button{display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:7cqw;touch-action:manipulation}
+svg{width:2cqw;height:2cqw;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<main>
+<!--menu-->
+</main>
+<audio src="title.mp3" loop preload="metadata"></audio>
+<script>
+const byId = id => document.getElementById(id);
+const begin = byId('begin'), play = byId('newGame'), sound = byId('titleAudio');
+const theme = document.querySelector('audio');
+theme.volume = .35;
+for(let n=0;n<42;n++){
+  const spark=document.createElement('i');
+  spark.style.cssText='left:'+((n*37.41)%99)+'%;top:'+((n*17.7)%97)+'%;--size:'+(n%5*.22+.38)+'cqw;--speed:'+(1.3+n%7*.32)+'s;--delay:-'+n*.73+'s';
+  byId('starlight').append(spark);
+}
+begin.onclick = () => {
+  begin.hidden = true;
+  play.hidden = sound.hidden = false;
+  theme.play().catch(()=>{});
+  play.focus({preventScroll:true});
+};
+byId('titleScreen').onclick = e => {
+  if (!begin.hidden && e.target === e.currentTarget) begin.click();
+};
+sound.onclick = () => {
+  theme.muted = !theme.muted;
+  byId('titleMute').toggleAttribute('hidden',!theme.muted);
+  sound.setAttribute('aria-label',theme.muted?'Play music':'Mute music');
+  if(!theme.muted) theme.play().catch(()=>{});
+};
+play.onclick = () => location.assign('Level%201/The%20Lantern%20Vale.html'+(theme.muted?'?muted':''));
+window.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (['Enter','Space','ArrowUp','KeyW'].includes(e.code)) {
+    e.preventDefault();
+    if(!e.repeat) (begin.hidden ? (e.target===sound ? sound : play) : begin).click();
+  } else if (e.code==='KeyM' && !sound.hidden && !e.repeat) sound.click();
+  else if (e.code==='KeyG' && !e.repeat) {
+    if(document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.().catch(()=>{});
+  }
+});
+</script>
+</html>

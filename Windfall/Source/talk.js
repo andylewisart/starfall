@@ -184,11 +184,12 @@ window.makeTalk=(c,images,actors,helpers)=>{
     c.drawImage(body,830,30,464,337,-229,-69,264,181);c.restore();
     c.save();c.translate(-27,-110);c.rotate(-.39+sin(t*4.9)*.09);
     c.drawImage(body,732,472,556,214,-277,-22,282,89);c.restore();
-    // In this portrait the panel falls just above her elbows. Let her
-    // shoulders carry the reaction while both arms rest by her sides.
+    // The forearm follows its own sleeve, with the bracer over the seam.
     function restingArm(x,y,angle,scale){
       c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);
-      c.drawImage(body,96,834,222,306,-48,-36,94,166);c.restore();
+      c.drawImage(body,96,834,222,306,-48,-36,94,166);
+      c.translate(-18,103);c.rotate(.02-.055*energy);
+      c.drawImage(body,516,816,231,338,-32,-29,106,155);c.restore();
     }
     restingArm(42,-80-3*speak-2*energy,-.43-.09*speak-.10*energy-.025*sin(t*5),.94);
     c.save();c.translate(headX,headY);c.rotate(angle);
@@ -233,7 +234,17 @@ window.makeTalk=(c,images,actors,helpers)=>{
     box(1182,25,66,66,33,'#141331ca','#ffffff77',2);
     text('×',1215,55,44,'#fff');
   }
-  return {begin,next,draw};
+  // The standalone chapters supply their own script and stage layout.
+  // Keep the same facial rig and retain its damping across lines.
+  function storyLine(shapes){
+    if(!pose)begin('bubble');
+    age=0;data=[[],[shapes]];
+  }
+  function storyFace(dt,beat,speaking){
+    age+=dt;time+=dt;
+    portrait(time+1,0,beat,speaking,dt);
+  }
+  return {begin,next,draw,storyLine,storyFace};
 };
 })();
 /* Built-in Imagegen, expressions.png

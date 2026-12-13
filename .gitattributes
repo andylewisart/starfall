@@ -6,3 +6,6 @@ Bubblebound/Bubblebound.html filter=lfs diff=lfs merge=lfs -text
 "Chapter 1/Buttercup Downs.html" filter=lfs diff=lfs merge=lfs -text
 Starfall/Starfall.html filter=lfs diff=lfs merge=lfs -text
 Windfall/Windfall*.html filter=lfs diff=lfs merge=lfs -text
+"Level 1/The Lantern Vale.html" filter=lfs diff=lfs merge=lfs -text
+"Level 2/Snowbell Peak.html" filter=lfs diff=lfs merge=lfs -text
+"Level 3/Silvercurrent Run.html" filter=lfs diff=lfs merge=lfs -text
