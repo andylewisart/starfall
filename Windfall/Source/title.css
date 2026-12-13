@@ -1,0 +1,69 @@
+#titleScreen {
+  position:absolute;inset:0;overflow:hidden;isolation:isolate;
+  background:#081c3c;animation:paintIn .65s ease-out;
+}
+#painting,#starlight {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#titleScreen::before {
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse 27% 27% at 22% 82%,#0314339c,transparent);
+}
+#titleMenu {
+  position:absolute;z-index:2;left:6%;width:32%;top:59%;height:36%;
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1.05cqw;
+}
+#titleScreen button,#toTitle {
+  font:700 1.6cqw/1 Georgia,serif;letter-spacing:.015em;
+  color:#fff0bf;border:.12cqw solid #ffdb8c;background:linear-gradient(#233f6bec,#0d2044fa);
+  padding:0 2.1cqw;height:4.1cqw;gap:.8cqw;
+  box-shadow:0 .3cqw .85cqw #00112daa,inset 0 0 0 .21cqw #152348,inset 0 0 0 .27cqw #fff1b452;
+}
+#titleScreen button.sunButton {
+  height:5.65cqw;min-width:23cqw;font-size:2.35cqw;color:#422347;
+  text-shadow:0 .1cqw #fff9d9;
+  background:linear-gradient(#ffffdd 0%,#ffdf8d 37%,#f6b94a 100%);
+  border-color:#fff2b1;
+  box-shadow:0 .28cqw .8cqw #041538aa,inset 0 0 0 .16cqw #a96024,inset 0 0 0 .3cqw #fff5be,0 0 2cqw #ffc96855;
+}
+#titleScreen button.sunButton::before,#titleScreen button.sunButton::after {
+  content:"✦";font-size:1.5cqw;color:#a85f21;
+}
+#titleScreen button:hover,#toTitle:hover {filter:brightness(1.12);translate:0 -.09cqw}
+#titleScreen button:focus-visible,#toTitle:focus-visible {outline:.21cqw solid #c9ffff;outline-offset:.26cqw}
+#titleScreen #titleAudio {
+  position:absolute;z-index:2;bottom:3%;left:1.7%;height:4cqw;width:4cqw;padding:0
+}
+#toTitle{position:absolute;left:50%;bottom:1%;translate:-50% 0;height:3.65cqw;font-size:1.45cqw}
+#toTitle:hover{translate:-50% -.09cqw}
+#starlight i {
+  position:absolute;width:var(--size);aspect-ratio:1;
+  background:#fffee4;clip-path:polygon(50% 0,58% 41%,100% 50%,58% 59%,50% 100%,42% 59%,0 50%,42% 41%);
+  animation:twinkle var(--speed) ease-in-out infinite alternate;animation-delay:var(--delay);
+}
+#starlight::before,#starlight::after {
+  content:"";position:absolute;width:10%;aspect-ratio:1;
+  background:radial-gradient(closest-side,#fff,#ffb53f55 34%,transparent);mix-blend-mode:screen;
+  left:20.55%;top:8.5%;animation:twinkle 2.6s ease-in-out infinite alternate;
+}
+#starlight::after {left:74.35%;top:10.8%;animation-delay:-1.8s}
+@keyframes twinkle {from{opacity:.08;scale:.45}to{opacity:.97;scale:1.2}}
+@keyframes paintIn {from{opacity:0}to{opacity:1}}
+@media(pointer:coarse) and (aspect-ratio > 1/1) {
+  #titleScreen #titleAudio {height:5.5cqw;width:5.5cqw}
+  #titleScreen #titleDifficulty {height:5.3cqw;font-size:2cqw}
+}
+@media(max-aspect-ratio:1/1) {
+  #titleScreen {position:fixed;inset:0;background:linear-gradient(#07112c,#152f5a 52%,#06102c)}
+  #painting,#starlight {top:max(0px,calc(40dvh - 38vw));height:56.25vw}
+  #painting {mask-image:linear-gradient(transparent,black 9%,black 89%,transparent)}
+  #titleMenu {left:5%;width:90%;top:max(56.25vw,calc(40dvh + 18.25vw));height:auto;gap:2.3vw}
+  #titleScreen button,#titleScreen button.sunButton,#toTitle {font-size:4vw;height:10.5vw;min-width:45vw}
+  #titleScreen button.sunButton {font-size:5vw;height:12vw;min-width:58vw;gap:3vw}
+  #titleScreen button.sunButton::before,#titleScreen button.sunButton::after {font-size:3vw}
+  #titleScreen #titleAudio {top:2%;right:3%;bottom:auto;left:auto;min-width:10vw;height:10vw}
+  #titleDifficulty svg,#titleAudio svg{width:5vw;height:5vw}
+  #toTitle{bottom:auto;top:102%}
+}
+@media(prefers-reduced-motion:reduce){
+  #titleScreen,#starlight i,#starlight::before,#starlight::after{animation:none}
+  #starlight{opacity:.5}
+}
