@@ -57,7 +57,7 @@ button,#door{min-width:12cqw;min-height:12cqw;font-size:3.6cqw;border-radius:12c
 }
 
 #cast i{color:#ffedb6}
-#pip.glow{border-color:#ffe2f4;background:linear-gradient(#b22e85,#6f286d);box-shadow:0 0 1.4cqw #ff79d6aa}
+#pip.glow{color:#fff;border-color:#ffe2f4;background:linear-gradient(#b22e85,#6f286d);box-shadow:0 0 1.4cqw #ff79d6aa}
 #pip.glow i{color:white}
 #steps{
  --gold:#ffe2a2;--ink:#211537;--mint:#93f4d6;

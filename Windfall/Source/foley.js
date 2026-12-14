@@ -91,12 +91,14 @@ window.makeFoley=(context,output,clips,immediate=output)=>{
   };
   function play(key,s){
     const t=context.currentTime;
-    if(key==='star'){
+    if(key==='cloud'){
+      voice('cloud',.19,[.74,.83,.93,1.04,1.17][s.streak-1],0);
+    }else if(key==='star'){
       if(t-(last.get(key)??-1)<.058)return;
       note=t-(last.get(key)??-1)<.81?(note+1)%5:0;
       voice('star',.162,[.79,.89,1,1.185,1.334][note],0);
     }else if(key==='land'){
-      const weight=.54+.46*unit(s.land);
+      const weight=s.streak?.34:.54+.46*unit(s.land);
       voice('land',.32*weight,variation(.063),0);
       voice(surface(s.ground?.i),.115*weight,.85*variation(.069),0,.015);
     }else{

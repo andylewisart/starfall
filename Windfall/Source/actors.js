@@ -20,11 +20,16 @@
     sheet.width=(image.naturalWidth||image.width)*waterScale;
     sheet.height=(image.naturalHeight||image.height)*waterScale;
     const g=sheet.getContext('2d');
-    g.imageSmoothingQuality='high';
-    g.scale(waterScale,waterScale);
-    g.drawImage(image,0,0);
-    g.globalCompositeOperation='destination-in';
-    g.drawImage(image,0,0);
+    function paintSheet(){
+      g.imageSmoothingQuality='high';
+      g.setTransform(waterScale,0,0,waterScale,0,0);
+      g.globalCompositeOperation='source-over';
+      g.drawImage(image,0,0);
+      g.globalCompositeOperation='destination-in';
+      g.drawImage(image,0,0);
+    }
+    paintSheet();
+    sheet.addEventListener('contextrestored',paintSheet);
     waterSheets.set(image,sheet);
     return sheet;
   }
@@ -33,7 +38,12 @@
     const water=waterSheet(images['cast-water.png']);
     const gold=window.makeGoldenBoots?.(hero);
     // [sheet, source rectangle, pivot on sheet]. The face swaps share a joint.
+    const ruby=images['ruby-head.png'],mantle=images['star-mantle.png'];
     const parts={
+      crowned:[ruby,0,0,887,887,522,739],
+      crownedBlink:[ruby,887,0,887,887,1409,739],
+      starDress:[mantle,20,40,706,817,414,676],
+      cape:[mantle,730,70,1025,750,1663,157],
       hair:[hero,830,30,464,337,1220,168],
       face:[hero,25,20,391,333,255,330],
       blink:[hero,442,23,384,331,665,331],
@@ -99,6 +109,7 @@
           k.drawImage(sheet,u*sample,v*sample,a*sample,b*sample,0,0,tile.width,tile.height);
           k.globalCompositeOperation='source-atop';
           k.fillStyle='#26104140';k.fillRect(0,0,tile.width,tile.height);
+          tile.addEventListener('contextrestored',()=>shaded.delete(part),{once:true});
           shaded.set(part,tile);
         }
         c.drawImage(shaded.get(part),u-x,v-y,a,b);
@@ -304,6 +315,16 @@
       }
       twinkle(0,0,k*k*32,'white');c.restore();
     }
+    // The cape's clasp sits inside the tunic's red shoulder fold. Its hem
+    // trails the shoulder on turns and lifts as the relative wind grows.
+    function starCape(neck,s) {
+      const wind=clamp(Math.abs(s.trailing??s.run)+.28*s.dash);
+      const drift=clamp(wind+.46*s.air*(1-s.lift));
+      const swing=-.54+.89*drift-.14*s.air*s.lift+.06*sin(4.1*s.t)
+        +.055*s.gait*sin(2*s.stride-.9)-.46*s.reverse;
+      const clasp=neck.child(-11,-1);
+      attach('cape',clasp,.085,.085,swing-neck.r);
+    }
     function scarf(neck,s,flow) {
       // The ribbon follows a short chain. Heading oscillations travel
       // from the neck toward the embroidered tips with a phase delay.
@@ -490,21 +511,39 @@
         -.19*(1-flow)-.22*lift*air-.32*s.gaze;
       const head=neck.child(3,1,-.72*spine.r-.093*glide+look+.032*sin(5.55*t)+.09*crouch+.12*s.hurt-.24*s.bank);
       const hair=head.child(-19,-42,.05+.14*sin(7.39*t)-.086*gait*sin(step-.45)+.42*lift*air+.17*crouch+1.56*s.reverse+.15*s.skid);
-      const blink=s.hurt>.44||closed(t%6.97,[.54,2.37,3.55,5.16,6.59],.055);
+      const hitAge=t-(s.bumpAt??-Infinity);
+      const startled=hitAge>=0&&hitAge<.36;
+      const blink=s.hurt>.44||(startled&&hitAge<.09)||closed(t%6.97,[.54,2.37,3.55,5.16,6.59],.055);
       attach('hair',hair,(.187+.015*flow)*(1-.30*s.reverse),.179);
-      scarf(neck,s,flow);
+      const caped=mantle&&(s.regalia&1);
+      if(caped)starCape(neck,s);
+      else scarf(neck,s,flow);
       leg(hips,-1,s); arm(spine,-1,s);
       leg(hips,1,s);
-      if(heads){
+      if(caped)attach('starDress',spine,.089,.084);
+      if(ruby&&(s.regalia&2)){
+        attach(blink?'crownedBlink':'crowned',head,.095);
+      }else if(heads){
         c.save();c.translate(head.x,head.y);c.rotate(head.r);c.scale(.173,.173);
-        c.drawImage(heads,0,0,443,443,-262,-388,443,443);
+        // A short gasp on impact and a grin on victory. The rest of
+        // the time keep the relaxed, closed-mouth expression.
+        const expression=startled?3:cheer>.5?1:0;
+        c.drawImage(heads,Math.round(expression*heads.width/4),0,443,443,-262,-388,443,443);
         if(blink){
           c.beginPath();c.ellipse(84,-166,65,40,-.1,0,2*PI);c.clip();
           c.drawImage(heads,277,611,130,100,280-262,168-388,130,100);
         }
         c.restore();
       }else attach(blink?'blink':'face',head,.204);
-      attach('dress',spine,.174,.17);
+      if(caped){
+        // The neck goes inside the collar. Only the near fold overlaps it.
+        c.save();c.translate(spine.x,spine.y);c.rotate(spine.r);
+        c.scale(.089,.084);c.translate(-414,-676);
+        c.beginPath();c.moveTo(252,104);
+        c.bezierCurveTo(277,140,387,142,492,211);
+        c.lineTo(537,158);c.lineTo(565,268);c.lineTo(226,277);c.closePath();c.clip();
+        c.drawImage(mantle,220,98,350,185,220,98,350,185);c.restore();
+      }else attach('dress',spine,.174,.17);
       arm(spine,1,s);
         return {head,neck};
     }
@@ -516,6 +555,13 @@
       const width=(near?.232:-.164+.092*s.blow)*(1-.32*s.huddle);
       attach(d.wing,wrist,width*(.94+.08*cos(s.flap)),(.84+.13*u+.09*cos(s.flap))*(near?.229:.195));
     }
+    // Eye positions differ within the three paintings. Frame each partner
+    // on the same upward sightline as Lucky, allowing room for a wingbeat.
+    const dialogueFrame={
+      bubble:{x:789,y:198,size:2.75},
+      ice:{x:780,y:189,size:2.51},
+      water:{x:785,y:192,size:2.75}
+    };
     function dragon(s) {
       const {t,puff,flap,joy,chat,mouth,type}=s;
       const blow=chat>.06?0:s.blow;
@@ -524,6 +570,7 @@
       const body=new Bone(0,0,-.14+.08*sin(t*5.54)+.12*blow-.14*joy+swim-.11*chat);
       const size=1+.27*puff+.026*sin(t*6.47);
       const head=body.child(9,-25-3*puff-chat*4,-body.r+.077+.072*sin(5.54*t)-.16*joy+chat*(.26+.11*sin(10.75*t))+.07*mouth);
+      if(s.conversation)head.r+=.25-.15*chat;
       head.r+=.31*s.huddle;head.y+=5*s.huddle;
       const sx=(sea?.251:.259)+.017*puff,sy=.257+.008*puff;
       const lipX=(sea?187:snow?192:215)*sx,lipY=(sea?-38:snow?-44:-51)*sy;
@@ -553,7 +600,7 @@
       // The far paw can reach up behind the cheek without hiding a syllable.
       attach(d.paw,r.child(2,3,-.22),-.118,.127);
       const blink=closed(t%6.91,[.23,.91,2.34,3.55,5.96,6.48],.059);
-      const speaking=chat>.06&&mouth>0&&mouth<.43;
+      const speaking=s.conversation?mouth<.39:chat>.06&&mouth>0&&mouth<.43;
       const expression=blow>.05?d.breath:blink?d.squeeze:speaking||s.huddle>.06?d.breath:d.laugh;
       attach(expression,head,sx,sy*(1+.028*mouth));
       attach(d.paw,l.child(0,2,.19),.138,.144);
@@ -578,6 +625,15 @@
         const pose=girl({...idle,...s,x:0,y:0,reverse});
         c.restore();
         return pose;
+      },
+      talkingDragon(type,t,chat,mouth,offsetY=0){
+        const {x,y,size}=dialogueFrame[type];
+        c.save();
+        c.translate(x-26*chat,y+offsetY+sin(t*3.6)*8-5*chat);
+        c.scale(size,size);
+        this.dragon({dx:0,dy:0,type,t,dface:-1,conversation:true,
+          chat,flap:t*8,joy:.39+.3*chat,blow:0,puff:.16*mouth,mouth});
+        c.restore();
       },
       dragon(s){
         c.save();c.translate(s.dx,s.dy);c.scale((s.dface||1)*.56,.56);

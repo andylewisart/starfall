@@ -36,6 +36,7 @@
    $('sound').setAttribute('aria-label',muted?'Turn on sound':'Mute sound');
  }
  await Promise.all(Object.entries(assets).map(async([name,url])=>{
+   if(name.startsWith('voice/'))return; // Decoded by the dialogue player on demand.
    if(name.endsWith('.png')){
      const image=new Image();image.src=url;await image.decode();images[name]=image;
    }else if(name.startsWith('foley/')){
@@ -46,21 +47,26 @@
  }));
  const plate=images['details.png'],clean=document.createElement('canvas');
  clean.width=plate.width;clean.height=plate.height;
- const ink=clean.getContext('2d');ink.drawImage(plate,0,0);ink.globalCompositeOperation='destination-in';
- for(let i=0;i<3;i++)ink.drawImage(plate,0,0);
+ function paintDetails(){
+   const ink=clean.getContext('2d');ink.globalCompositeOperation='source-over';
+   ink.drawImage(plate,0,0);ink.globalCompositeOperation='destination-in';
+   for(let i=0;i<3;i++)ink.drawImage(plate,0,0);
+ }
+ paintDetails();clean.addEventListener('contextrestored',paintDetails);
  images['details.png']=clean;
+ const hollow=makeHollow(1,canvas,images,sound,clear);
  const paint=makePainter(canvas.getContext('2d',{alpha:false}),images);
  const practice=location.hash==='#feathers';
  const story=makeStory(1,images,canvas.parentElement,unlock,()=>{
    clear();canvas.focus();
    if(s.won)menu(true);
- },sound);
+ },sound,makeStoryVoice(assets,ac,volume,music,()=>muted));
  function readScene(){
    if(!practice&&story.open(s))clear();
  }
  function start(){
    story.reset();
-   run=makeRun(sound,practice);s=run.s;s.tip=paint.tip;
+   run=makeRun(sound,practice);s=run.s;s.tip=paint.tip;hollow.reset(s);
    for(const a of Object.values(music))a.currentTime=0;
  }
  start();speaker();readScene();
@@ -111,8 +117,8 @@
  function hud(){
    const gate=run.gate(),o=run.target();
    if($('location').textContent!==s.room.name)$('location').textContent=s.room.name;
-   const counters=practice?'Feathers  '+run.count('curse')+' / 3':'★ '+s.stars+'    ◆ '+s.secrets+'/'+s.total+'    ☀ '+s.collected+'/3';
-   if($('counters').textContent!==counters)$('counters').textContent=counters;
+   if(practice)$('counters').textContent='Feathers  '+run.count('curse')+' / 3';
+   else showTally(s,'☀ '+s.collected+'/3');
    const msg=hint();
    if($('clue').innerHTML!==msg)$('clue').innerHTML=msg;
    $('door').hidden=!gate||!run.visible(gate)||!!s.finish;
@@ -141,6 +147,8 @@
    $('summary').textContent=win?'You broke King Nightfeather’s spell. Pip chose to stay with Lorelei.':
      s.cleared?'Pip is safe. Find the hidden jewels in each area.':
      'Light three lanterns to open the rookery. Break the spell on Pip.';
+   if(!$('tally'))$('summary').insertAdjacentHTML('afterend','<div id="tally"></div>');
+   $('tally').textContent=treasures.summary(s);
    $('routes').replaceChildren();$('options').replaceChildren();$('menu').replaceChildren();
    if(practice){
      $('chapter').textContent='STARFALL    ✦    PRACTICE';
@@ -211,6 +219,7 @@
  function action(id){
    if(story.active||paused||s.finish)return;
    goal=null;unlock();
+   if(hollow.action(id))return;
    if(id==='jump')run.jump();
    if(id==='cast')run.wand();
    if(id==='door')run.enter();
@@ -220,6 +229,10 @@
    if(e.ctrlKey||e.metaKey||e.altKey)return;
    if(e.code==='KeyG'){if(!e.repeat)toggleSize();return}
    if(story.active){story.key(e);return}
+   if(hollow.active){
+     if(e.code==='Escape'){e.preventDefault();hollow.toggle();return}
+     if(!bindings[e.code])return;
+   }
    if(e.code==='KeyM'){
      e.preventDefault();
      if(!e.repeat){if(atlas.active)atlas.close();else showMap()}
@@ -249,6 +262,7 @@
    el.onlostpointercapture=el.onpointercancel=el.onpointerup=e=>presses.delete(e.pointerId);
  }
  canvas.onpointerdown=e=>{
+   if(hollow.active){hollow.action('jump');return}
    if(story.active||paused||s.finish||s.fall)return;
    unlock();mode='touch';goal=null;
    const r=canvas.getBoundingClientRect(),x=s.camX+(e.clientX-r.left)*1280/r.width,y=s.camY+(e.clientY-r.top)*720/r.height;
@@ -265,6 +279,9 @@
  let before=performance.now(),remainder=0;
  function frame(now){
    const dt=Math.min(.075,(now-before)*.001);before=now;
+   if(!paused&&hollow.active){
+     hollow.frame(dt,down);requestAnimationFrame(frame);return;
+   }
    if(!paused&&story.active)story.draw(dt);
    if(!paused&&!story.active){
      remainder+=Math.max(0,dt);
@@ -274,11 +291,12 @@
        run.step(1/120,dir,down('jump')||goal!==null);
        remainder-=1/120;
      }
-     readScene();musicUpdate();paint.draw(run,story.active);hud();if(s.won&&!story.active)menu(true);
+     readScene();musicUpdate();paint.draw(run,story.active);hud();hollow.sign(s,story.active);if(s.won&&!story.active)menu(true);
    }
    requestAnimationFrame(frame);
  }
  const resize=()=>{sizeGameCanvas(canvas);paint.draw(run,story.active)};
  window.addEventListener('resize',resize);
+ canvas.addEventListener('contextrestored',resize);
  resize();hud();$('loading').hidden=true;requestAnimationFrame(frame);
 })().catch(err=>{console.error(err);document.getElementById('loading').textContent='Could not load the valley. Please reopen the game.'});

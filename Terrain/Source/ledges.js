@@ -51,6 +51,9 @@ function makeLedges(c,images,atlas){
    }
    const result={pic,x:0,y:0,width:pic.width,h:pic.height,dx:left,dy:lip-top,
      span:pic.width-left-(forward?left:src.width-right)};
+   // A restored offscreen canvas is empty. Reassemble it from the source
+   // sheet the next time this width is visible.
+   pic.addEventListener('contextrestored',()=>cache.delete(cacheKey),{once:true});
    cache.set(cacheKey,result);
    return result;
  }
@@ -70,7 +73,8 @@ function sizeGameCanvas(canvas){
 // clear, and let the far ends disappear into the valley haze.
 function makePiers(c,images){
  const src=images['piers.png'],w=418,h=1220;
- const plates=[0,1,2].map(j=>{
+ const plates=[];
+ function plate(j){
    const tile=document.createElement('canvas');
    tile.width=w;tile.height=h;
    const g=tile.getContext('2d');
@@ -80,8 +84,9 @@ function makePiers(c,images){
    const mask=g.createLinearGradient(0,0,0,h);
    mask.addColorStop(0,'#fff');mask.addColorStop(.48,'#ffffffdf');mask.addColorStop(1,'#ffffff00');
    g.fillStyle=mask;g.fillRect(0,0,w,h);
+   tile.addEventListener('contextrestored',()=>{plates[j]=null},{once:true});
    return tile;
- });
+ }
  return function support(p,r,kind){
    if(p.lock||p.w<410)return;
    const size=kind===0?Math.min(373,p.w*.75):kind===1?188:159;
@@ -89,7 +94,7 @@ function makePiers(c,images){
    for(let j=0;j<n;j++){
      const x=p.x+p.w*(j+.5)/n;
      if(r.platforms.some(o=>o.y>p.y&&x+size*.32>o.x&&x-size*.32<o.x+o.w))continue;
-     c.drawImage(plates[kind],x-size/2,p.y+(kind===0?21:9),size,size*h/w);
+     c.drawImage(plates[kind]??=plate(kind),x-size/2,p.y+(kind===0?21:9),size,size*h/w);
    }
  };
 }

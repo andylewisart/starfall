@@ -13,5 +13,6 @@ main:has(#story:not([hidden])) :is(#bar,#pad,#steps){visibility:hidden}
  #story{position:fixed;justify-content:center;padding-bottom:0;background:#0c07274d}
  #story article{width:94vw;grid-template-columns:1fr;padding:4vw;gap:2vw}
  #story b{font-size:5vw}#story p{font-size:4.3vw;min-height:16vw}#story footer{grid-column:1/-1}
- #story button{font-size:4vw;min-height:10vw;padding:1vw 4vw}#story small{font-size:3vw}
+ #story button{font-size:3.65vw;min-height:10vw;padding:1vw 2vw}
+ #story .skip,#story .replay{min-width:20vw}#story small{font-size:3vw}
 }

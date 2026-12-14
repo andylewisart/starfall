@@ -1,4 +1,31 @@
 // World-space scenery and actors. UI, input, and simulation live separately.
+// A small flock on its own depth plane. Wings flex on the downstroke,
+// then lock into a shallow V for stretches of gliding.
+function drawGulls(c,t,scroll,opacity=1){
+ if(opacity<=0)return;
+ c.save();
+ c.globalAlpha*=opacity;
+ for(const [i,dx,dy,size] of [[0,0,0,1],[1,-78,24,.76],[2,-137,-12,.64],[3,310,56,.5],[4,390,65,.4]]){
+   const clock=t+i*.73;
+   const x=((580+dx+t*77-scroll)%1740+1740)%1740-210;
+   const y=170+dy+23*Math.sin(t*.79+i*.43)+10*Math.cos(x*.012);
+   const flap=Math.sin(clock*8.8)*Math.max(0,Math.sin(clock*1.82))+.28;
+   c.save();c.translate(x,y);c.scale(size,size);c.rotate(.13*Math.cos(clock));
+   for(const side of [-1,1]){
+     c.save();c.scale(side,1);
+     const mid=-6-flap*6,tip=-3-17*flap;
+     c.beginPath();c.moveTo(-1,0);c.quadraticCurveTo(8,mid-3,15,mid);
+     c.quadraticCurveTo(24,mid+1,33,tip);c.quadraticCurveTo(26,tip+6,15,mid+5);
+     c.quadraticCurveTo(10,mid+4,1,3);c.closePath();
+     const g=c.createLinearGradient(0,0,32,0);
+     g.addColorStop(0,'#ffffed');g.addColorStop(.64,'#fffbef');g.addColorStop(.83,'#8e98bd');g.addColorStop(1,'#3d3859');
+     c.fillStyle=g;c.fill();c.strokeStyle='#543c6a88';c.lineWidth=.8;c.stroke();c.restore();
+   }
+   c.fillStyle='#ffefda';c.beginPath();c.ellipse(1,1,7,3,-.16,0,Math.PI*2);c.fill();
+   c.fillStyle='#faac44';c.beginPath();c.moveTo(7,-2);c.lineTo(12,0);c.lineTo(7,1);c.fill();c.restore();
+ }
+ c.restore();
+}
 function makePainter(c,images){
  const {sin,cos,PI,min,max}=Math, tau=PI*2;
  const actors=makeActors(c,images),relics=makeRelics(c,images);
@@ -71,6 +98,7 @@ function makePainter(c,images){
    const shade=c.createLinearGradient(0,0,0,720);
    shade.addColorStop(0,'#0916434d');shade.addColorStop(.29,'#0c245307');shade.addColorStop(1,'#0916429e');
    c.fillStyle=shade;c.fillRect(0,0,1280,720);
+   if(camX>12720)drawGulls(c,t,camX*.36,Math.min(1,(camX-12720)/900));
    // Both panoramas meet behind a pillar of the aqueduct.
    for(const x of [4300,14000])if(Math.abs(x-camX-640)<850){
      c.save();c.translate(x-camX,-194-camY*.22);
@@ -98,8 +126,8 @@ function makePainter(c,images){
    c.restore();
    glow(o.x,o.y-25,85,'#5ffaff');tag(o.x,o.y-63,'❄','#98fdff');
  }
- function ring(x,y,t){
-   c.save();c.translate(x,y-4);c.lineWidth=4;c.strokeStyle='#ff92cf';
+ function ring(x,y,t,tint='#ff92cf'){
+   c.save();c.translate(x,y-4);c.lineWidth=4;c.strokeStyle=tint;
    c.fillStyle='#75296390';c.beginPath();c.ellipse(0,0,79,14,0,0,tau);c.fill();c.stroke();
    c.strokeStyle='#fff1a6';c.beginPath();c.ellipse(0,0,49+5*sin(t*4),9,0,0,tau);c.stroke();c.restore();
  }
@@ -191,11 +219,12 @@ function makePainter(c,images){
  function draw(run,dialogue=false){
    const {s}=run,{room:r,t,camX,camY}=s,z=c.canvas.width/1280;
    const see=(x,w=0)=>x+w>camX-190&&x<camX+1470;
-   c.setTransform(z,0,0,z,0,0);if(s.deep)below(run,dialogue);else scenery(s);
+   c.setTransform(z,0,0,z,0,0);if(run.background)run.background(c,images,s,twinkle);else if(s.deep)below(run,dialogue);else scenery(s);
    if(dialogue)return;
    c.save();c.translate(-camX,-camY);
    if(!s.deep){
-   const pads=r.platforms.filter(p=>run.visible(p)&&see(p.x,p.w));
+   const pads=r.platforms.filter(p=>p.kind!=='wave'&&run.visible(p)&&see(p.x,p.w));
+   run.drawDock?.(c,low);
    for(const p of pads)support(p,r,p.kind==='grass'||p.kind==='snow'?0:p.kind==='timber'?1:2);
    for(const p of pads){
      const {x,y,w,kind,lock}=p;
@@ -209,6 +238,9 @@ function makePainter(c,images){
        for(let i=0;i<20;i++)twinkle(x+(i*57+t*38)%w,y-9,4+3*sin(3*t+i),'#e1ffff');
      }else (kind==='snow'?ledge:low)(kind,x,y,w);
    }
+   if(run.decorate){
+     run.decorate(c,images,s,{tag,sprite,glow,twinkle,ring,bubble,ripples,see});
+   }else{
    const props=[[9,8,489,454],[539,3,461,458],[1031,0,472,451],[9,487,478,516],[541,482,419,518],[1117,464,323,551]];
    for(const [k,x,y,w] of [[1,-1497,820,237],[3,-773,820,94],[0,2610,820,114],[1,3500,820,200],[2,3850,590,102],[4,5000,590,102],[0,6960,770,110],[2,7970,770,129],[4,14210,770,103],[0,15710,660,86],[4,16800,660,110],[5,19350,660,175]]){
      if(see(x))sprite('trail',props[k],x,y+7,w);
@@ -257,9 +289,10 @@ function makePainter(c,images){
      }
    }
    function litUp(key){return s.lit.has(key)}
+   }
    for(const a of r.stars)if(!a.got&&run.visible(a)&&see(a.x))token(a.x,a.y,false,t);
    for(const a of r.secrets)if(!a.got&&see(a.x))token(a.x,a.y,true,t);
-   if(!s.thunder&&see(s.plume.x)){
+   if(s.plume&&!s.thunder&&see(s.plume.x)){
      const {x,y}=s.plume;
      glow(x,y,122,'#ffe679');sprite('thunderplume',[48,0,555,620],x,y+6*sin(3*t),130,.09*sin(2*t),.5);
      for(let i=0;i<12;i++)twinkle(x+85*cos(i+2*t),y+82*sin(i+2*t),6+i%6,i%2?'#fffad6':'#7cffe7');
@@ -268,27 +301,29 @@ function makePainter(c,images){
    for(const b of s.obstacles)if(!b.gone&&see(b.x)){
      glow(b.x,b.y-46,92,'#932aff');sprite('thunderplume',[18,644,589,575],b.x,b.y+5,130,.027*sin(t*7+b.x));
    }
-   drawPatrols(c,s,watcher,relics,glow,twinkle);
+   drawPatrols(c,s,watcher,relics,glow,twinkle,images['bat.png']);
    if(s.bells===2&&see(18800)){
      ring(18800,660,t);glow(18800,605,117,'#54e8ff');
      tag(18800,486,'↓   Dive','#7befff');
      for(let j=0;j<12;j++)bubble(18800+52*sin(j*9+t),665-((t*65+j*19)%159),6+j%8,.7);
    }
    }
-   actors.dragon({type:s.type,t,dx:s.pipX,dy:s.pipY+sin(t*3)*9,
+   treasures.draw(c,s,images['charms.png']);
+   if(s.type==='luck')moonGate.dragon(c,img('lucky-rig'),s.pipX-s.face*47,s.pipY+8*sin(t*3),209,s.face,t);
+   else actors.dragon({type:s.type,t,dx:s.pipX,dy:s.pipY+sin(t*3)*9,
      dface:s.face,joy:.8,flap:t*10,blow:s.type==='bubble'&&s.bubble&&t-s.bubble.t<.4?1:0});
    if(s.deep){
      glow(s.x,s.y-70,143,'#80e7ff',.16);
      bubble(s.x,s.y-70,103,.86);
    }
-   if(s.surf)for(let i=0;i<18;i++)bubble(s.x-i*s.face*8,s.y-12+18*sin(t*7+i),6+i*.8,.68);
+   if(s.surf&&!images['surf.png'])for(let i=0;i<18;i++)bubble(s.x-i*s.face*8,s.y-12+18*sin(t*7+i),6+i*.8,.68);
    if(s.thunder)prism.draw(s);else{
      prism.reset();
      if(s.deep){
        c.save();c.translate(s.x,s.y-70);
        c.rotate(s.face*(.12+.66*min(1,Math.abs(s.vx)/340)+.08*sin(t*3)+s.vy*.0007)*(1-s.wand));
        actors.hero({...s,x:0,y:69+4*sin(4*t)});c.restore();
-     }else actors.hero(s);
+     }else actors.hero(s.type==='luck'?{...s,type:'star'}:s);
    }
    if(s.float>.05)bubble(s.x,s.y-54,88,s.float);
    for(const b of s.bolts){

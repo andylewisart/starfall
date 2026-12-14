@@ -12,14 +12,21 @@ const template = fs.readFileSync(path.join(wind, 'index.html'), 'utf8');
 const menu = template.match(/<section id="titleScreen"[\s\S]*?<\/section>/)[0]
   .replace('id="titleScreen" hidden', 'id="titleScreen"')
   .replace('id="painting"', 'id="painting" src="starfall.png"');
-const page = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+const ui=path.join(root,'Starfall/Source');
+const page = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8')
+  .replace('/*controls*/',()=>fs.readFileSync(path.join(ui,'controls.css'),'utf8'))
+  .replace(/url\('(buttons|charms).png'\)/g,(_,name)=>{
+    const bytes=fs.readFileSync(path.join(ui,name+'.png'));
+    return 'url("assets/'+createHash('sha256').update(bytes).digest('hex').slice(0,24)+'.png")';
+  });
 fs.writeFileSync(path.join(site, 'index.html'), page.replace('<!--menu-->', () => menu));
 for (const file of ['starfall.png', 'title.css', 'audio/title.mp3']) {
   fs.copyFileSync(path.join(wind, file), path.join(site, path.basename(file)));
 }
 
+
 // Extract the offline asset table so shared art, effects and songs load only once.
-for (const [i, title] of ['The Lantern Vale', 'Snowbell Peak', 'Silvercurrent Run'].entries()) {
+for (const [i, title] of ['The Lantern Vale', 'Snowbell Peak', 'Silvercurrent Run', 'The Pearl of Moon Gate'].entries()) {
   const level = 'Level ' + (i+1);
   require(path.join(root, level, 'Source/build.cjs'));
   const filename = title + '.html';

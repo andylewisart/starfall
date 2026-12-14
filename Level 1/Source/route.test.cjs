@@ -71,6 +71,7 @@ function testRoute(run,send,frame,report){
    if(hop)tap('jump');
    let held=false;
    for(let i=0;i<300;i++){
+     if(run.target()?.kind==='scout')tap('cast');
      const diff=sign*(x-s.x),v=Math.abs(s.vx);
      const push=diff>Math.max(3,v*v/(s.ground?7300:2900));
      if(push!==held){send(key,push);held=push}
@@ -135,3 +136,19 @@ function testRoute(run,send,frame,report){
  go(5150,628);go(5320);hop(5540,484);breakFeather();
  frame(210);check(s.won,'missing ending');report('won');
 }
+
+test('Owl shots carry Lorelei off a ledge, with time to recover and a safe retry',()=>{
+ const run=makeRun(()=>{}),s=run.s;
+ const ledge=s.room.platforms.find(p=>p.x===3120);
+ Object.assign(s,{x:3150,y:ledge.y,ground:ledge,stars:3});
+ const owl=s.owls.find(o=>o.stone);
+ // Place the statue within range of the unbridged gap, send two shots.
+ owl.anchor=owl.x=3410;owl.base=ledge.y;
+ const shoot=dir=>{owl.shot={x:s.x,y:s.y-50,dir};run.step(1/120,0)};
+ shoot(-1);assert(s.vx<-700&&s.vy<0);assert.equal(s.stars,2);
+ shoot(1);assert(s.vx<0);assert.equal(s.stars,2);
+ for(let j=0;j<60;j++)run.step(1/120,0);
+ assert(s.x<3000&&s.y>ledge.y&&!s.ground);
+ for(let j=0;j<190;j++)run.step(1/120,0);
+ assert(s.ground&&!s.fall&&s.misses===1);
+});

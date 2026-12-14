@@ -1,7 +1,7 @@
 // One travel chart per chapter. Lines describe real gates, including the
 // two approaches to Snowpass and the shortcut through Lantern Wood.
 function makeAtlas(level,images,host){
- const vale=level===1,river=level===3;
+ const vale=level===1,river=level>=3;
  // Room positions in the landscape and portrait drawing areas.
  const places=river?[]:vale?[
    [13,62,50,83],[43,44,50,46],[23,17,19,28],

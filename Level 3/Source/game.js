@@ -1,4 +1,5 @@
 (async()=>{
+ const chapter=window.moonGate,level=chapter?4:3;
  const $=id=>document.getElementById(id),canvas=$('view');
  const images={},clips={},music={},keys=new Set(),presses=new Map();
  let run,s,paused=false,mode=matchMedia('(pointer:coarse)').matches?'touch':'letters';
@@ -15,13 +16,24 @@
  };
 
  function musicUpdate(){
-   const wanted=s.thunder?'thunder':s.x>=14000?'undertow':s.x>=4300?'buttercup':'river';
+   const wanted=chapter?chapter.music(s):s.thunder?'thunder':s.x>=14000?'undertow':s.x>=4300?'buttercup':'river';
    if(!unlocked||muted||paused){
      if(playing)music[playing].pause();
+     if(chapter)music.undertow.pause();
      playing='';return;
    }
+   // Carry the surf song across the water. The harbor theme starts as the bridge appears.
+   if(chapter){
+     const blend=Math.min(1,Math.max(0,(s.x+2080)/1800));
+     const sea=music.undertow;
+     if(wanted==='rain-pearl'&&blend<1){
+       if(sea.paused)sea.play().catch(()=>{});
+     }else if(wanted!=='undertow'&&!sea.paused)sea.pause();
+     sea.volume=.32*Math.cos(blend*Math.PI/2);
+     music['rain-pearl'].volume=.32*Math.sin(blend*Math.PI/2);
+   }
    if(wanted===playing)return;
-   if(playing)music[playing].pause();
+   if(playing&&!(playing==='undertow'&&wanted==='rain-pearl'))music[playing].pause();
    playing=wanted;
    const track=music[wanted];
    if(wanted==='thunder')track.currentTime=0;
@@ -36,6 +48,7 @@
    $('sound').setAttribute('aria-label',muted?'Turn on sound':'Mute sound');
  }
  await Promise.all(Object.entries(assets).map(async([name,url])=>{
+   if(name.startsWith('voice/'))return; // Decoded by the dialogue player on demand.
    if(name.endsWith('.png')){
      const image=new Image();image.src=url;await image.decode();images[name]=image;
    }else if(name==='bubble'||name.startsWith('foley/')){
@@ -44,21 +57,22 @@
      const a=new Audio();a.preload='metadata';a.src=url;a.loop=true;a.volume=.32;music[name]=a;
    }
  }));
+ const hollow=makeHollow(level,canvas,images,sound,clear);
  const paint=makePainter(canvas.getContext('2d',{alpha:false}),images);
- const story=makeStory(3,images,canvas.parentElement,unlock,()=>{
+ const story=makeStory(level,images,canvas.parentElement,unlock,()=>{
    clear();canvas.focus();
    if(s.won)menu(true);
- },sound);
+ },sound,makeStoryVoice(assets,ac,volume,music,()=>muted));
  function readScene(){
    if(story.open(s))clear();
  }
  function start(){
    story.reset();
-   run=makeRiver(sound,firstStart);firstStart='';s=run.s;s.tip=paint.tip;
+   run=chapter?chapter.start(sound,firstStart):makeRiver(sound,firstStart);firstStart='';s=run.s;s.tip=paint.tip;hollow.reset(s);
    for(const a of Object.values(music))a.currentTime=0;
  }
  let firstStart=location.hash.slice(1);
- const team=makeTeam(images,3,type=>{if(!paused&&!s.finish&&!story.active){unlock();run.swap(type);hud()}});
+ const team=makeTeam(images,level,type=>{if(!paused&&!s.finish&&!story.active){unlock();run.swap(type);hud()}});
  start();
  speaker();readScene();
  const down=id=>keys.has(id)||Array.from(presses.values()).includes(id);
@@ -69,6 +83,7 @@
    return id==='door'&&mode!=='touch'&&gateKey?gateKey:name;
  }
  function hint(){
+   if(chapter)return s.hint;
    const {x,lit}=s,o=run.target();
    const btn=id=>'<kbd>'+key(id)+'</kbd>';
    const move=btn('right'),jump=btn('jump'),pip=btn('pip'),cast=btn('cast');
@@ -134,9 +149,12 @@
    $('down').childNodes[1].textContent=s.deep?'Down':'Dive';
    $('jump').childNodes[1].textContent=s.deep?'Up':'Jump';
    $('location').textContent=s.room.name;
-   $('counters').textContent=s.deep?'Currents  '+s.shattered+' / 3  ·  ◆ '+s.secrets+'/'+s.total:'★ '+s.stars+'   ◆ '+s.secrets+'/'+s.total+'   ♫ '+s.bells+'/2';
+   if(chapter)chapter.hud(s,mode,key,run);
+   else{
+   showTally(s,s.deep?'Currents '+s.shattered+'/3':'♫ '+s.bells+'/2',s.deep);
    s.objective=s.deep?(s.cleared?'Swim up at the left end to surface.':'Frost freezes a gold current. Switch to Pip and burst through.') :s.cleared?'Splash is safe. Look for the hidden jewels.':!s.lit.has('crossed')?'Skate off the edge with Frost. Switch to Pip in the air and float.':s.x<6800?'Freeze the river. Skate to a pink circle and float across.':
      s.x<14000?'Find Thunderplume above the rapids and run right.':s.bells===2?'Dive from the end of the pier.':'Freeze the water and bounce into both moving bells.';
+   }
    const msg=hint(),clue=$('clue');
    if(clue.innerHTML!==msg)clue.innerHTML=msg;
    $('cast').classList.toggle('glow',!!run.target()||!!(s.deep&&msg.startsWith('Now!')));
@@ -159,16 +177,19 @@
    clear();paused=true;
    if(!win){musicUpdate();ac?.suspend()}
    $('panel').hidden=false;
-   $('chapter').textContent='STARFALL    ✦    LEVEL THREE';
-   $('heading').textContent=win?'Splash is free!':'Silvercurrent Run';
-   $('summary').textContent=win?'The bells rang out across Tidebell Bay. You brought all three dragons home!':s.objective;
+   $('chapter').textContent=chapter?'STARFALL    ✦    LEVEL FOUR':'STARFALL    ✦    LEVEL THREE';
+   $('heading').textContent=chapter?(win?'The rain is back!':chapter.title):win?'Splash is free!':'Silvercurrent Run';
+   $('summary').textContent=chapter?(win?'Lucky is free. Every garden in Moon Gate is drinking its fill.':s.objective):win?'The bells rang out across Tidebell Bay. You brought all three dragons home!':s.objective;
+   if(!$('tally'))$('summary').insertAdjacentHTML('afterend','<div id="tally"></div>');
+   $('tally').textContent=treasures.summary(s);
    $('routes').replaceChildren();$('options').replaceChildren();$('menu').replaceChildren();
    if(!win)button('options','Open map',showMap);
    button('menu',win?'Keep exploring':'Resume',()=>{s.won=false;resume()});
+   if(win&&!chapter)button('menu','Next · The Pearl of Moon Gate',()=>location.assign('../Level%204/The%20Pearl%20of%20Moon%20Gate.html'+(muted?'?muted':'')));
    if(win)button('menu','Play again',()=>{start();resume()});
 
  }
- const atlas=makeAtlas(3,images,canvas.parentElement);
+ const atlas=makeAtlas(level,images,canvas.parentElement);
  function showMap(){
    if(s.finish||story.active||s.won)return;
    const fromPause=paused;
@@ -209,10 +230,11 @@
  function action(id){
    if(story.active||paused||s.finish)return;
    goal=null;unlock();
+   if(hollow.action(id))return;
    if(id==='jump')run.jump();
    if(id==='cast')run.wand();
    if(id==='pip')run.power();
-   if(id==='down')run.dive.down();
+   if(id==='down')run.dive?.down();
 
  }
  const bindings={KeyS:'down',ArrowDown:'down',KeyE:'pip',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'cast',KeyF:'cast'};
@@ -220,6 +242,10 @@
    if(e.ctrlKey||e.metaKey||e.altKey)return;
    if(e.code==='KeyG'){if(!e.repeat)toggleSize();return}
    if(story.active){story.key(e);return}
+   if(hollow.active){
+     if(e.code==='Escape'){e.preventDefault();hollow.toggle();return}
+     if(!bindings[e.code])return;
+   }
    if(e.code==='KeyM'){
      e.preventDefault();
      if(!e.repeat){if(atlas.active)atlas.close();else showMap()}
@@ -250,6 +276,7 @@
    el.onlostpointercapture=el.onpointercancel=el.onpointerup=e=>presses.delete(e.pointerId);
  }
  canvas.onpointerdown=e=>{
+   if(hollow.active){hollow.action('jump');return}
    if(story.active||paused||s.finish||s.fall)return;
    unlock();mode='touch';goal=null;
    const r=canvas.getBoundingClientRect(),x=s.camX+(e.clientX-r.left)*1280/r.width,y=s.camY+(e.clientY-r.top)*720/r.height;
@@ -264,6 +291,9 @@
  let before=performance.now(),remainder=0;
  function frame(now){
    const dt=Math.min(.075,(now-before)*.001);before=now;
+   if(!paused&&hollow.active){
+     hollow.frame(dt,down);requestAnimationFrame(frame);return;
+   }
    if(!paused&&story.active)story.draw(dt);
    if(!paused&&!story.active){
      remainder+=Math.max(0,dt);
@@ -273,11 +303,12 @@
        run.step(1/120,dir,down('jump')||goal!==null,down('pip'),Number(down('down'))-Number(down('jump')));
        remainder-=1/120;
      }
-     readScene();musicUpdate();paint.draw(run,story.active);hud();if(s.won&&!story.active)menu(true);
+     readScene();musicUpdate();paint.draw(run,story.active);hud();hollow.sign(s,story.active);if(s.won&&!story.active)menu(true);
    }
    requestAnimationFrame(frame);
  }
  const resize=()=>{sizeGameCanvas(canvas);paint.draw(run,story.active)};
  window.addEventListener('resize',resize);
+ canvas.addEventListener('contextrestored',resize);
  resize();hud();$('loading').hidden=true;requestAnimationFrame(frame);
-})().catch(err=>{console.error(err);document.getElementById('loading').textContent='Could not load Silvercurrent Run. Please reopen the game.'});
+})().catch(err=>{console.error(err);document.getElementById('loading').textContent='Could not load the adventure. Please reopen the game.'});

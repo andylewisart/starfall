@@ -12,6 +12,7 @@ function drive(r,record=()=>{}){
    if(move==='up'||move==='float'){r.swap('bubble');r.power()}
    if(move==='hop')r.jump();
    for(let n=0;n<600;n++){
+     if(r.target()?.kind==='scout'&&!s.thunder)r.wand();
      const d=x-s.x;
      const brake=s.thunder?5400:!s.ground?1650:s.skating?2150:3700;
      const travel=Math.abs(s.vx)**2/(2*brake);

@@ -1,7 +1,7 @@
 // Room entrances and victories are safe reading breaks. No text timers.
-function makeStory(level,images,host,onRead,onClose,sound=()=>{}){
+function storyChapters(level,moonGate){
  const L='Lorelei', P='Pip', K='King Nightfeather', F='Frost', W='Splash';
- const chapters=level===3?{
+ return level===4?moonGate.dialogue:level===3?{
    0:[[F,'Hear that? My river is running backwards!'],
       [P,'A shell just floated UP the waterfall. Listen!'],
       [W,'Hey, uphill people! Little help down here?'],
@@ -93,78 +93,132 @@ function makeStory(level,images,host,onRead,onClose,sound=()=>{}){
         [F,'Twice.','pop'],
         [L,'Room for two in the scarf. Mind the crooked toe.']]
  };
+}
+if(typeof module!=='undefined')module.exports=storyChapters;
+
+function makeStory(level,images,host,onRead,onClose,sound=()=>{},voice=null){
+ const L='Lorelei', P='Pip', K='King Nightfeather', F='Frost', W='Splash';
+ const chapters=storyChapters(level,window.moonGate);
+ // Lorelei's listening beats. Keys are scene and line indices, so a
+ // repeated word or a translation never changes a character's reaction.
+ const reactions={
+   1:{
+     0:{1:'delight',3:'concern'},             // Pip introduces herself
+     2:{2:'laugh'},                           // Frost got dizzy
+     3:{0:'wonder'},                          // the singing well
+     5:{1:'concern',3:'resolve'},             // Pip can still send bubbles
+     end:{2:'concern',4:'grin'}
+   },
+   2:{
+     0:{2:'grin'},
+     2:{2:'laugh'},                           // Pip flew into the trees
+     4:{1:'delight'},
+     5:{1:'wonder'},                          // Frost answers
+     owls:{1:'resolve'},
+     gift:{0:'laugh',2:'lookDown'},           // the wand in her hands
+     end:{2:'grin'}
+   },
+   3:{
+     0:{0:'wonder',1:'lookDown',5:'grin'},    // the backwards river
+     1:{0:'lookDown',2:'grin'},               // the drop below the arches
+     2:{2:'resolve'},
+     3:{2:'lookDown'},                        // Splash under the pier
+     4:{0:'concern',3:'grin'},
+     end:{0:'delight',2:'concern'}
+   },
+   4:{
+     bay:{0:'laugh',2:'resolve'},
+     0:{1:'lookDown',2:'grin',3:'wonder'},    // Lucky's first whisper
+     1:{0:'delight'},
+     2:{1:'laugh'},                           // a rainstorm in Lucky's nose
+     3:{1:'grin',3:'resolve'},
+     4:{0:'wonder'},
+     end:{0:'delight',2:'laugh',4:'grin'}
+   }
+ }[level];
  const card=document.createElement('section');
  card.id='story';card.hidden=true;card.setAttribute('aria-label','Story');
- card.innerHTML='<canvas width="1600" height="600" aria-hidden="true"></canvas><article><div aria-live="polite"><b></b><p></p></div><footer><button type="button" class="skip">Skip</button><small></small><button type="button" class="next"></button></footer></article>';
+ card.innerHTML='<canvas width="1600" height="600" aria-hidden="true"></canvas><article><div aria-live="polite"><b></b><p></p></div><footer><button type="button" class="skip">Skip</button><small></small><button type="button" class="replay" aria-label="Replay this line">Replay</button><button type="button" class="next"></button></footer></article>';
  host.append(card);
  const ctx=card.querySelector('canvas').getContext('2d'),actors=makeActors(ctx,images);
  const faces=makeTalk(ctx,images,actors,{}),night=makeNight(ctx,images);
- let age=0,clock=0,partner,shapes,reply=0;
+ let age=0,clock=0,partner,shapes,reply=0,jaw=0;
  const next=card.querySelector('.next'),skip=card.querySelector('.skip');
- let lines,index,seen=new Set();
- function render(){
+ const replay=card.querySelector('.replay');
+ let lines,index,cues,scene,needsTap,seen=new Set();
+ function render(activated=false){
    const [name,text]=lines[index];
    card.querySelector('b').textContent=name;
    card.querySelector('p').textContent=text;
    card.querySelector('small').textContent=(index+1)+' / '+lines.length;
-   next.textContent=index===lines.length-1?'Continue':'Next  ›';
+   needsTap=!activated&&voice?.locked;
+   replay.hidden=!voice?.audible||needsTap;
+   next.textContent=needsTap?'Listen':index===lines.length-1?'Continue':'Next  ›';
    card.style.setProperty('--accent',name===K?'#dfaaff':name===F?'#a1ebff':name===P?'#ffaddd':'#ffdb86');
    if(name!==L)partner=name;
    else if(!index)partner=lines.find(([n])=>n!==L)?.[0]||P;
-   age=0;
+   age=jaw=0;
    shapes=[];
    for(const v of text.toLowerCase().match(/[aeiouy]+|[,.!?…]/g)||[]){
      const mouth=/[ou]/.test(v)?3:/[ai]/.test(v)?2:/[ey]/.test(v)?1:0;
      shapes.push(mouth,mouth?4:0);
    }
-   faces.storyLine(shapes);draw(0);
+   if(!needsTap)voice?.play(scene,index);
+   faces.storyLine(shapes,name===L||partner===K?null:cues?.[index]);draw(0);
  }
  function draw(dt){
-   clock+=dt;age+=dt;
-   if(lines[index][2]==='pop'){
+   const recording=voice?.frame();
+   const waiting=needsTap||recording?.waiting;
+   clock+=dt;
+   if(!waiting)age+=dt;
+   if(!waiting&&lines[index][2]==='pop'){
      for(const at of [.10,.44])if(age-dt<at&&age>=at)sound('pop');
    }
    const her=lines[index][0]===L;
-   const beat=Math.min(1,age/Math.max(1.45,shapes.length*.113));
-   const active=beat<1;
-   const mouth=active&&!her?Math.sin(beat*shapes.length*Math.PI*.5)**2:0;
+   const beat=recording?.beat??Math.min(1,age/Math.max(1.45,shapes.length*.113));
+   const active=!waiting&&beat<1;
+   const mouth=active&&!her?(recording?.mouth??Math.sin(beat*shapes.length*Math.PI*.5)**2):0;
+   jaw+=(Math.sqrt(mouth)-jaw)*(1-Math.exp(-dt*24));
    reply+=((her?0:1)-reply)*(1-Math.exp(-12*dt));
    ctx.setTransform(1.25,0,0,1.25,0,0);ctx.clearRect(0,0,1280,480);
    // Keep layered features opaque. The characters react to the speaker
    // through movement, with the speaker's colour on the dialogue frame.
    ctx.save();ctx.translate(15,-77);
-   faces.storyFace(dt,beat,her&&active);
+   faces.storyFace(dt,beat,her&&active,partner===K,recording?.mouth,waiting);
    ctx.restore();
    ctx.save();
-   if(partner===K){
-     night.owl(917,263+Math.sin(clock*3)*10,796+reply*60,clock,.22+mouth*.28);
+   if(partner==='Lucky'){
+     // Keep his eyes on Lorelei's natural upward sightline, even during his dip.
+     moonGate.dragon(ctx,images['lucky-rig.png'],932-24*reply,167-4*mouth,662+reply*45,-1,clock,jaw,true);
+   }else if(partner===K){
+     night.owl(917,263+Math.sin(clock*3)*10,796+reply*60,clock,.22+jaw*.28,null,{jaw,listening:her});
    }else{
-     ctx.translate(907-34*reply,277+Math.sin(clock*3.6)*11-12*reply);
-     const size=partner===F?2.51:2.75;ctx.scale(size,size);
-       actors.dragon({dx:0,dy:0,type:partner===P?'bubble':partner===W?'water':'ice',t:clock,dface:-1,
-       chat:reply,flap:clock*8,joy:.39+.3*reply,blow:0,puff:.16*mouth,mouth});
+     actors.talkingDragon(partner===P?'bubble':partner===W?'water':'ice',clock,reply,jaw);
    }
    ctx.restore();
  }
  function open(s){
-   let id=s.won?'end':level===3?s.scene:s.room.id;
+   let id=s.won?'end':level>=3?s.scene:s.room.id;
    if(level===2&&id===5){
      if(s.cleared)id='gift';
      else if(s.x>=4900&&s.ground&&!s.finish){seen.add(5);id='owls'}
    }
    if(!chapters[id]||seen.has(id))return false;
-   s.entered=s.t-1;seen.add(id);lines=chapters[id];index=0;card.hidden=false;render();return true;
+   scene=id;
+   s.entered=s.t-1;seen.add(id);lines=chapters[id];cues=reactions?.[id];index=0;card.hidden=false;render();return true;
  }
  function advance(all=false){
+   voice?.stop();
    onRead();
-   if(!all&&++index<lines.length){render();return}
+   if(!all&&(needsTap||++index<lines.length)){render(true);return}
    card.hidden=true;onClose();
  }
+ replay.onclick=()=>{voice.stop();onRead();render(true);next.focus({preventScroll:true})};
  next.onclick=()=>advance();
  skip.onclick=()=>advance(true);
- return {open,draw,reset:()=>seen.clear(),get active(){return !card.hidden},key(e){
+ return {open,draw,reset:()=>{voice?.stop();seen.clear();card.hidden=true},get active(){return !card.hidden},key(e){
    if(!['Space','Enter','Escape','ArrowRight'].includes(e.code))return;
-   if(e.code==='Enter'&&e.target===skip)return;
+   if(e.code==='Enter'&&(e.target===skip||e.target===replay))return;
    e.preventDefault();if(!e.repeat)advance(e.code==='Escape');
  }};
 }

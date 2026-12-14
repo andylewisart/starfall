@@ -4,6 +4,7 @@ const root=path.resolve(__dirname,'../..');
 const wind=path.join(root,'Windfall/Source');
 const read=(p,dir=__dirname)=>fs.readFileSync(path.join(dir,p),'utf8');
 const assets={};
+const controls=require('../../Starfall/Source/controls.cjs')(assets,2);
 for(const [dir,names] of [
   ['Terrain','compact winter vale watchers piers'],
   ['Windfall','expressions cast-hero cast-dragon cast-ice relics night mill icefall'],
@@ -22,6 +23,7 @@ const scripts=['actors','relics','night','foley','talk'].map(n=>read(n+'.js',win
 for(const f of ['ledges.js','watchers.js'])scripts.unshift(read(f,path.join(root,'Terrain/Source')));
 const shared=path.join(root,'Starfall/Source');
 scripts.unshift(read('story.js',shared),read('team.js',shared),read('platforms.js',shared),read('map.js',shared),read('patrols.js',shared));
-const html=read('index.html').replace('/*style*/',()=>read('game.css')+'\n'+read('story.css',shared)+'\n'+read('map.css',shared)+'\n'+read('team.css',shared)).replace('/*game*/',()=>'const assets='+JSON.stringify(assets)+';\n'+scripts.join('\n;\n').replace(/<\/script/gi,'<\\/script'));
+scripts.unshift(controls.js);
+const html=read('index.html').replace('/*style*/',()=>controls.css+'\n'+read('game.css')+'\n'+read('story.css',shared)+'\n'+read('map.css',shared)+'\n'+read('team.css',shared)).replace('/*game*/',()=>'const assets='+JSON.stringify(assets)+';\n'+scripts.join('\n;\n').replace(/<\/script/gi,'<\\/script'));
 const out=path.join(__dirname,'..','Snowbell Peak.html');
 fs.writeFileSync(out+'.tmp',html);fs.renameSync(out+'.tmp',out);console.log(out,fs.statSync(out).size);

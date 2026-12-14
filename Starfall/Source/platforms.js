@@ -57,6 +57,11 @@ function makeSurvey(map,images){
    c.fillStyle=bg;c.fillRect(0,0,w,h);
    for(const p of pads){
      const x=X(p.x),y=Y(p.y),len=p.w*scaleX;
+     if(p.kind==='wave'){
+       c.beginPath();c.moveTo(x,y);
+       for(let a=0;a<len;a+=12)c.quadraticCurveTo(x+a+6,y+u*.64,x+a+12,y);
+       c.strokeStyle='#64e8ff';c.lineWidth=2;c.stroke();continue;
+     }
      const color=p.kind==='ice'?'#97efff':['timber','wood','bridge'].includes(p.kind)?'#f8bd86':'#a2f3c1';
      const thickness=clamp(len*.18,.45*u,1.15*u);
      const dy=sy*(p.drop||0),length=Math.hypot(len,dy);

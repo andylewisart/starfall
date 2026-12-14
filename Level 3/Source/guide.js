@@ -10,7 +10,9 @@ function makeGuide(panel){
    const skate=['Skate',right,true],float=['Float',touch?'Pip':'E',true];
    const land=['Land','Let go'],bounce=['Bounce',touch?'Pip':'E'];
    let steps,at,carry=-1;
-   if(!s.cleared&&!s.finish){
+   if(run.sequence){
+     ({steps,at,carry=-1}=run.sequence(mode,key));
+   }else if(!s.cleared&&!s.finish){
      if(s.deep){
        const lock=run.dive.next();
        if(lock){

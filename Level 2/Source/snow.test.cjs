@@ -25,6 +25,7 @@ function testRoute(run,send,frame,report){
    if(hop)tap(hop===2?'pip':'jump');
    let held=false;
    for(let i=0;i<300;i++){
+     if(run.target()?.kind==='scout')tap('cast');
      const diff=sign*(x-s.x),v=Math.abs(s.vx);
      const push=diff>Math.max(3,v*v/(s.ground?7300:2900));
      if(push!==held){send(key,push);held=push}

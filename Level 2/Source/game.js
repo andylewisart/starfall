@@ -2,9 +2,10 @@
  const $=id=>document.getElementById(id),canvas=$('view');
  const images={},clips={},music={},keys=new Set(),presses=new Map();
  let run,s,paused=false,mode=matchMedia('(pointer:coarse)').matches?'touch':'letters';
- let muted=false,playing='',unlocked=false,goal=null,wandKey='Space',gateKey=null;
+ let muted=new URLSearchParams(location.search).has('muted'),playing='',unlocked=false,goal=null,wandKey='Space',gateKey=null;
  const ac=window.AudioContext?new AudioContext({latencyHint:'interactive'}):null;
  const volume=ac?.createGain();volume?.connect(ac.destination);
+ if(muted&&volume)volume.gain.value=0;
  const fx=ac&&makeFoley(ac,volume,clips);
  const sound=name=>fx?.play(name,s);
  const labels={
@@ -37,6 +38,7 @@
    $('sound').setAttribute('aria-label',muted?'Turn on sound':'Mute sound');
  }
  await Promise.all(Object.entries(assets).map(async([name,url])=>{
+   if(name.startsWith('voice/'))return; // Decoded by the dialogue player on demand.
    if(name.endsWith('.png')){
      const image=new Image();image.src=url;await image.decode();images[name]=image;
    }else if(name==='bubble'||name.startsWith('foley/')){
@@ -45,6 +47,7 @@
      const a=new Audio();a.preload='metadata';a.src=url;a.loop=true;a.volume=.32;music[name]=a;
    }
  }));
+ const hollow=makeHollow(2,canvas,images,sound,clear);
  const paint=makePainter(canvas.getContext('2d',{alpha:false}),images);
  const pipBadge=$('steps').querySelector('canvas').getContext('2d');
  pipBadge.imageSmoothingQuality='high';
@@ -52,13 +55,13 @@
  const story=makeStory(2,images,canvas.parentElement,unlock,()=>{
    clear();canvas.focus();
    if(s.won)menu(true);
- },sound);
+ },sound,makeStoryVoice(assets,ac,volume,music,()=>muted));
  function readScene(){
    if(story.open(s))clear();
  }
  function start(){
    story.reset();
-   run=makeRun(sound);s=run.s;s.tip=paint.tip;
+   run=makeRun(sound);s=run.s;s.tip=paint.tip;hollow.reset(s);
    for(const a of Object.values(music))a.currentTime=0;
  }
  const team=makeTeam(images,2,type=>{if(!paused&&!story.active&&!s.finish){unlock();run.swap(type);hud()}});
@@ -170,8 +173,7 @@
    if(s.type==='ice')$('steps').hidden=true;
    const gate=run.gate(),o=run.target();
    if($('location').textContent!==s.room.name)$('location').textContent=s.room.name;
-   const counters='★ '+s.stars+'   ◆ '+s.secrets+'/'+s.total+'   ☀ '+s.collected+'/2';
-   if($('counters').textContent!==counters)$('counters').textContent=counters;
+   showTally(s,'☀ '+s.collected+'/2');
    const clue=$('clue');
    clue.hidden=coaching;
    if(!coaching){
@@ -208,6 +210,8 @@
      s.lit.has('home')?'All three friends are together. Look for the hidden jewels.':
      s.cleared?'Freeze the waterfall in Frost’s Hollow. Climb up and skate to the gate!':
      'Tap '+key('pip')+' to bounce. Hold it to float. Jump first for a higher bounce! Light both beacons to reach Frost.';
+   if(!$('tally'))$('summary').insertAdjacentHTML('afterend','<div id="tally"></div>');
+   $('tally').textContent=treasures.summary(s);
    $('routes').replaceChildren();$('options').replaceChildren();$('menu').replaceChildren();
    if(win)for(const id of [0,2,1,4,3,6,5]){
      const r=s.rooms[id];
@@ -269,6 +273,7 @@
  function action(id){
    if(story.active||paused||s.finish)return;
    goal=null;unlock();
+   if(hollow.action(id))return;
    if(id==='jump')run.jump();
    if(id==='cast')run.wand();
    if(id==='pip'){if(s.type==='ice')run.wand();else run.pip()}
@@ -279,6 +284,10 @@
    if(e.ctrlKey||e.metaKey||e.altKey)return;
    if(e.code==='KeyG'){if(!e.repeat)toggleSize();return}
    if(story.active){story.key(e);return}
+   if(hollow.active){
+     if(e.code==='Escape'){e.preventDefault();hollow.toggle();return}
+     if(!bindings[e.code])return;
+   }
    if(e.code==='KeyM'){
      e.preventDefault();
      if(!e.repeat){if(atlas.active)atlas.close();else showMap()}
@@ -309,6 +318,7 @@
    el.onlostpointercapture=el.onpointercancel=el.onpointerup=e=>presses.delete(e.pointerId);
  }
  canvas.onpointerdown=e=>{
+   if(hollow.active){hollow.action('jump');return}
    if(story.active||paused||s.finish||s.fall)return;
    unlock();mode='touch';goal=null;
    const r=canvas.getBoundingClientRect(),x=s.camX+(e.clientX-r.left)*1280/r.width,y=s.camY+(e.clientY-r.top)*720/r.height;
@@ -325,6 +335,9 @@
  let before=performance.now(),remainder=0;
  function frame(now){
    const dt=Math.min(.075,(now-before)*.001);before=now;
+   if(!paused&&hollow.active){
+     hollow.frame(dt,down);requestAnimationFrame(frame);return;
+   }
    if(!paused&&story.active)story.draw(dt);
    if(!paused&&!story.active){
      remainder+=Math.max(0,dt);
@@ -334,11 +347,12 @@
        run.step(1/120,dir,down('jump')||goal!==null,down('pip'));
        remainder-=1/120;
      }
-     readScene();musicUpdate();paint.draw(run,story.active);hud();if(s.won&&!story.active)menu(true);
+     readScene();musicUpdate();paint.draw(run,story.active);hud();hollow.sign(s,story.active);if(s.won&&!story.active)menu(true);
    }
    requestAnimationFrame(frame);
  }
  const resize=()=>{sizeGameCanvas(canvas);paint.draw(run,story.active)};
  window.addEventListener('resize',resize);
+ canvas.addEventListener('contextrestored',resize);
  resize();hud();$('loading').hidden=true;requestAnimationFrame(frame);
 })().catch(err=>{console.error(err);document.getElementById('loading').textContent='Could not load Snowbell Peak. Please reopen the game.'});

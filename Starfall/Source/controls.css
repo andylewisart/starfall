@@ -1,0 +1,70 @@
+/* Five painted states. The two bands share column centres on the atlas. */
+body button:not(.place){
+ --frame:1.1%;--row:76.1%;--height:632%;
+ background:var(--buttons) var(--frame) var(--row)/510% var(--height) no-repeat!important;
+ border:none!important;box-shadow:none!important;color:#fff5d5!important;
+ text-shadow:0 1px 3px #00142c,0 1px 1px #00142c!important;
+ filter:drop-shadow(0 .17cqw .19cqw #06153280);
+ border-radius:0!important;transition:transform .1s,filter .12s;
+}
+body :is(nav button:not(#map),#pad button:not(#door),#team button,#titleAudio,.survey [title]){
+ --height:330%;--row:19.8%;
+}
+body button:is(.glow,.next,.sunButton,[aria-pressed="true"]),body #menu button:first-child{
+ --frame:74.4%;filter:drop-shadow(0 0 .4cqw #ffbd44ab);
+}
+@media(hover:hover){body button:hover:not(.place):enabled{--frame:25.55%;filter:drop-shadow(0 .1cqw .32cqw #8cf7ffb0)}}
+body button:focus-visible{outline:3px solid #a3fff9!important;outline-offset:2px}
+body button:not(.place):is(.active,:active):enabled{--frame:50%;transform:translateY(.15cqw) scale(.96);filter:none}
+body button:disabled:not(.place){--frame:98.9%;cursor:default;filter:saturate(.4);opacity:.92}
+#titleScreen button.sunButton::before,#titleScreen button.sunButton::after{content:none}
+body :is(nav button,#titleAudio,#left,#right,#team button:last-child)::after,#pad button i{
+ content:'';display:block;pointer-events:none;aspect-ratio:1;width:58%;flex:none;
+ background:var(--charms) var(--ix,0%) var(--iy,0%)/400% 400% no-repeat;
+ font-size:0!important;padding:0;
+}
+body nav button:not(#map),body #titleAudio{padding:0;aspect-ratio:1}
+body nav svg,#titleAudio svg{display:none}
+body #team button:last-child{padding:0;flex-direction:row}
+body #team button:last-child::after{width:58%;height:58%;aspect-ratio:auto}
+#bar #pause,#pad #left,#pad #right,#team button:last-child{font-size:0;padding:0}
+#right{--ix:33.333%}
+#jump{--ix:66.667%}
+#down{--ix:100%}
+#cast{--iy:33.333%}
+#pip{--ix:33.333%;--iy:33.333%}
+#pip[data-dragon=ice],#cast[data-dragon=ice]{--ix:66.667%}
+#pip[data-dragon=water]{--ix:100%}
+#pip[data-dragon=luck],#map,#sound,#titleAudio{--iy:66.667%}
+#pip[data-dragon=luck]{--ix:0%}
+#bar #map{--ix:33.333%;padding:0 1em;flex-direction:row-reverse}
+#bar #map::after{width:1.65em}
+#sound,#titleAudio{--ix:66.667%}
+#sound[aria-label="Turn on sound"],#titleAudio[aria-label="Play music"]{--ix:100%}
+#size,#pause,#team button:last-child{--iy:100%}
+#pause{--ix:33.333%}
+#team button:last-child{--ix:66.667%}
+#pad button:is(#pip,#jump,#cast,#down){padding:0 0 .45cqw;line-height:1}
+#pad button i{width:48%}
+body #team button:not(:last-child){height:auto;aspect-ratio:1;padding:0}
+body #team button canvas{width:65%;border-radius:50%;margin-top:-7%}
+body #team button small{position:absolute;bottom:11%;color:#fff8d4;text-shadow:0 1px 3px #16082c,0 0 4px #17071e}
+body button kbd{background:#112443;border:1px solid #f1cf83;color:#fff9de;box-shadow:0 2px 2px #02142a70}
+#story button{min-width:8.3cqw;padding-bottom:.2em}
+body :is(#options,#menu) button{padding:1em 1.6em;line-height:1.1}
+#tally{font-weight:700;color:#ffe499;margin-top:.6em;white-space:pre-wrap}
+main.inHollow :is(#bar,#team,#down,#cast,#pip,#steps,#door,#burrow){display:none}
+#leaveHollow,#burrow{position:absolute;z-index:1}
+main:has(#panel:not([hidden]),#story:not([hidden])) :is(#leaveHollow,#burrow){display:none}
+#markSpot{font-size:max(10px,1cqw)!important;padding:0 1.6em!important}
+#pad button i{margin:0}
+@media(max-aspect-ratio:1/1){#markSpot{padding:0 1em!important}#leaveHollow{min-height:9cqw!important;top:-19cqw!important}#burrow{width:12cqw;height:12cqw}}
+#leaveHollow{top:2%;right:2%;padding:0 2em;min-height:4.8cqw}
+#burrow{translate:-50% -50%;--height:330%;--row:19.8%;padding:0;width:5.6cqw;height:5.6cqw}
+#burrow:after{content:"";width:63%;aspect-ratio:1;background:var(--charms) 100% 0/400% 400%}
+@media(max-aspect-ratio:1/1){
+ #bar #map{padding:0 .86em}
+ #story button{min-width:23cqw}
+ body :is(#options,#menu) button{padding:.8em 1em}
+ #pad button:is(#pip,#jump,#cast,#down){padding-bottom:1.3cqw;font-size:2.65cqw}
+}

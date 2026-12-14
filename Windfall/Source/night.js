@@ -148,18 +148,47 @@
       [-110,-72,new Path2D('M-126 -91 Q-105 -84 -94 -64 L-98 -54 Q-129 -50 -126 -91Z')],
       [-6,-84,new Path2D('M-41 -68 Q-30 -101 18 -108 C33 -71 -5 -48 -41 -68Z')]
     ];
-    function gaze(t,p,warn,hit){
+    // Dialogue only. Swing the mandible about the hinge behind the hook.
+    // Work in the painted head's atlas coordinates to preserve the feather line.
+    const hook=new Path2D('M272 569 Q274 532 294 529 Q318 527 340 580 Q306 562 292 609 Q275 597 272 569Z');
+    const bill=new Path2D('M294 582 Q316 568 339 577 C334 589 314 601 295 591 Q292 589 294 582Z');
+    function speak(open){
+      if(open<.018)return;
+      c.save();c.translate(-head[4],-head[5]);
+      const angle=.86*open, x=337-41*cos(angle)+5*sin(angle),y=578+41*sin(angle)+5*cos(angle);
+      c.save();c.shadowColor='#4c1825';c.shadowBlur=5;c.shadowOffsetY=2;
+      c.beginPath();c.moveTo(290,583);c.quadraticCurveTo(310,560,338,576);
+      c.quadraticCurveTo(343,580+18*open,x+7,y+6);c.quadraticCurveTo(x-5,y+2,289,592);c.closePath();
+      const inside=c.createLinearGradient(306,576,310,y+5);
+      inside.addColorStop(0,'#190e1a');inside.addColorStop(.62,'#531624');inside.addColorStop(1,'#c15647');
+      c.fillStyle=inside;c.fill();c.restore();
+      c.save();c.clip();c.fillStyle='#e5836b';
+      c.beginPath();c.ellipse(x+8,y-1,12,5,-angle+.2,0,TAU);c.fill();c.restore();
+      c.save();c.translate(337,578);c.rotate(-angle);c.translate(-337,-578);
+      const gold=c.createLinearGradient(296,587,337,581);
+      gold.addColorStop(0,'#ffe078');gold.addColorStop(.18,'#e7941f');
+      gold.addColorStop(.67,'#a34d0d');gold.addColorStop(1,'#522010');
+      c.fillStyle=gold;c.fill(bill);c.strokeStyle='#54200e';c.lineWidth=2;c.stroke(bill);
+      c.clip(bill);c.globalAlpha=.45;
+      c.drawImage(atlas,301,549,22,20,291,572,50,27);c.globalAlpha=.82;
+      c.beginPath();c.moveTo(297,585);c.quadraticCurveTo(310,577,328,578);
+      c.strokeStyle='#ffc95b';c.stroke();c.restore();
+      c.clip(hook);c.drawImage(atlas,268,522,80,94,268,522,80,94);
+      c.restore();
+    }
+    function gaze(t,p,warn,hit,squint){
       const tick=cycle((t+.96)/3.79);
-      const blink=max(unit(hit*1.7),pow(max(0,1-Math.abs(tick-.5)*37),1.3)*(1-warn));
+      const blink=max(squint,unit(hit*1.7),pow(max(0,1-Math.abs(tick-.5)*37),1.3)*(1-warn));
       if(warn>0)light(-53,-74,313,24,'#ff2468',warn*(1-blink));
       for(const [ex,ey,shape] of eyes){
         if(blink>0){
           c.save();c.clip(shape);
           const y=ey-25+51*blink;
+          c.translate(ex,y);c.rotate(ex < -60 ? .37 : -.27);c.translate(-ex,-y);
           const shade=c.createLinearGradient(ex,y-33,ex,y);
           shade.addColorStop(0,'#3b2038');shade.addColorStop(.74,'#99594d');shade.addColorStop(1,'#d59268');
-          c.fillStyle=shade;c.fillRect(ex-42,ey-33,84,y-ey+33);
-          c.fillStyle='#2b102f';c.fillRect(ex-42,y-7,84,8);c.restore();
+          c.fillStyle=shade;c.fillRect(ex-48,y-86,96,86);
+          c.fillStyle='#2b102f';c.beginPath();c.moveTo(ex-46,y-10);c.quadraticCurveTo(ex,y-4,ex+46,y-10);c.lineTo(ex+46,y-4);c.quadraticCurveTo(ex,y+4,ex-46,y-4);c.fill();c.restore();
         }
         const glare=warn*(.87+.13*sin(t*19)),awake=1-blink;
         light(ex,ey,56,42,'#af1fff',(.22+.62*p)*awake);
@@ -202,7 +231,7 @@
       light(0,0,144,133,'#ffb7da',hit);
       c.restore();
     }
-    function owl(x,y,w,t,power=0,flight){
+    function owl(x,y,w,t,power=0,flight,speech){
       if(!(w>0))return;
       const p=unit(power),phase=t*7.7+.11*sin(t*3.48),beat=sin(phase-.43);
       const glow=.5+.5*sin(t*4.13);
@@ -225,9 +254,11 @@
       // Keep the gaze steady while the breastplate rolls under the head.
       const cant=.035+.067*sin(t*2.24)-.042*sin(phase+.6)*hovering-.17*p
         -.215*bank-.075*warn+.137*hit;
-      pose(-29-15*p-6*dive,-107-4*beat*hovering-.6*glow-8*p+14*warn+10*dive-13*hit,cant,.675);
+      const jaw=unit(speech?.jaw||0),listen=speech?.listening?1:0;
+      pose(-29-15*p-6*dive,-107-4*beat*hovering-.6*glow-8*p+14*warn+10*dive-13*hit-6*jaw,cant+.044*jaw-.06*listen,.675);
       part(head);
-      gaze(t,p,warn,hit);
+      speak(jaw);
+      gaze(t,p,warn,hit,speech ? .10+.18*listen+.09*cos(3*t)-.09*jaw : 0);
       if(flight)crown(t,open,hit);
       glint(-154,-185,22*pow(.5+.5*sin(t*2.13),5),-.55);
       c.restore();

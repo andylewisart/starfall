@@ -9,3 +9,4 @@ Windfall/Windfall*.html filter=lfs diff=lfs merge=lfs -text
 "Level 1/The Lantern Vale.html" filter=lfs diff=lfs merge=lfs -text
 "Level 2/Snowbell Peak.html" filter=lfs diff=lfs merge=lfs -text
 "Level 3/Silvercurrent Run.html" filter=lfs diff=lfs merge=lfs -text
+"Level 4/The Pearl of Moon Gate.html" filter=lfs diff=lfs merge=lfs -text

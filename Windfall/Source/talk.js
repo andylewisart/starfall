@@ -27,11 +27,12 @@ window.makeTalk=(c,images,actors,helpers)=>{
   const {text,box,glow,colors,names}=helpers;
   const heads=images['expressions.png'],body=images['cast-hero.png'];
   const counts={bubble:0,ice:0,water:0};
-  let data,who,page,age,time;
+  let data,who,page,age,time,reaction;
   function begin(type,meeting=false){
+    reaction=undefined;
     who=type;page=time=age=0;
     pose={speak:1,energy:0,mouth:0,purse:0,grin:.6,gaze:.4,raise:.24,
-          dragon:0,from:0,hop:0,reply:0};
+          dragon:0,from:0,reply:0};
     data=meeting?[
       ['The spell is broken, Pip!', 'I’ll share my wings. Jump twice!', 'Up to the skybridge!'],
       [[0,1,2,3,1,2,0,2,1],[0,1,2,3],[0,2,5,1,3,2,0]]
@@ -67,8 +68,11 @@ window.makeTalk=(c,images,actors,helpers)=>{
     const g=c.createLinearGradient(x,y,u,v);
     colors.forEach((col,i)=>g.addColorStop(i/(colors.length-1),col));return g;
   }
-  function eyes(gaze,shut,raise){
-    c.drawImage(browL,309,148-3.9*raise);c.drawImage(browR,362,145-2.3*raise);
+  function eyes(gaze,shut,raise,serious){
+    c.save();c.translate(336,166-3.9*raise+3*serious);c.rotate(.24*serious);
+    c.drawImage(browL,-27,-18);c.restore();
+    c.save();c.translate(379,163-2.3*raise+2*serious);c.rotate(-.17*serious);
+    c.drawImage(browR,-17,-18);c.restore();
     const dx=-1.1-2.4*gaze,dy=.65+4.2*gaze;
     // Rigid iris cutouts move inside the stationary painted eye sockets.
     c.save();c.clip(nearEye);
@@ -108,15 +112,15 @@ window.makeTalk=(c,images,actors,helpers)=>{
     c.quadraticCurveTo(393,curve(196,251),381,curve(208,228));c.fill();
     c.restore();
   }
-  function lips(open,round,smile){
+  function lips(open,round,smile,serious){
     // A small feathered cheek patch covers the resting lip line. One pair
     // of animated curves defines the rim, teeth occlusion and tongue mask.
-    c.save();c.globalAlpha*=ease(open/.043);
+    c.save();c.globalAlpha*=max(serious,ease(open/.043));
     c.save();c.translate(385,293);c.rotate(-.13);
     c.drawImage(cheek,-33,-15,66,30);c.restore();
-    c.save();c.translate(385+11*round,289+round*4-open*4);c.rotate(-.13);
-    const half=22+3.65*smile-14*round;
-    const arch=3.7+smile*2-10.6*round;
+    c.save();c.translate(385+11*round,289+round*4-open*4+5*serious);c.rotate(-.13);
+    const half=22+3.65*smile-14*round-3*serious;
+    const arch=blend(3.7+smile*2-10.6*round,-6-3*round,serious);
     const depth=open*40+round*5;
     function shape(){
       c.beginPath();c.moveTo(-half,0);
@@ -150,14 +154,30 @@ window.makeTalk=(c,images,actors,helpers)=>{
     [0,0,.6],[.39,.06,.86],[.97,0,1],[.37,1,.02],[.09,.05,.78],
     [.93,.06,1],[.05,.01,.42],[.75,.01,.91]
   ];
+  // Timed exposure sheets for listening only. Each pair holds a complete
+  // painted head until the given time in seconds. The first cell and the
+  // blink are also the sources for the live speaking rig.
+  const beats={
+    grin:[[.68,1]],
+    wonder:[[.58,3]],
+    delight:[[.21,3],[.53,2],[.84,1]],
+    laugh:[[.16,1],[.54,5],[.72,2],[.92,1]],
+    lookDown:[[.07,4],[.69,6],[.76,4]],
+    resolve:[[.47,7],[.66,1]]
+  };
   let pose;
-  function portrait(t,p,beat,speaking,dt){
+  function portrait(t,p,beat,speaking,dt,serious=false,voice,waiting=false){
     const sequence=data[1][p],u=beat*(sequence.length+1);
     const k=Math.floor(u),amount=ease(u-k);
     const a=vowels[sequence[k-1]??0],b=vowels[sequence[k]??0];
-    const surprise=sin(PI*ease(age/.91));
-    const open=speaking?blend(a[0],b[0],amount):.24*surprise;
-    const round=speaking?blend(a[1],b[1],amount):.66*surprise;
+    // The prototype still uses its original, unscripted reactions.
+    const surprise=serious||reaction!==undefined?0:sin(PI*ease(age/.91));
+    const elapsed=age-(reaction?.start??0);
+    const expression=!waiting&&!serious&&!speaking&&elapsed>=0&&beats[reaction?.name]?.find(([until])=>elapsed<until)?.[1];
+    // The recorded amplitude controls the jaw. Keep the vowel shapes
+    // for lip rounding, including the silent fallback in the prototype.
+    const open=speaking?(voice??blend(a[0],b[0],amount))*(serious?.75:1):.24*surprise;
+    const round=speaking?blend(a[1],b[1],amount)*(voice??1):.66*surprise;
     const smile=speaking?blend(a[2],b[2],amount):.62;
     // Keep damping state over a page turn, even when a child skips
     // partway through a syllable or interrupts a reaction.
@@ -173,7 +193,7 @@ window.makeTalk=(c,images,actors,helpers)=>{
     const eyeLine=follow('gaze',.34+.12*sin(t*2.63)+.22*energy+.15*(1-speak),16);
     const lift=follow('raise',.22+.35*mouth+.47*purse+.12*sin(t*6),22);
     const lean=energy*13-(1-speak)*7;
-    const bounce=energy*sin(t*10.3)*2.1;
+    const bounce=energy*sin(t*10.3)*2.1+(expression===5?4*sin((elapsed-.16)*PI*4/.38):0);
     const headY=-119-bounce*.6;
     const angle=-.011+.021*sin(4*t)+.024*energy*sin(t*6)+.018*purse;
     const headX=-18+lean*.47;
@@ -192,17 +212,32 @@ window.makeTalk=(c,images,actors,helpers)=>{
       c.drawImage(body,516,816,231,338,-32,-29,106,155);c.restore();
     }
     restingArm(42,-80-3*speak-2*energy,-.43-.09*speak-.10*energy-.025*sin(t*5),.94);
+    // The collar opening belongs behind the moving neck. Trace the front
+    // fold in torso coordinates so it stays attached when Lorelei nods.
+    const torso=()=>c.drawImage(body,42,388,363,399,-137,-157,249,275);
+    function collar(){
+      c.moveTo(-53,-157);c.lineTo(-53,-143);
+      c.bezierCurveTo(-34,-140,-15,-131,-2,-125);
+      c.bezierCurveTo(15,-124,27,-126,29,-133);
+      c.quadraticCurveTo(30,-137,31,-157);c.closePath();
+    }
+    c.save();c.beginPath();c.rect(-58,-157,100,38);c.clip();torso();c.restore();
     c.save();c.translate(headX,headY);c.rotate(angle);
     c.translate(-145,-223);c.scale(250/443,250/443);
-    c.drawImage(heads,0,0,443,443,0,0,443,443);
-    eyes(eyeLine,blink,lift);
-    lips(mouth,purse,grin);
+    if(expression){
+      const x=Math.round(expression%4*heads.width/4),y=expression>=4?444:0;
+      c.drawImage(heads,x,y,443,443,0,0,443,443);
+    }else{
+      c.drawImage(heads,0,0,443,443,0,0,443,443);
+      eyes(eyeLine,blink,lift,Number(serious));
+      lips(mouth,purse,grin,Number(serious));
+    }
     c.restore();
-    c.drawImage(body,42,388,363,399,-137,-157,249,275);
+    c.save();c.beginPath();c.rect(-138,-158,251,277);collar();c.clip('evenodd');torso();c.restore();
     restingArm(-68,-92-2*energy,.03+.055*cos(t*4)+.09*energy,1);
     c.restore();
   }
-  function draw(dt,state){
+  function draw(dt){
     age+=dt;time+=dt;let t=time+1;
     let line=data[0][page],her=page!==1,talk=ease(age/.28);
     // Give Lorelei a quicker pickup. Reading and advancing stay player-paced.
@@ -212,18 +247,14 @@ window.makeTalk=(c,images,actors,helpers)=>{
     // Ease out of an interrupted reply from the exact pose on the last frame.
     const speaking=age>start&&beat<1;
     const chat=pose.dragon=blend(pose.from,her?0:1,talk);
-    const hop=pose.hop=blend(pose.hop,her?0:sin(beat*PI),1-Math.exp(-21*dt));
     const mouth=pose.reply=blend(pose.reply,speaking&&!her?.5+.5*sin(age*18.4):0,1-Math.exp(-38*dt));
     box(0,0,1280,720,0,'rgba(8,6,43,.68)');
     glow(348,368,310,'#9a63f4',.52-.28*chat);
     glow(865,307,321,colors[who],.16+.24*chat);
     c.save();c.beginPath();c.rect(0,0,1280,513);c.clip();
     portrait(t,page,beat,her,dt);
-    c.save();c.translate(881-chat*43,313+sin(t*3.46)*12-12*hop);
-    const size=who==='bubble'?2.64:2.37;
-    c.scale(size,size);
-    actors.dragon({...state,t,dx:0,dy:0,dface:-1,type:who,flap:9*t,joy:.31+.39*chat,chat,mouth,blow:mouth*.49,puff:mouth*.16,cast:0,swap:0});
-    c.restore();c.restore();
+    actors.talkingDragon(who,t,chat,mouth,77);
+    c.restore();
     box(103,489,1074,186,36,'#171437f5','#ffe0aa',3);
     box(her?177:816,461,249,55,26,her?'#ffd775':colors[who]);
     text(her?'Lorelei':names[who],her?301:940,489,28,'#201732');
@@ -236,13 +267,16 @@ window.makeTalk=(c,images,actors,helpers)=>{
   }
   // The standalone chapters supply their own script and stage layout.
   // Keep the same facial rig and retain its damping across lines.
-  function storyLine(shapes){
+  function storyLine(shapes,name){
     if(!pose)begin('bubble');
+    // Leave time for a punchline to land before the giggle.
+    reaction=name?{name,start:name==='laugh'?min(1.6,shapes.length*.074):.26}:null;
     age=0;data=[[],[shapes]];
   }
-  function storyFace(dt,beat,speaking){
-    age+=dt;time+=dt;
-    portrait(time+1,0,beat,speaking,dt);
+  function storyFace(dt,beat,speaking,serious,voice,waiting){
+    if(!waiting)age+=dt;
+    time+=dt;
+    portrait(time+1,0,beat,speaking,dt,serious||reaction?.name==='concern',voice,waiting);
   }
   return {begin,next,draw,storyLine,storyFace};
 };

@@ -88,7 +88,9 @@ function makeRiver(sound=()=>{},start=''){
  }
  function target(){
    if(s.deep)return null;
-   return room.targets.find(o=>o.left&&o.kind==='ford'&&Math.abs(s.x-o.x)<450&&Math.abs(s.y-o.y)<215)||foes.target();
+   const owl=foes.target();
+   if(owl&&(s.type!=='ice'||(owl.x-s.x)*s.face>=0))return owl;
+   return room.targets.find(o=>o.left&&o.kind==='ford'&&Math.abs(s.x-o.x)<450&&Math.abs(s.y-o.y)<215)||owl;
  }
  function wand(){
    if(s.fall||s.finish||cool>0)return;

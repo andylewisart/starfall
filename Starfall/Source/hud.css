@@ -1,0 +1,97 @@
+/* The gilded edge and enamel centre come from the same painting as the controls. */
+body main :is(button,kbd,#bar,#team small,#steps){
+  font-family:Nunito,"Segoe UI",sans-serif;font-weight:800
+}
+body main :is(#location,#lesson,#coach #clue,#bar>#clue,#map){
+  font-family:Fraunces,Georgia,serif;font-weight:800
+}
+body main #bar #map{
+  padding:0;min-width:5.1em;justify-content:center;line-height:1;
+  font-size:1.54cqw;letter-spacing:.01em
+}
+body main #bar #map::after{display:none}
+body main #bar #map svg{display:none}
+body main :is(#place,#steps,#bar>#clue,#coach:has(ol:not([hidden])),#coach:has(ol[hidden]) #clue){
+  isolation:isolate;border:0;box-shadow:none;text-shadow:0 .09em .15em #00142a;
+  background:none;color:#fff6db
+}
+body main :is(#place,#steps,#bar>#clue,#coach:has(ol:not([hidden])),#coach:has(ol[hidden]) #clue)::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  border-image:var(--enamel,linear-gradient(#153449,#03152b)) 34 66 32 fill / .83em 1.55em .78em;
+  filter:drop-shadow(0 .2em .22em #07153394)
+}
+body main :is(#place,#steps,#coach:has(ol:not([hidden])))::after{
+  content:"";position:absolute;bottom:-.25em;left:50%;transform:translateX(-50%);
+  width:3em;aspect-ratio:127/43;background:var(--brooch) center/contain no-repeat;pointer-events:none
+}
+body main #place{
+  position:relative;align-content:center;text-align:center;min-width:18.5cqw;
+  gap:.19em;padding:.72em 1.32em .85em;font-size:1.38cqw
+}
+body main #place #location{font-size:1.27em;line-height:1.2;color:#ffe49e}
+body main #counters{
+  display:flex;align-items:center;justify-content:center;gap:.66em;
+  font-size:1em;word-spacing:0;line-height:1.32;font-variant-numeric:tabular-nums
+}
+#counters span{white-space:pre}
+#counters .points{color:#ffe08a}
+#counters .jewels{color:#ffbbf0}
+#counters .goal{color:#a3efff}
+body main #place #markSpot{
+  position:absolute;left:0;top:100%;font-size:0!important;
+  min-height:0!important;min-width:0;width:2.9cqw;height:2.9cqw;
+  --height:330%;--row:19.8%;opacity:.86
+}
+body main #place #markSpot::after{
+  content:"P";font:800 1.3cqw/1 Nunito,sans-serif;color:#ffe49e
+}
+body main #place #markSpot:active{--frame:74.4%}
+body main #bar>#clue,body main #coach:has(ol[hidden]) #clue{
+  padding:.69em 1.36em .77em;line-height:1.2
+}
+body main #coach:has(ol[hidden]) #clue{position:relative;top:0;left:0}
+body main #coach:has(ol:not([hidden])){padding:.84em 1.18em .96em;left:47%}
+body main #coach:has(ol:not([hidden])) #clue{
+  color:#fff3c7;background:none;padding:0 .2em .4em;font-size:1.2em;
+  border:none;box-shadow:none;line-height:1.15
+}
+body main #coach ol{gap:0;align-items:stretch;border-top:1px solid #ffdc8966}
+body main #coach ol li{
+  position:relative;border:none;border-radius:0;line-height:1.15;
+  padding:.44em 0 .04em;background:none;color:#d2e5f4;box-shadow:none
+}
+body main #coach li+li{border-left:1px solid #96cae036}
+body main #coach li div{margin-top:.18em;height:1.72em}
+body main #coach li.current{
+  background:radial-gradient(ellipse at top,#ad712c99,transparent 85%);
+  box-shadow:inset 0 .12em #ffd36b;color:#fff0aa
+}
+body main #coach ol li.done{color:#9debd1}
+body main #coach ol li.held{color:#93f7ff;box-shadow:inset 0 .12em #73ecff}
+body main #steps{padding:.72em 1.65em .95em 1.26em}
+body main #steps #lesson{color:#ffe49e}
+body main #moves li+li::before{border-color:#efc270}
+body main :is(#coach,#steps,#bar>#clue) kbd{
+  color:#fff8e7;background:linear-gradient(#235674,#0b2039);border:1px solid #80b3ce;
+  border-radius:.35em;box-shadow:0 .11em #041126;text-shadow:0 1px 2px #031322;
+  line-height:1.36;min-width:1.64em;text-align:center;font-weight:800
+}
+body main #bar #coach li.current kbd,body main #steps #moves :is(.now,.held) kbd,body main #bar #clue kbd{
+  color:#39202c;border-color:#fff0b4;text-shadow:0 1px #fff5ce;
+  background:linear-gradient(#fff5c4,#ffc763);box-shadow:0 .13em #a7541f,0 0 .5em #ffc13852
+}
+@media(max-aspect-ratio:1/1){
+  body main #place{font-size:2.88cqw;padding:.67em 1.25em .85em}
+  body main #bar #map{font-size:3.5cqw}
+  body main #coach:has(ol:not([hidden])){left:50%;padding:.82em 1em .96em}
+  body main #steps{font-size:2.86cqw}
+  main:has(#coach ol:not([hidden])) #pad{top:calc(100% + 26cqw)}
+  body main #place #markSpot{height:7cqw;width:7cqw}
+  body main #place #markSpot::after{font-size:3.1cqw}
+}
+@media(min-aspect-ratio:4/5) and (max-aspect-ratio:1/1){
+  main:has(#coach ol:not([hidden])) #pad{top:calc(100% + 2cqw)}
+  body main #coach:has(ol:not([hidden])){top:35cqw;font-size:2.1cqw;width:84cqw}
+}
+body main #place #markSpot[data-state=marked]::after{content:"✓"}
+body main #place #markSpot[data-state=offline]::after{content:"!"}

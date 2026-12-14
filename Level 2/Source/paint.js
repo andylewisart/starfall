@@ -366,6 +366,7 @@ function makePainter(c,images){
    if(s.ground){
      c.fillStyle='#20102568';c.beginPath();c.ellipse(s.x,s.y+3,38,7,0,0,tau);c.fill();
    }
+   treasures.draw(c,s,images['charms.png']);
    actors.hero(s);if(s.float>.05)bubble(s.x,s.y-54,88,s.float);
    for(const b of s.bolts){
      const u=min(1,(t-b.t)/b.d);
