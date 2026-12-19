@@ -179,6 +179,24 @@ test('The painted wave leaves a fading trail after a land dash ends',()=>{
  tick(1,false,48);assert(!s.surf&&s.wake.end&&s.wake.trail.length);
  tick(1,false,77);assert.equal(s.wake,null);
 });
+test('A missed dash or mid-surf swap can render through the entire fall and retry',()=>{
+ const {waves}=require('./voyage.js');
+ const ctx={save(){},restore(){},beginPath(){},fill(){},
+   ellipse(x,y,rx,ry){assert(rx>=0&&ry>=0,'expired foam reached the canvas')}};
+ for(const [entry,dashAt,swapAt] of [['harbor',284,null],['',160,208]]){
+   const {r,s,tick}=drive(entry);
+   tick(1,false,dashAt);r.power();
+   if(swapAt){tick(1,false,swapAt-dashAt);r.swap('bubble')}
+   for(let i=0;i<180&&!s.fall;i++)tick(1);
+   assert(s.fall&&s.wake.trail.length);
+   for(let i=0;i<70&&s.fall;i++){
+     waves(ctx,{},s,{see:()=>false});
+     tick();
+   }
+   assert(!s.fall&&s.ground&&s.ground.kind!=='wave');
+   assert.equal(s.wake,null);
+ }
+});
 test('A fall returns to the pier without granting a lantern or Lucky',()=>{
  const {s,r,tick}=drive();
  tick(1,false,355);assert(!s.lit.has('tide'));

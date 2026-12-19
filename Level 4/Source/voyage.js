@@ -109,6 +109,8 @@ const coastRoute=(()=>{
    c.save();
    for(const p of w.trail){
      const f=(t-p.t)/.52;
+     // The clock keeps running during a fall while trail cleanup is paused.
+     if(f>=1)continue;
      for(let j=0;j<4;j++){
        const phase=p.t*42+j*19;
        const x=p.x-p.dir*(9+j*7+f*(52+35*Math.cos(phase)));
