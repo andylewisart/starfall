@@ -7,6 +7,14 @@ const site = path.join(root, '_site');
 const wind = path.join(root, 'Windfall/Source');
 fs.mkdirSync(path.join(site, 'assets'), {recursive:true});
 
+function publishAsset(bytes, ext) {
+  const hash = createHash('sha256').update(bytes).digest('hex').slice(0,24);
+  const file = 'assets/' + hash + ext;
+  const dest = path.join(site, file);
+  if (!fs.existsSync(dest)) fs.writeFileSync(dest, bytes);
+  return file;
+}
+
 // Keep the title independent of the old prototype's canvas, maps and audio bank.
 const template = fs.readFileSync(path.join(wind, 'index.html'), 'utf8');
 const menu = template.match(/<section id="titleScreen"[\s\S]*?<\/section>/)[0]
@@ -37,12 +45,10 @@ for (const [i, title] of ['The Lantern Vale', 'Snowbell Peak', 'Silvercurrent Ru
   const assets = JSON.parse(html.slice(start, end));
   for (const [name, url] of Object.entries(assets)) {
     const bytes = Buffer.from(url.slice(url.indexOf(',')+1), 'base64');
-    const hash = createHash('sha256').update(bytes).digest('hex').slice(0,24);
-    const file = hash + (name.endsWith('.png') ? '.png' : '.mp3');
-    const dest = path.join(site, 'assets', file);
-    if (!fs.existsSync(dest)) fs.writeFileSync(dest, bytes);
-    assets[name] = '../assets/' + file;
+    assets[name] = '../' + publishAsset(bytes, name.endsWith('.png') ? '.png' : '.mp3');
   }
   fs.mkdirSync(path.join(site, level), {recursive:true});
   fs.writeFileSync(path.join(site, level, filename), html.slice(0,start)+JSON.stringify(assets)+html.slice(end));
 }
+
+require('./six-spells/build.cjs')(site, publishAsset);

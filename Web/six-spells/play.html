@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b1d">
+<title>Starfall · Sunwheel Crossing</title>
+<link rel="stylesheet" href="../play.css">
+</head>
+<body>
+<main id="frame" aria-label="Starfall, Sunwheel Crossing">
+ <div class="stage">
+  <canvas id="view" width="1600" height="900" tabindex="0" aria-label="Cross the broken aqueduct to light the prism on the far bank."></canvas>
+  <div class="toast" id="notice" role="status" hidden></div>
+  <div class="toast" id="comparison" role="status" hidden></div>
+  <section id="finish" hidden aria-live="polite">
+    <div class="seal"><i class="art star"></i></div>
+    <div><strong id="won">Prism lit!</strong><span id="result"></span></div>
+    <button id="again" class="polished">Other route</button>
+    <button id="trade" class="polished">Trade partners</button>
+    <a class="polished menu" href="../">Puzzles</a>
+  </section>
+ </div>
+ <header>
+  <div class="nameplate">
+   <h1>Sunwheel Crossing</h1>
+   <div class="line"><i class="art star"></i><span id="score">0 / 5</span><b></b><span id="goal">Light the far prism</span></div>
+  </div>
+  <div class="teams" id="routes" role="group" aria-label="Choose a crossing">
+    <button id="ice" data-pair="ice" aria-pressed="true" title="Start with Frost and Pip">
+      <span class="twins"><canvas data-face="ice"></canvas><canvas data-face="bubble"></canvas></span>
+      <span><span class="routeName">Ice arch</span><small>Frost &amp; Pip</small></span>
+    </button>
+    <button id="sail" data-pair="sail" aria-pressed="false" title="Start with Splash and Lucky">
+      <span class="twins"><canvas data-face="water"></canvas><canvas data-face="luck"></canvas></span>
+      <span><span class="routeName">Red sail</span><small>Splash &amp; Lucky</small></span>
+    </button>
+    <button id="sun" data-pair="sun" aria-pressed="false" title="Start with Blaze and Gold">
+      <span class="twins"><canvas data-face="fire"></canvas><canvas data-face="gold"></canvas></span>
+      <span><span class="routeName">Sun bridge</span><small>Blaze &amp; Gold</small></span>
+    </button>
+    <button id="free" data-pair="free" title="Make your own path with all six dragons">
+      <span><span class="routeName">Free play</span><small>All six dragons</small></span>
+    </button>
+  </div>
+  <div class="teams" id="roster" role="group" hidden aria-label="Choose a dragon. Q switches between the last two.">
+    <button id="guided" data-pair="sun" title="Return to guided crossings">Routes</button>
+  </div>
+  <nav aria-label="Game controls">
+   <button class="round" id="retry" title="Retry from safety (R)" aria-label="Retry" aria-keyshortcuts="R"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 18a15 15 0 1 1-1 10M10 7v12h12" /></svg></button>
+   <button class="round" id="sound" title="Mute music and effects" aria-label="Mute"><i class="art audio"></i></button>
+   <button class="round" id="full" title="Fullscreen (G)" aria-label="Fullscreen" aria-keyshortcuts="G"><i class="art full"></i></button>
+   <button class="round" id="pause" title="Pause and settings (Esc)" aria-label="Pause" aria-keyshortcuts="Escape"><i class="art pause"></i></button>
+  </nav>
+ </header>
+ <footer>
+  <div class="keys travel">
+   <button id="left" class="round" data-act="left" aria-label="Move left"><i class="art left"></i><kbd>A</kbd></button>
+   <button id="right" class="round" data-act="right" aria-label="Move right"><i class="art right"></i><kbd>D</kbd></button>
+   <button id="jump" class="round" data-act="jump" aria-label="Jump"><i class="art jump"></i><kbd>W</kbd></button>
+  </div>
+  <div id="guide" aria-label="Route steps">
+   <div id="steps"></div>
+   <div id="coaching"></div>
+  </div>
+  <div class="keys spells">
+   <button id="swap" class="round" data-act="swap" aria-label="Swap dragon"><canvas width="104" height="104"></canvas><kbd>Q</kbd><span></span></button>
+   <button id="power" class="round" data-act="power"><i class="art"></i><kbd>E</kbd><span></span></button>
+   <button id="cast" class="round" data-act="cast" aria-label="Wand"><i></i><kbd>Space</kbd><span>Wand</span></button>
+  </div>
+ </footer>
+ <dialog id="options">
+   <form method="dialog">
+    <div class="kicker">Starfall</div>
+    <h2>Sunwheel Crossing</h2>
+    <p id="objective">Cross the water and light the prism. Choose a team above to start at the west bank. Each path has five optional stars.</p>
+    <details id="fieldGuide" hidden>
+     <summary><span>Which dragon can help?</span><span id="guideFaces" aria-hidden="true"></span></summary>
+     <p>Choose a dragon to keep playing from here.</p>
+     <div id="dragonList" role="group" aria-label="Dragon abilities"></div>
+    </details>
+    <div class="panelRow pairing"><div><strong id="pairLabel"></strong><small id="pairHelp"></small></div><button type="button" id="tradeStart" class="polished">Trade partners</button></div>
+    <div class="panelRow"><span>Landscape</span><div class="choice"><button id="sunset" type="button" aria-pressed="true">Sunwheel</button><button id="valley" type="button" aria-pressed="false">Valley</button></div></div>
+    <div class="panelRow"><label><input type="checkbox" id="sunlit" checked> Warm light</label><label><input type="checkbox" id="parallax" checked> Depth</label><label><input type="checkbox" id="hints" checked> Guide</label></div>
+    <div class="panelRow"><label class="tune">Rim light <output id="rimOut">85%</output><input type="range" min="0" max="150" step="5" id="rim" value="85"></label>
+     <label class="tune">Warmth <output id="warmOut">150%</output><input type="range" min="0" max="150" step="5" id="warm" value="150"></label></div>
+    <p class="hotkeys">Move with A and D or the arrows. W or ↑ jumps. Q swaps partners, E uses a power, and Space casts. R retries. G toggles fullscreen. Compare in motion with L for light and V for depth.</p>
+    <div class="buttons"><a class="polished menu" href="../">Puzzles</a><button class="polished" type="button" id="reset">Back to start</button><button class="polished primary" type="submit" id="resume" autofocus>Play</button></div>
+   </form>
+ </dialog>
+ <div id="waiting" role="status"><strong>Sunwheel Crossing</strong><span id="loadText">Gathering sunlight…</span><a class="menu" href="../">Back to puzzles</a></div>
+</main>
+<script>/*media*/</script>
+<script src="../dragons.js"></script>
+<script>/*scripts*/</script>
+</body></html>

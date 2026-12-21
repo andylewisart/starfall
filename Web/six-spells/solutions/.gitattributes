@@ -1,0 +1,2 @@
+# Pages builds without an LFS checkout. Keep the small streaming copies in Git.
+*.mp4 -filter -diff -merge -text
