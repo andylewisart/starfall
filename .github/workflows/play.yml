@@ -16,6 +16,7 @@ jobs:
         with:
           persist-credentials: false
       - run: node --test "Level 1/Source/route.test.cjs" "Level 2/Source/snow.test.cjs" "Level 3/Source/river.test.cjs" "Level 4/Source/moon.test.cjs"
+      - run: node --test Web/hanging-gardens/garden.test.cjs
       - run: node Web/build.cjs
       - uses: actions/upload-pages-artifact@v5
         with:

@@ -1,0 +1,186 @@
+{
+  "plea": {
+    "seconds": 5.19,
+    "visemes": "00007aabcdeeedb9600000000000000124cc9329edeb788888879a300000112331005c74422310adea039564107edd960870000a99b200009deccddddec8440000"
+  },
+  "hear": {
+    "seconds": 2.909,
+    "visemes": "00ad977cffea69bbcddc70adc83ec910000000000477effff988777ea9165fff8cdeb8980"
+  },
+  "twig": {
+    "seconds": 3.1,
+    "visemes": "00addfffffb50000000aebbbcfedc7245dddb9987667edec9086cbbdedceeac867fecb99acb970"
+  },
+  "small": {
+    "seconds": 2.745,
+    "visemes": "00699bbbc848dc559ca9fffeffed69a8ccdcd8500accba421bbe845cfefd914586300"
+  },
+  "halt": {
+    "seconds": 2.27,
+    "visemes": "000447dfe511dfffdfb740003796ba8c8cffa000bfe71069999950000"
+  },
+  "lift": {
+    "seconds": 3.882,
+    "visemes": "0018a747eb84757bdeeca989b998bff630499aaaabb983221000000000000328aef5effabeefdff99abdcd79ffca754200"
+  },
+  "who": {
+    "seconds": 2.523,
+    "visemes": "008ddca9bdd121ceff7bacfddeddeee8b92122cffffeb827dcdeddc49a878910"
+  },
+  "keeper": {
+    "seconds": 2.461,
+    "visemes": "00cfea8efe7cc8554332211000000000004deb87afcffdded4841a98876660"
+  },
+  "hold": {
+    "seconds": 7.62,
+    "visemes": "000169aeeffefd856bffd4000dfffedb9500cfffecb966565533208bcd85677866544300000000000000379bdfffffeeefeeeeedba765468a767accdc9478666658caa9eddcd855bbdcccba9888ed8889aba5776229bb935766655543000000"
+  },
+  "order": {
+    "seconds": 3.032,
+    "visemes": "000169aeeefeed756bfed4000cfffeca9500cefedbb865555532208bcc745767655443000000"
+  },
+  "wrong": {
+    "seconds": 1.958,
+    "visemes": "008aff37997fc68fd8865bffeeeca338d75568ccb91000000"
+  },
+  "vow": {
+    "seconds": 2.192,
+    "visemes": "00cfda9cb45dffc8ba211aeea05b73bbb833cffd84edeee9da86530"
+  },
+  "roots": {
+    "seconds": 3.412,
+    "visemes": "00bffeefa6058dceced93adcbb96750003997222ffdeb5ccbbbb930000adee78ddaacdfffec95058873000"
+  },
+  "vine": {
+    "seconds": 2.37,
+    "visemes": "00bffabfeeceeedcaba728acdb97dca07749eddfea0a9bcbbbaa54505000"
+  },
+  "toe": {
+    "seconds": 2.575,
+    "visemes": "001fffffc600000088766543432f79cdcfc9cfb7580efac9bdc8163caabb87620"
+  },
+  "go": {
+    "seconds": 1.756,
+    "visemes": "00de65bdeeffc100ced6433efe307acdddcbba700000"
+  },
+  "boots": {
+    "seconds": 3.482,
+    "visemes": "069644ed100134320006b8feeebb60dfea63a728ced679dfecc80500fffea4330023dffccdeecbba73000000"
+  },
+  "hollow": {
+    "seconds": 3.731,
+    "visemes": "004672047510468620000000000485334ffffeb300bedccbb9778876200beffcbecddb63001c70cffefffd7ba87400"
+  },
+  "little": {
+    "seconds": 3.336,
+    "visemes": "000055799a955439ddc9876750000000000067b98100fff70aaa965df91afccaa96659bffffbdca87600"
+  },
+  "shade": {
+    "seconds": 2.682,
+    "visemes": "009eb9800cfec8744dfa697476accbaa6787cefeda89bb9960acefffec9761355600"
+  },
+  "glass": {
+    "seconds": 4.877,
+    "visemes": "0beffffd6166a1000dffefeb973655300000000005c84dfeca9fec9877978a700000000028adffeedfb8a9bb98feec6229a868439288cdab889b910000"
+  },
+  "sky": {
+    "seconds": 2.451,
+    "visemes": "00004acba98754320017a64ca6547cfffbeb929edddcabfffffc0432000000"
+  },
+  "pie": {
+    "seconds": 2.543,
+    "visemes": "0000cffea70decbeecff6132dffbecdeddcbb98400000597692344a876433420"
+  },
+  "pie2": {
+    "seconds": 1.079,
+    "visemes": "007e88bb3dfbe7004feee700890"
+  },
+  "pie3": {
+    "seconds": 2.379,
+    "visemes": "0034e84bccedccceeb500000df64e95ffffa9acfa3b709fca32cb9bcbb00"
+  },
+  "mud": {
+    "seconds": 1.885,
+    "visemes": "00beed99edeece704eaaeeed86873bdecda508efdb700200"
+  },
+  "last": {
+    "seconds": 3.322,
+    "visemes": "003558bc7bb940dfea28cddc90000000000017bcdc5000deda9aba794434205cfffcb6007a9999888900"
+  },
+  "threat": {
+    "seconds": 4.579,
+    "visemes": "008cefffffffdeeeefedcca0009cddcba854355554200000000000000008cffea9dfedccbbb99ddcb98765aff358887889bccca886510004a70"
+  },
+  "proof": {
+    "seconds": 3.472,
+    "visemes": "0000007a35c40ceeda88bdeed216786400000000000000008c866ffdfecefdceb2effea43afeca874000000"
+  },
+  "turn": {
+    "seconds": 3.171,
+    "visemes": "006efc8dcdb000000000000047dfe7345dddd805afffffffe73095adca8eeeea196aba9755885200"
+  },
+  "team": {
+    "seconds": 3.433,
+    "visemes": "00466acca60007889bccbaaa976200000000008dfa95f966ffa320ff759ffeb77864ccedccbefefedb8870"
+  },
+  "free": {
+    "seconds": 3.395,
+    "visemes": "009a65564006dffffeec965310000000026bbbba9875400004a9633337ad6650005863424cdfffeda8860"
+  },
+  "sorry": {
+    "seconds": 4.694,
+    "visemes": "009cb9fffaed467dfffeecb8764000000000112789cabc765fff9fcefd45ffffc987500000000000000000000000259bcbdddfebaa615bdb203100"
+  },
+  "sorry2": {
+    "seconds": 4.528,
+    "visemes": "0087733dff640038cedec608955457adba72332720005effffd7c800ab98750000000000000000000000000263556bcaa5adffff6444000000"
+  },
+  "kiss": {
+    "seconds": 2.388,
+    "visemes": "007decffc7817fffff949bbb9877532047cc700feb70775ddeeca6630000"
+  },
+  "invite": {
+    "seconds": 3.691,
+    "visemes": "0019ff00dffe769aadccaaeefdba20000004ab8761126bbb734ba5200009ef6449cda555008aba955788765520000"
+  },
+  "bounce": {
+    "seconds": 2.218,
+    "visemes": "00334fe698100110000004df94afec977febddaee82afee1beeca840"
+  },
+  "float": {
+    "seconds": 2.796,
+    "visemes": "00adddda33a9976a840efe267683000000245bcb005cd40127ffe67a878bcccca53100"
+  },
+  "plume": {
+    "seconds": 2.963,
+    "visemes": "00cfda87dca400ccbbba9998864630000555adb01323326efbb854300afeaafecdb56741000"
+  },
+  "cold": {
+    "seconds": 2.894,
+    "visemes": "00999cdcaceddde766bffec10420000000000003992c99bacffffffefeec3644ccba98850"
+  },
+  "north": {
+    "seconds": 2.671,
+    "visemes": "00553dfda03300adea3200134bfc369b8520000000223bdbad78ec920037bd70030"
+  },
+  "answer": {
+    "seconds": 2.741,
+    "visemes": "000358ffeeeedbab8234ba98637872300000000000079cfeeefffddcddb9dbb987500"
+  },
+  "loft": {
+    "seconds": 4.073,
+    "visemes": "0006cdffa9ff76bfedeeeeedd876200000000000025dffcfff99ffeb5435bcccdb35004ad80000cee87dabfdcffeedddca8370"
+  },
+  "dew": {
+    "seconds": 3.962,
+    "visemes": "00009baba8bb06dcbbcd8adffda0afee977dc9ced557544cfeeeeda00000000002eefeddddfaaeefeddb78845fdccb800000"
+  },
+  "pond": {
+    "seconds": 3.991,
+    "visemes": "00bcbbbceefffeaeffefdbccca975400112107bbba87657bededbbb9037ceedcca55acddfeaed9115ba66cdbdcaccca977a0"
+  },
+  "return": {
+    "seconds": 2.411,
+    "visemes": "007ee4dfdcbbee90020000000000002ff876cc56ef734ffeccccda7444420"
+  }
+}

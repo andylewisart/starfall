@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#10162e">
+<title>Starfall • The Hanging Gardens</title>
+<link rel="icon" type="image/png" href="@icon">
+<link rel="preload" as="image" href="@cover" fetchpriority="high">
+<link rel="preload" as="image" href="@logo" fetchpriority="high">
+<style>/*style*/</style>
+</head>
+<body class="opening">
+<main id="screen">
+  <canvas id="play" role="img" aria-label="The Hanging Gardens. Run with arrows or A and D, jump with Up or W, use the wand with Space."></canvas>
+  <section id="welcome">
+    <div id="front" style="background-image:url('@cover')"></div><canvas id="drift"></canvas>
+    <div id="entrance">
+      <img id="wordmark" src="@logo" alt="Starfall">
+      <div id="chapter">Chapter One</div>
+      <h1>The Hanging Gardens</h1>
+      <div id="homeButtons">
+        <button class="ribbon sun" id="start" disabled>Opening the garden…</button>
+        <button class="ribbon leaf" id="new" hidden>New game</button>
+        <button class="ribbon" id="revisit" hidden>Future visit</button>
+        <button class="link" id="how">How to play</button>
+      </div>
+      <div id="load" role="status">
+        <label for="progress">Opening the garden…</label>
+        <progress id="progress" value="0" max="1"></progress>
+        <button id="retry" class="link" hidden>Try again</button>
+      </div>
+    </div>
+  </section>
+  <section id="game" hidden aria-label="Game controls">
+    <header id="stats">
+      <strong id="area"></strong>
+      <span><i data-art="star"></i><b id="stars"></b>
+        <i data-art="jewel"></i><b id="gems"></b>
+        <i data-art="heart" id="heart" hidden></i><b id="hearts" hidden></b>
+      </span>
+    </header>
+    <div id="teams" hidden></div>
+    <div id="task" hidden>
+      <strong id="goal" class="inlay"></strong>
+      <button id="puzzleClue" title="Dismiss hint" aria-live="polite" hidden></button>
+      <div id="seeds"></div>
+    </div>
+    <div id="moves" class="keys">
+      <button class="round" data-key="left" aria-label="Run left"><i data-art="left"></i><kbd>A</kbd></button>
+      <button class="round" data-key="right" aria-label="Run right"><i data-art="right"></i><kbd>D</kbd></button>
+      <button class="round" data-key="jump" aria-label="Jump"><i data-art="jump"></i><kbd>W</kbd></button>
+    </div>
+    <div id="actions" class="keys">
+      <button class="round" data-key="swap" aria-label="Swap dragons" hidden><i></i><kbd>Q</kbd></button>
+      <button class="round" data-key="power" aria-label="Use dragon power" hidden><i data-art="bubble"></i><kbd>E</kbd></button>
+      <button class="round" data-key="cast" aria-label="Cast wand"><i data-art="wand"></i><kbd>Space</kbd></button>
+    </div>
+    <div id="puzzleTools" hidden>
+      <button class="tool" data-key="undo"><i data-art="undo"></i>Undo<kbd>Z</kbd></button>
+      <button class="tool" data-key="reset"><i data-art="reset"></i>Reset<kbd>R</kbd></button>
+      <button class="tool" data-key="hint"><i data-art="hint"></i>Hint<kbd>H</kbd></button>
+    </div>
+    <aside id="caption" hidden>
+      <canvas id="speaker" width="240" height="240"></canvas>
+      <div id="words" aria-live="polite"><b id="who"></b><p id="spoken"></p></div>
+      <button id="again" class="round" title="Replay line" aria-label="Replay line"><i data-art="sound"></i></button>
+      <button id="skip" class="round" title="Next line" aria-label="Next line"><i data-art="right"></i></button>
+    </aside>
+    <div id="hintbar" hidden></div>
+    <div id="bonus" hidden></div>
+    <button id="shout" title="Dismiss" aria-live="polite" hidden></button>
+  </section>
+  <nav id="nav">
+    <button class="round" id="map" title="Map (M)" aria-label="Map" hidden><i data-art="map"></i><span>Map</span></button>
+    <button class="round" id="audio" title="Sound" aria-label="Mute sound"><i data-art="sound"></i></button>
+    <button class="round" id="full" title="Full screen (G)" aria-label="Toggle full screen"><i data-art="full"></i></button>
+    <button class="round" id="pause" title="Pause (Esc)" aria-label="Pause" hidden><i data-art="pause"></i></button>
+  </nav>
+  <dialog id="overlay" aria-labelledby="heading">
+    <section id="panel">
+      <img id="farewell" alt="Pip and Pebble send the acorn off in a bubble together.">
+      <h2 id="heading"></h2>
+      <div id="description"></div>
+      <canvas id="chart" hidden aria-label="Platform map. Drag to explore and scroll to zoom."></canvas>
+      <div id="choices"></div>
+      <article id="book" aria-labelledby="bookTitle" hidden>
+        <img id="bookArt" alt="">
+        <section id="leaf">
+          <div id="bookTop">
+            <span id="folio"></span>
+            <button id="bookSound" class="link" aria-pressed="true">Sound on</button>
+            <button id="bookClose" class="link" aria-label="Close storybook">Close ×</button>
+          </div>
+          <h2 id="bookTitle" aria-live="polite"></h2>
+          <div id="bookLines" aria-label="Read from this line"></div>
+          <div id="pageTurns">
+            <button class="tool" id="bookPrev" aria-label="Previous page">‹</button>
+            <button class="ribbon sun" id="listen" aria-pressed="false">Read aloud</button>
+            <button class="tool" id="bookNext" aria-label="Next page">›</button>
+          </div>
+        </section>
+      </article>
+    </section>
+  </dialog>
+  <div id="notice" role="alert" hidden></div>
+</main>
+<script>
+function loadingFailed(){
+  document.querySelector('#load label').textContent='The garden couldn’t load. Check your connection.';
+  document.getElementById('progress').hidden=true;
+  const retry=document.getElementById('retry');
+  retry.hidden=false;
+  retry.onclick=()=>location.reload();
+}
+</script>
+<script src="@game" onerror="loadingFailed()"></script>
+</body></html>

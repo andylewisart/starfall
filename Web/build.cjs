@@ -52,3 +52,4 @@ for (const [i, title] of ['The Lantern Vale', 'Snowbell Peak', 'Silvercurrent Ru
 }
 
 require('./six-spells/build.cjs')(site, publishAsset);
+require('./hanging-gardens/build.cjs')(site, publishAsset);
