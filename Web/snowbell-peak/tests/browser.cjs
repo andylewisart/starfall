@@ -38,6 +38,24 @@ async function open(browser,mobile,tag,raw=false){
   await p.evaluate(()=>document.fonts.ready.then(()=>{}));
   if(!raw){
     await p.waitForFunction(()=>gardenTest.art.pending===0&&gardenTest.sky.ready.size===8,null,{timeout:45000});
+    // The sky and bridge must show through the moving blades and blossoms.
+    // Sample the prepared cutouts, independent of the current sun angle.
+    if(tag==='story'){
+      const samples=await p.evaluate(()=>{
+        const alpha=(name,points)=>{
+          const img=gardenTest.art.icon(name),ctx=img.getContext('2d');
+          return points.map(([x,y])=>ctx.getImageData(x*img.width,y*img.height,1,1).data[3]);
+        };
+        return {
+          hub:alpha('wings',[[.5,.5]])[0],
+          gaps:alpha('wings',[[.197,.414],[.623,.179],[.801,.59],[.414,.812]]),
+          fringe:alpha('trail',[[.28,.801],[.72,.86],[.155,.631],[.79,.68]]),
+          petals:alpha('trail',[[.49,.827]])[0]
+        };
+      });
+      assert(samples.hub>240&&samples.petals>80,'windwork lost its painted detail');
+      assert([...samples.gaps,...samples.fringe].every(a=>a<8),'opaque matte in the windwork');
+    }
     await p.evaluate(()=>gardenTest.manual=true);
   }
   return {p,click,shot,close};

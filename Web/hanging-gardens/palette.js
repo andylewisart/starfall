@@ -15,6 +15,33 @@
     }
     return frames;
   }
+  // The windwork sheet has diffuse backlighting in the spaces between
+  // its moving parts. Recover coverage before resizing and baking normals.
+  function windCutout(image,key,sx,sy,w,h){
+    const g=canvas2d(w,h,{willReadFrequently:true});
+    g.drawImage(image,sx,sy,w,h,0,0,w,h);
+    const pixels=g.getImageData(0,0,w,h),d=pixels.data;
+    const wheel=key==='wings',bud=key==='bud';
+    for(let j=0;j<d.length;j+=4){
+      const a=d[j+3];
+      if(a<64){d[j+3]=0;continue;}
+      const r=d[j],green=d[j+1],b=d[j+2],low=min(r,green,b);
+      const chroma=max(r,green,b)-low;
+      const paper=G.smooth((low-136)/47)*G.smooth((68-chroma)/43);
+      if(wheel){
+        // Keep blue enamel highlights, cut the neutral wedges at the hub.
+        d[j+3]=255*G.smooth((a-209)/36)*(1-paper*(1-G.smooth((a-248)/3)));
+      }else if(bud&&(j>>2)<w*306&&low>100){
+        // Fine strands at the top of the dandelion transmit sky light.
+        d[j+3]=a*G.smooth((a-62)/164)*(.16+.84*max(G.smooth((chroma-16)/55),G.smooth((low-222)/31)));
+      }else{
+        const glint=G.smooth((a-240)/10)*G.smooth((low-213)/33);
+        d[j+3]=255*G.smooth((a-164)/80)*(1-paper*(1-glint));
+      }
+    }
+    g.putImageData(pixels,0,0);
+    return g.canvas;
+  }
   function makePalette(images,settings) {
     const stamps={},banks=new Map(),queue=[];
     let busy=false,worker=null;
@@ -59,7 +86,10 @@
       const g=canvas2d(px,max(1,round(px*h/w)),{willReadFrequently:true});
       g.imageSmoothingQuality='high';g.save();g.scale(px/w,g.canvas.height/h);
       if(path)g.clip(new Path2D(path));
-      g.drawImage(images[source+'.png'],sx,sy,w,h,0,0,w,h);g.restore();
+      const image=images[source+'.png'];
+      if(source==='windwork')g.drawImage(windCutout(image,key,sx,sy,w,h),0,0,w,h);
+      else g.drawImage(image,sx,sy,w,h,0,0,w,h);
+      g.restore();
       stamps[key]=piece(g,mat,x,y);
     }
     function render(c,cam,o,x,y,w,angle=0,flip=1,alpha=1) {

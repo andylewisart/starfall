@@ -144,7 +144,7 @@ nav button[aria-pressed=false]{color:#c7d8f5}
 <dialog aria-labelledby="title">
 <div><h3 id="title">The silent mill</h3><button id="close">Close ×</button></div>
 <video controls playsinline preload="none" aria-label="Starfall film"></video>
-<nav><button data-film="intro">The silent mill</button><button data-film="ice">Don’t break the ice</button></nav>
+<nav><button data-film="intro" data-src="Play/gallery/intro.mp4">The silent mill</button><button data-film="ice" data-src="Play/gallery/ice.mp4">Don’t break the ice</button></nav>
 </dialog>
 <script>
 const $=id=>document.getElementById(id);
@@ -167,7 +167,7 @@ function play(button){
  for(const b of movies)b.setAttribute('aria-pressed',String(button===b));
  $('title').textContent=button.textContent;
  film.replaceChildren();
- film.src='Play/gallery/'+name+'.mp4';
+ film.src=button.dataset.src;
  if(name==='ice'){
    const track=document.createElement('track');
    Object.assign(track,{kind:'captions',srclang:'en',label:'English',src:'data:text/vtt;base64,@captions',default:true});
