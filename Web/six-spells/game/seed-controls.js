@@ -24,6 +24,7 @@ function makeFerryUI({$,root,world,settings,art,sound,portraits,roster,route,cle
   lookButton.className='';lookButton.setAttribute('aria-pressed','false');
   root.querySelector('.line').append(lookButton);
   const caption=$('view');
+  const shortcuts=root.querySelector('.hotkeys');
   const aim=ui.aim||'Take the sunseed to the purple flower across the river.';
   root.classList.add('creating','sunseed');
   caption.setAttribute('aria-label',aim);
@@ -39,7 +40,10 @@ function makeFerryUI({$,root,world,settings,art,sound,portraits,roster,route,cle
   root.querySelector('#finish .seal i').replaceWith(ui.icon?cut(...ui.icon):flower());
   root.querySelector('.pairing').hidden=true;
   $('objective').textContent=aim+' Each dragon can cast once. Swaps and ordinary jumps are free. Missing a jump keeps your progress. Rewind puts everything back just before your last spell.';
-  root.querySelector('.hotkeys').textContent='Pick a portrait or press 1–6. Tap a target, use the wand button, or press Space or E on solid ground. A and D or the arrows move. W or ↑ jumps. Q swaps your last two dragons. H gives a hint. Z rewinds one cast. R resets the whole puzzle.';
+  const keyboardHelp='Pick a portrait or press 1–6. Tap a target, use the wand button, or press Space or E on solid ground. A and D or the arrows move. W or ↑ jumps. Q swaps your last two dragons. H gives a hint. Z rewinds one cast. R resets the whole puzzle.';
+  const touchHelp='Tap the ground to run or a nearby ledge to jump there. Tap the sky to jump right away. You can also hold an arrow and tap Jump. Pick a dragon and tap a target or Cast on solid ground. Swap switches between your last two dragons. Rewind undoes one spell.';
+  shortcuts.textContent=keyboardHelp;
+  let showTapHint=true;
   $('won').textContent=ui.won||'The sun lotus blooms!';
   $('result').textContent=ui.result||'Six dragons, one tiny seed.';
   $('again').textContent='Play again';$('trade').textContent='Rewind';
@@ -93,7 +97,9 @@ function makeFerryUI({$,root,world,settings,art,sound,portraits,roster,route,cle
   };
   function update(touch,arrows,point){
     const {cargo}=puzzle,mode=cargo.mode,active=s.kind,partner=s.partner;
-    const note=s.until>s.t?s.note:'',showEnd=s.done&&s.t-s.finish>=(ui.delay||2.25);
+    if(showTapHint&&(s.t>6||s.vx||s.vy||cargo.pending||settings.scout!=null))showTapHint=false;
+    const tip=touch&&showTapHint&&settings.guide&&!puzzle.run?'Tap ground to run  ·  Tap higher to jump':'';
+    const note=s.until>s.t?s.note:tip,showEnd=s.done&&s.t-s.finish>=(ui.delay||2.25);
     const viable=ui.viable?ui.viable():mode==='held'&&world.field.patches.some(p=>p.type==='light'&&p.x===puzzle.far);
     const scouting=settings.scout!=null,back=s.x>L.east;
     const coaching=ui.coach?ui.coach():message[mode]||'';
@@ -102,6 +108,17 @@ function makeFerryUI({$,root,world,settings,art,sound,portraits,roster,route,cle
     const tag=[mode,active,partner,s.team.map(id=>+!!cargo.spent[id]).join(''),viable,touch,arrows,note,showEnd,settings.guide,scouting,back,coaching,verb,walk].join('/');
     if(tag===signature)return;
     signature=tag;
+    if(!puzzle.run){
+      const instructions=touch?touchHelp:keyboardHelp;
+      if(shortcuts.textContent!==instructions)shortcuts.textContent=instructions;
+      if(touch&&$('jump').parentElement===$('left').parentElement){
+        root.classList.add('tap-play');
+        $('right').after(help);
+        $('cast').before($('jump'));
+        const label=document.createElement('span');
+        label.textContent='Jump';$('jump').append(label);
+      }
+    }
     const {left,casts,last}=puzzle.status();
     const view=scouting?'Go back':back?'Look back':'Look ahead';
     lookButton.querySelector('span').textContent=view;

@@ -268,6 +268,30 @@ main.creating #steps b{font-size:0;margin:0 .4cqw;border-right:1px solid #eac176
   .sunseed #finish strong{font-size:3.1cqw}
 }
 
+/* Leave breathing room between Jump and Cast. Text and touch targets
+   stay legible when a wide phone scales the stage to its short edge. */
+.tap-play .round,.tap-play #scout{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.tap-play .keys .round::before{content:'';position:absolute;inset:-4% -3% -13%}
+@media (aspect-ratio > 6/5){
+  .tap-play footer{padding-inline:1.15cqw;padding-bottom:max(2.5cqw,env(safe-area-inset-bottom))}
+  .tap-play .keys{gap:.85cqw}
+  .tap-play .keys .round{width:7.5cqw}
+  .tap-play .keys .round span{font-size:clamp(10px,1.55cqw,17px)}
+  .tap-play #guide{max-width:48cqw;padding:.68cqw .78cqw}
+  .tap-play #guide .step,.tap-play #coaching,.tap-play #notice{font-size:max(10.5px,1.56cqw)}
+  .tap-play #guide .step kbd{font-size:max(10px,1.42cqw)}
+  .tap-play nav .round::before{content:'';position:absolute;inset:-11% -4% -43%}
+  .tap-play #scout::before{content:'';position:absolute;inset:-.65cqw -.45cqw}
+}
+@media(max-aspect-ratio:6/5){
+  .tap-play .keys .round{width:14.55cqw}
+  .tap-play .keys .round span{font-size:max(10px,3.09cqw)}
+  .tap-play #scout::before{content:'';position:absolute;inset:-1.8cqw -.9cqw}
+  .tap-play #scout{position:relative;inset:auto}
+  .tap-play nav .round::before{content:'';position:absolute;inset:-13% -5% -32%}
+  .tap-play #guide .step,.tap-play #coaching,.tap-play #notice{font-size:max(11px,3.16cqw)}
+}
+
 .menu{display:inline-flex;align-items:center;justify-content:center;color:inherit;text-decoration:none}
 .menu:focus-visible{outline:3px solid #fff8ac;outline-offset:3px}
 .menu:hover{filter:brightness(1.22)}

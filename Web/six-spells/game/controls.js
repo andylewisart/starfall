@@ -81,11 +81,12 @@
     wand:'wand',lift:'icejump',surf:'surf',deck:'waterrise',splash:'splash',win:'portalEnter',east:'unlock',
     boil:'waterrise',reveal:'unlock',steam:'cloud',puddle:'splash',
     capture:'cloud',undo:'flap',flap:'flap',dock:challenge?'waterrise':null};
+  const travel=makeTapTravel($);
   const world=sunwheelCrossing((key,item)=>{
     if(key==='retry')clear();
     stage?.effect(key,item);
     sound.fx(key==='wand'?({luck:'wind',fire:'flame'}[item.kind]||'wand'):cues[key]);
-  },challenge);
+  },challenge,travel);
   const {s,ship,stars,layout:L,won,best}=world;
   if(world.puzzle?.ui?.skyName)$('valley').textContent=world.puzzle.ui.skyName;
   const makeStage=()=>crossingStage(c,art,world,settings,sound.fx);
@@ -151,6 +152,7 @@
   }
   const owners=new Map();
   function clear(){
+    travel?.clear();
     owners.clear();world.held.clear();
     for(const b of root.querySelectorAll('.held'))b.classList.remove('held');
   }
@@ -265,16 +267,29 @@
     view.focus({preventScroll:true});sound.start();
     if(!s.free||e.button!==0)return;
     if(e.pointerType!=='mouse')settings.aim=null;
-    const {x,y}=pointer(e);
+    const {x,y}=pointer(e),point=stage.unproject(x,y);
     view.setPointerCapture(e.pointerId);
-    action('cast','p'+e.pointerId,stage.unproject(x,y));
+    if(travel&&e.pointerType==='touch'){
+      e.preventDefault();
+      if(ferryUI.stopScout()||options.open||s.done||s.miss)return;
+      if(!world.aim(point,true)){
+        travel.tap(world,point);
+        return;
+      }
+    }
+    action('cast','p'+e.pointerId,point);
   };
+  view.addEventListener('pointercancel',()=>travel?.clear());
   view.onpointerup=view.onpointercancel=view.onlostpointercapture=e=>release('p'+e.pointerId);
   for(const b of root.querySelectorAll('[data-act]')){
     const key=b.dataset.act;
     b.onpointerdown=e=>{
       if(e.button!==0)return;
       e.preventDefault();b.setPointerCapture(e.pointerId);action(key,'p'+e.pointerId);
+    };
+    b.onpointermove=e=>{
+      const id='p'+e.pointerId,next=travel?.slide(e,owners.get(id));
+      if(next){release(id);action(next,id);}
     };
     b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>release('p'+e.pointerId);
     b.onclick=e=>{if(!e.detail){action(key,'a'+key);release('a'+key)}};
@@ -506,6 +521,7 @@
   stage.draw(0);updateHUD();$('waiting').hidden=true;
   // A read-only snapshot lets local playtests identify a missed handoff.
   window.crossingPosition=()=>({x:s.x,y:s.y,from:s.route,dragon:s.kind,ground:s.floor,
+    origin:stage.unproject(0,0),
     boat:ship.x,wind:ship.driven,docked:ship.beached,ice:s.ice,launch:s.launched,
     surf:s.surf,glide:s.floating,stars:s.count,time:s.t,cleared:[...won],done:s.done,
     retries:s.fails,paused:options.open,landscape:settings.place,boiling:world.hot(),bridge:world.span(),

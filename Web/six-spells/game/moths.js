@@ -59,8 +59,10 @@ function makeMothPuzzle(context){
     for(let i=0;i<lamps.length;i++)if(mask&lamps[i].bit)numbers.push(i+1);
     return numbers.join(' + ');
   }
-  function aim(point){
+  function aim(point,touch=false){
     if(!book.available())return null;
+    // A finger on the balcony is walking beneath the lanterns.
+    if(touch&&point&&Math.abs(point.x-center)<=420&&point.y>=deck-44&&point.y<=deck+72)return null;
     const kind=s.kind,hit=(x,y,w,h)=>!point||abs(x-point.x)<=w&&abs(y-point.y)<=h;
     if(kind==='bubble'){
       if(!hit(818,681,174,140))return null;

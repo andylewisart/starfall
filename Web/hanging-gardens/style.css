@@ -100,6 +100,14 @@ button.ribbon:enabled:hover{border-image-source:var(--leaf);color:#fff8e1}
 .keys i.equipped canvas.wandReveal{position:absolute;inset:0;animation:reveal .46s ease-out forwards;filter:drop-shadow(0 0 6px #ffec9a)}
 body.touch kbd{display:none}
 body.touch #teams button.partner kbd{display:block}
+body.touch #hintbar{pointer-events:none}
+@media (orientation:landscape) and (min-width:560px){
+  body.touch{--tile:clamp(46px,min(6.55vw,14vh),84px)}
+  body.touch #caption .round{min-width:36px;min-height:36px}
+}
+@media (orientation:portrait) and (max-width:390px){
+  body.touch{--tile:14.3vw}
+}
 #puzzleTools{top:calc(var(--top) + var(--mini) + .52em);right:var(--right);gap:.32em}
 .tool{display:flex;gap:.22em;text-align:center;align-items:center;justify-content:center;background:linear-gradient(#27354ce8,#16122ce8);border:1px solid #ffd888ac;box-shadow:0 2px 7px #100a3485;min-height:max(2.57em,40px);min-width:4.75em;padding:.34em .5em;border-radius:1.22em;font-size:.79em}
 .tool i{font-size:.93em}

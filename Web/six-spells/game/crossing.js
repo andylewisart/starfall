@@ -9,7 +9,7 @@ const crossingLayout = {
   titles:{ice:'Ice arch',sail:'Red sail',chase:'Sail chase',leap:'Bubble leap',sun:'Sun bridge',steam:'Steam lift',free:'Free play'},
   names:{ice:'Frost',bubble:'Pip',water:'Splash',luck:'Lucky',fire:'Blaze',gold:'Gold'}
 };
-function sunwheelCrossing(event=()=>{},challenge=null){
+function sunwheelCrossing(event=()=>{},challenge=null,travel=null){
   const L=crossingLayout,{min,max,sin,abs,hypot}=Math;
   const clamp=(v,l=0,h=1)=>min(h,max(l,v)),approach=(v,n,d)=>v+clamp(n-v,-d,d);
   const wave={run:L.lip-L.west,rate:L.freezeRate,
@@ -38,6 +38,7 @@ function sunwheelCrossing(event=()=>{},challenge=null){
   const gravity=1730;
   function say(note,duration=2.35){s.note=note;s.until=s.t+duration}
   function place(x,y,floor){
+    travel?.clear();
     Object.assign(s,{x,y,floor,vx:0,vy:0,face:1,groundTime:0,buffer:0,flight:0,
       coyote:0,burst:false,floating:false,surf:false,windup:false,skating:false,skateCarry:0,
       stride:0,chain:0,land:-4,launched:false,miss:0,wet:0,wand:0,swap:-2,shot:null,
@@ -105,8 +106,8 @@ function sunwheelCrossing(event=()=>{},challenge=null){
     if(kind==='luck')wind.send(s.shot);
     event('wand',s.shot);
   }
-  function aim(point){
-    if(puzzle)return puzzle.aim(point);
+  function aim(point,touch=false){
+    if(puzzle)return puzzle.aim(point,touch);
     if(!s.free||s.kind==='bubble')return null;
     const chosen=field.target(s.kind,s,grounds,point);
     const mast=ship.x+L.deck*.62,top=ship.y-155;
@@ -235,11 +236,35 @@ function sunwheelCrossing(event=()=>{},challenge=null){
       event('surf');
     }
   }
+  // Use the live collision surfaces, including the wheel baskets and ice.
+  function tapLanding(point,sign){
+    const here=field.at(s.foot);
+    if(here?.grade)return;
+    const edge=here?field.center(here)+sign*field.radius(here):
+      s.floor==='west'?L.west:s.floor==='east'?L.east:ship.x+(sign>0?L.deck:0);
+    const hit=field.support(point.x,point.y-72,point.y+42);
+    const p=hit&&field.at(hit.id);
+    let left,right;
+    if(p&&p!==here&&!p.grade&&hit.y>=s.y-142){
+      left=field.center(p)-field.radius(p);right=field.center(p)+field.radius(p);
+    }else if(point.x>=L.east&&Math.abs(point.y-L.terrace)<65){
+      left=L.east;right=L.width;
+    }else if(point.x<=L.west&&Math.abs(point.y-L.bank)<65){
+      left=0;right=L.west;
+    }else return;
+    const gap=sign>0?left-edge:edge-right;
+    if(gap<0||gap>=300)return;
+    // A short hop from ice only needs running speed. A longer automatic
+    // approach would build skate momentum and sail over the landing.
+    const maxRun=s.kind==='ice'&&s.floor==='shelf'?(432**2-max(0,s.vx*sign)**2)/(2*1380):Infinity;
+    return {edge,left,right,maxRun};
+  }
   function press(key,point){
+    if(key==='left'||key==='right'||key==='cast'||key==='power')travel?.clear();
     if(held.has(key))return;
     held.add(key);
     if(key==='retry'){retry();return}
-    if(puzzle&&key==='rewind'){puzzle.rewind();return}
+    if(puzzle&&key==='rewind'){travel?.clear();puzzle.rewind();return}
     if(s.done||s.miss)return;
     if(puzzle&&(key==='cast'||key==='power')){puzzle.cast(point);return}
     if(key==='swap')select(s.free?s.partner:s.team.find(k=>k!==s.kind));
@@ -261,6 +286,7 @@ function sunwheelCrossing(event=()=>{},challenge=null){
     s.floating=false;s.windup=false;s.launched=false;s.flight=0;s.coyote=.11;s.deckJump=false;
     if(arriving){s.land=s.t;s.groundTime=0}
     if(id==='boat'&&!ship.aboard){
+      travel?.clear();
       ship.aboard=true;ship.heave=s.t;
       s.x=clamp(s.x,ship.x,ship.x+L.deck-12);
       s.boarding=fromWave&&s.vx>0;
@@ -365,7 +391,10 @@ function sunwheelCrossing(event=()=>{},challenge=null){
       return;
     }
     if(s.floor==='boat'){s.x+=ship.x-oldX;s.y=ship.y}
-    const direction=+held.has('right')-+held.has('left');
+    const skating=(s.floor==='ice'||s.floor==='shelf')&&s.kind==='ice';
+    const brake=s.floor==='shelf'&&!field.at(s.foot)?.crest?2360:920;
+    const stopping=s.floor?(skating?brake:3380):1040;
+    const direction=+held.has('right')-+held.has('left')||(travel?.direction(s,held,stopping)??0);
     if(direction!==s.lock)s.lock=0;
     if(direction<=0||s.vx<=537||s.floor!=='ice')s.queuedBubble=false;
     const dir=s.lock?0:direction;
@@ -381,7 +410,7 @@ function sunwheelCrossing(event=()=>{},challenge=null){
     }else if(s.shot&&s.t-s.shot.t>(s.shot.kind==='gold'?.76:.5))s.shot=null;
     if(!puzzle&&s.kind==='water'&&(held.has('power')||s.windup)&&!s.surf)surf();
     s.floating=s.kind==='bubble'&&s.burst&&held.has('power')&&s.vy>=0&&!s.floor;
-    s.skating=(s.floor==='ice'||s.floor==='shelf')&&s.kind==='ice';
+    s.skating=skating;
     if(s.floor){
       s.groundTime+=dt;
       const top=s.skating?806:s.floor==='boat'?326:439;
@@ -390,7 +419,6 @@ function sunwheelCrossing(event=()=>{},challenge=null){
       // Let the surf's momentum settle through the first half of the deck.
       // On a short flat shelf, releasing the key plants the skates. Keep
       // the longer coast on the frozen wave for the handoff to Pip.
-      const brake=s.floor==='shelf'&&!field.at(s.foot)?.crest?2360:920;
       s.vx=approach(s.vx,dir*top,dt*(s.boarding?1720:s.skating?(dir?1380:brake):carry?290:3380));
       s.stride+=abs(s.vx)*dt*(s.skating?.020:.026);
     }else if(s.surf){
@@ -491,6 +519,6 @@ function sunwheelCrossing(event=()=>{},challenge=null){
     if(s.deckJump&&s.kind==='bubble'&&!s.burst)return .48+.52*clamp((abs(s.vy)-324)/155);
     return s.launched&&!s.burst?.46+.54*clamp((s.t-s.launchAt-.53)/.26):1;
   }
-  return {s,ship,stars,held,won,best,field,wind,aim,begin,select,press,release,tick,retry,ramp,slope,pace,hot,span,sunlight,layout:L,puzzle};
+  return {s,ship,stars,held,won,best,field,wind,aim,tapLanding,begin,select,press,release,tick,retry,ramp,slope,pace,hot,span,sunlight,layout:L,puzzle};
 }
 if(typeof module!=='undefined')module.exports=sunwheelCrossing;

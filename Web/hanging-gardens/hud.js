@@ -65,6 +65,17 @@
         if(mode==='arrows'||mode==='letter')arrows=mode==='arrows';
       }
       document.body.classList.toggle('touch',coarse);
+      if($('play').dataset.input!==(coarse?'touch':'keys')){
+        $('play').dataset.input=coarse?'touch':'keys';
+        $('play').setAttribute('aria-label',coarse?
+          'The Hanging Gardens. Tap ground to run, tap higher to jump, or tap a target to cast.':
+          'The Hanging Gardens. Run with arrows or A and D, jump with Up or W, use the wand with Space.');
+      }
+      // Keep the two movement arrows under one thumb and Jump beside the wand.
+      if(coarse&&control('jump').parentElement!==$('actions')){
+        $('moves').append(control('swap'));
+        control('cast').before(control('jump'));
+      }
       for(const [k,v] of Object.entries(arrows?{left:'←',right:'→',jump:'↑'}:{left:'A',right:'D',jump:'W'})){
         put(control(k).lastChild,v);
       }
@@ -176,7 +187,7 @@
         return '';
       }
       if(s.complete)return '';
-      if(x<565&&!s.boots)return step('right','Run')+step('jump','Jump');
+      if(x<565&&!s.boots)return coarse?'<span>Tap ground to <em>run</em></span> · <span>Tap higher to <em>jump</em></span>':step('right','Run')+step('jump','Jump');
       if(x<1284&&s.open.bud==null&&w.aim()?.item?.key==='bud')return step('cast','Wake the bud');
       if(x<1952&&y>533)return step('right','Run')+step('jump','Jump');
       if(x>2340&&x<3230&&!w.foes[0].gone&&w.aim()?.item===w.foes[0])return step('cast','Shoo the bat');

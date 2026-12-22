@@ -33,6 +33,7 @@ module.exports = function buildPuzzles(site, publishAsset) {
   fs.cpSync(path.join(root, 'Starfall/Source/fonts'), path.join(out, 'fonts'), {recursive:true});
 
   const engine = [
+    read('../touch-travel.js'),
     ...['surface','glass','sunlight','rays','depth','landscape','actors'].map(script),
     read('../../Terrain/Source/ledges.js'), read('../../Level 4/Source/lucky.js'),
     ...['flight','firelight','playfield','crossing','wind','daylight','garden','river','soap',

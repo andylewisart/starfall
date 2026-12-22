@@ -52,7 +52,7 @@ module.exports = function buildChapter(site, publishAsset) {
     '../../Windfall/Source/boots','../six-spells/game/actors','../../Windfall/Source/night',
     '../../Windfall/Source/talk','../../Level 4/Source/lucky','engine/guardian-rig',
     'lines','puzzles','valley','garden','score','sky','palette','grounds','tableau',
-    'cast','stage','hud','storybook','interface'
+    'cast','stage','hud','storybook','../touch-travel','interface'
   ].map(f => text(f+'.js').split('/* Built-in Imagegen')[0]).join('\n;\n');
   const media = JSON.stringify({art,music,sounds,speech,cast});
   const bundle = 'const contents='+media+';\n'+scripts;

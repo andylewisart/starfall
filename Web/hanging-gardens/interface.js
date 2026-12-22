@@ -4,6 +4,7 @@
   'use strict';
   const $=id=>document.getElementById(id);
   const screen=$('screen'),overlay=$('overlay'),canvas=$('play');
+  const tapRun=makeTapTravel(k=>document.querySelector('[data-key="'+k+'"]'));
   const images={},held=new Map(),keyLookup={
     KeyA:'left',KeyD:'right',KeyW:'jump',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',
     Space:'cast',KeyE:'power',KeyQ:'swap',KeyH:'hint',KeyZ:'undo',KeyR:'reset',
@@ -76,11 +77,11 @@
     stage=null;
     let saveSlot=restore?read(visit):null;
     const inherit=visit?read(false):null;
-    try{w=G.game({visit,save:saveSlot,inherit,emit:mark});}
+    try{w=G.game({visit,save:saveSlot,inherit,emit:mark,tapRun});}
     catch(e){
       if(!saveSlot)throw e;
       saveSlot=null;
-      w=G.game({visit,inherit,emit:mark});alertLine('That checkpoint could not be read. Starting at the hill.');
+      w=G.game({visit,inherit,emit:mark,tapRun});alertLine('That checkpoint could not be read. Starting at the hill.');
     }
     stage=G.makeStage(canvas,images,art,sky,w,config,score);
     chart=G.trailMap($('chart'),w,art,images);
@@ -235,7 +236,7 @@
     if(!w&&!score.song)score.begin(true);
     panel('guide','How to play',
       '<p>Follow the stars through the gardens. Listen for a voice in a bubble!</p>'+
-      (touch?'<p>Run with the arrows. Tap the winged arrow to jump. Tap the wand or a nearby target to cast.</p>':
+      (touch?'<p>Tap the ground to run or a nearby ledge to jump there. Tap the sky to jump right away. Or hold an arrow and tap the winged Jump button. Tap the wand or a nearby target to cast.</p>':
       '<p><b>A / D</b> or <b>← / →</b> to run &nbsp; <b>W / ↑</b> to jump<br><b>Space</b> to cast &nbsp; <b>E</b> for a dragon’s power</p>')+
       '<p>In a puzzle, tap a piece or cast at the closest one. Each turn costs a spark. Undo returns it. Ask for a hint whenever you like.</p>'+
       (w?.s.visit?'<p>Choose two dragons with their portraits, then swap between them. Look for a windmill, a waterfall and a dolphin.</p>':'')+
@@ -320,12 +321,16 @@
       return {x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,t:w.s.t};
     }
     canvas.onpointerdown=e=>{
-      if(e.button!==0||paused||!w)return;
+      if(e.button!==0||paused||lost||!w)return;
       e.preventDefault();
       const q=stage.toWorld(pointer(e));
-      if(!w.aim(q))return;
+      const touch=e.pointerType==='touch';
+      if(!w.aim(q,touch)){
+        if(touch)tapRun.tap(w,q);
+        return;
+      }
       const key='tap'+e.pointerId;
-      press('cast',key,e.pointerType==='touch'?'touch':'pointer',q);
+      press('cast',key,touch?'touch':'pointer',q);
       release(key);
     };
     canvas.onpointermove=e=>{
@@ -334,12 +339,17 @@
       stage.pointer(pos);canvas.style.cursor=w.aim(stage.toWorld(pos))?'pointer':'default';
     };
     canvas.onpointerleave=()=>stage?.pointer(null);
+    canvas.onpointercancel=()=>tapRun.clear();
     screen.oncontextmenu=e=>e.preventDefault();
     for(const el of document.querySelectorAll('[data-key]')){
       el.onpointerdown=e=>{
         if(e.button!==0||paused)return;
         e.preventDefault();el.setPointerCapture(e.pointerId);
         press(el.dataset.key,'pt'+e.pointerId,e.pointerType==='touch'?'touch':'pointer');
+      };
+      el.onpointermove=e=>{
+        const id='pt'+e.pointerId,next=tapRun.slide(e,held.get(id));
+        if(next){release(id);press(next,id,'touch');}
       };
       el.onlostpointercapture=e=>release('pt'+e.pointerId);
       el.onclick=e=>{

@@ -19,7 +19,7 @@
     ['bell',18550,'Sky Bell','bell'],['welcome',22420,'Feather Mile','plume'],
     ['peak',30800,'First Snow','mount']
   ];
-  function game({emit=()=>{},visit=false,save=null,earned=visitTeam,inherit=null}={}){
+  function game({emit=()=>{},visit=false,save=null,earned=visitTeam,inherit=null,tapRun=null}={}){
     const map=G.createValley(),{land,byId,stars,gems,ribbons,foes}=map;
     const held=new Set(), puzzles=G.rooms.map((_,i)=>G.puzzle(i));
     // A standalone preview can try the whole team. The campaign supplies
@@ -64,9 +64,10 @@
       s.x=clamp(x,p.x+45,p.end-45);s.y=p.y;s.floor=p;s.vx=s.vy=0;s.last=p.id;s.safeX=s.x;
       s.airStep=s.spent=s.burst=s.floating=false;s.coyote=s.buffer=s.cloud=s.chain=0;
       s.shot=s.wind=s.queued=null;s.stun=s.thunder=s.miss=0;s.safe=1.6;s.wand=0;s.point=null;
-      held.clear();s.room=null;s.toast=null;checkRoom();reveal();
+      clear();s.room=null;s.toast=null;checkRoom();reveal();
     }
     function fall(){
+      tapRun?.clear();
       s.miss=.39;s.fails++;s.vx=s.vy=0;s.thunder=0;s.buffer=0;s.burst=s.floating=false;s.safe=1.9;
       emit('fall');
     }
@@ -158,10 +159,13 @@
       if(!Number.isInteger(i)||!b.columns[i])return null;
       return {type:'board',i,p,...G.where(b,p.v,i)};
     }
-    function aim(pos){
+    function aim(pos,touch=false){
       if(s.room){
         if(!pos)return target();
         const p=s.room;
+        // The board's full columns are easy to pick. Keep the path under
+        // them available for a tap to run, even when a cast is ready.
+        if(touch&&pos.y>p.b.floor-48)return null;
         let picked=null;
         for(const q of p.b.columns){
           const hit=target(q.i);
@@ -361,8 +365,19 @@
       cue('ride',s.floor?.id==='bluff'&&!s.complete,'float');
       cue('north',x>29720&&x<31400,'cold','north','answer');
     }
+    function tapLanding(point,sign){
+      const edge=sign>0?s.floor.end:s.floor.x;
+      const p=land.find(p=>p!==s.floor&&active(p)&&point.x>=p.x&&point.x<=p.end&&
+        point.y>=p.y-42&&point.y<=p.y+75&&p.y>=s.y-158);
+      if(!p)return;
+      const gap=sign>0?p.x-edge:edge-p.end;
+      if(gap<0||gap>=300)return;
+      const maxRun=s.kind==='ice'&&s.floor.type==='ice'?(446**2-max(0,s.vx*sign)**2)/(2*3550):Infinity;
+      return {edge,left:p.x,right:p.end,maxRun};
+    }
     function press(action,pos){
       if(s.miss||s.done)return false;
+      if(['left','right','cast','undo','reset','hint'].includes(action))tapRun?.clear();
       if(action==='cast')return cast(pos);
       if(action==='undo'||action==='reset')return rewind(action==='reset');
       if(action==='hint'){clue();return true;}
@@ -374,7 +389,7 @@
       return true;
     }
     function release(action){held.delete(action);}
-    function clear(){held.clear();s.buffer=0;s.queued=null;}
+    function clear(){tapRun?.clear();held.clear();s.buffer=0;s.queued=null;}
     function requestJump(action){
       const k=s.kind;
       if(action==='power'&&k==='star')return;
@@ -431,11 +446,11 @@
       if(s.buffer>0&&s.queued)jump(s.queued);
     }
     function step(dt){
-      const dir=Number(held.has('right'))-Number(held.has('left'));
       const slipping=s.floor?.type==='ice'&&s.kind==='ice';
       const velocity=s.thunder>0?900:slipping?666:446;
       if(s.stun<=0){
         const brake=s.floor?(slipping?1180:4520):1950;
+        const dir=Number(held.has('right'))-Number(held.has('left'))||(tapRun?.direction(s,held,brake)??0);
         const grip=s.floor?3550:(s.burst?1390:1880);
         const neutral=!dir&&!s.floor&&(s.burst||abs(s.vx)>455);
         if(!neutral){
@@ -510,6 +525,7 @@
         if(s.thunder>0){defeat(f,'plume'); continue;}
         if(s.vy>150&&s.y<f.y-8){defeat(f,'jump');s.vy=-620;s.spent=false;continue;}
         if(s.safe>0)continue;
+        tapRun?.clear();
         s.hits++;s.stun=.32;s.safe=1.82;s.floor=null;s.burst=s.floating=false;
         s.coyote=s.buffer=0;s.vy=-532;s.vx=s.x<=f.px?-550:550;s.y-=4;
         emit('bump',f);
@@ -588,7 +604,7 @@
       else atHome(byId[s.last],s.safeX);
       emit('return');
     }
-    Object.assign(w,{stage,active,choose,press,release,clear,aim,target,saveGame,start,tick,breeze,explore,recall,
+    Object.assign(w,{stage,active,choose,press,release,clear,aim,target,tapLanding,saveGame,start,tick,breeze,explore,recall,
       bySpring,shortcuts,travel,bubbleGap:floorDistance,place:()=>G.placeAt(w)});
     load();creatures();
     return w;
