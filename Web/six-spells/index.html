@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0c1331">
 <title>Starfall · Six Spells</title>
 <link rel="icon" type="image/png" href="art/star.png">
-<meta name="description" content="Three Starfall puzzles. Guide Lorelei and her six dragons through Moonmoth Lake, Firebird Mill and The Sunseed Ferry. Each dragon has one spell.">
+<meta name="description" content="Six Starfall puzzles. Guide Lorelei and her dragons from Moonmoth Lake to the stars. Each dragon has one spell.">
 <style>
 @font-face{font-family:Fraunces;src:url(fonts/fraunces-latin-800-normal.woff2) format('woff2');font-weight:800}
 @font-face{font-family:Nunito;src:url(fonts/nunito-latin-800-normal.woff2) format('woff2');font-weight:800}
@@ -21,7 +21,7 @@ main:after{content:"";border:1px solid #fdd37c4d}
 .sparks{height:100%;overflow:hidden;z-index:-2}
 .sparks i{position:absolute;width:var(--r);aspect-ratio:1;border-radius:100%;background:#fffcde;box-shadow:0 0 .6cqw .13cqw #ffbd49;opacity:.25;animation:drift var(--t) infinite var(--d) ease-in-out}
 @keyframes drift{0%{transform:translateY(5cqw);opacity:0}40%{opacity:.95}100%{transform:translate(2cqw,-7cqw);opacity:0}}
-.links{width:42.3%;margin:0 0 0 2.5%;padding-top:24.4cqw;text-align:center}
+.links{width:42.3%;margin:0 0 0 2.5%;padding-top:23.9cqw;text-align:center}
 h1{white-space:nowrap;margin:0 0 1.13cqw;display:flex;gap:.6em;align-items:center;font:800 1.45cqw/1.1 Fraunces,serif;color:#fff2c8;letter-spacing:.028em;text-shadow:0 2px 3px #081024,0 0 7px #1f1766;justify-content:center}
 h1:before,h1:after{content:'';height:1.5px;width:7cqw;background:linear-gradient(to right,transparent,#f9d280)}
 h1:after{transform:scaleX(-1)}
@@ -81,6 +81,28 @@ video{margin-top:10px;display:block;width:100%;aspect-ratio:16/9;background:#020
  h1{font-size:1.75cqw;margin-bottom:.82cqw} .games{gap:.5cqw} #watch{margin-top:.31cqw;padding:.31em .75em}
 }
 @media (prefers-reduced-motion:reduce){.sparks{display:none}*{transition:none!important;transform:none!important}h1:after{background:linear-gradient(to right,#f9d280,transparent)}}
+.volume{display:flex;gap:.6cqw;align-items:center;justify-content:center;margin-bottom:.5cqw}
+.volume button{font:800 1.23cqw/1.15 Nunito,sans-serif;position:relative;letter-spacing:.015em;color:#e1efff;text-shadow:0 1px 5px #080a29;min-width:38%;padding:.36em .74em;border-bottom:2px solid #8eacd657}
+.volume button:hover{color:white;background:#28527a66}
+.volume button[aria-pressed=true]{background:linear-gradient(0deg,#ffc43226,transparent);color:#ffe6a9;border-color:#ffcf6a}
+.volume button[aria-pressed=true]:after{content:"";width:.38em;height:.38em;background:#ffe291;position:absolute;bottom:-.19em;left:50%;transform:rotate(45deg);box-shadow:0 0 .7em #ffe491}
+.games[hidden]{display:none}
+@media(min-aspect-ratio:11/10){
+ h1{margin-bottom:.2cqw}
+ .games{gap:.48cqw}
+ #watch{margin-top:.38cqw}
+}
+@media (max-aspect-ratio:11/10){
+ .volume{margin-bottom:4.7cqw}
+ .volume button{font-size:clamp(13px,3.7cqw,23px);padding:.7em .3em;min-width:46%}
+}
+@media (min-aspect-ratio:11/10) and (max-height:570px){
+ .volume button{font-size:1.86cqw;padding:.23em .6em}
+ .games{gap:.3cqw}
+ .links{padding-top:23.5cqw}
+ .volume{margin-bottom:.42cqw}
+ #watch{font-size:1.69cqw;margin-top:.25cqw}
+}
 </style>
 </head>
 <body>
@@ -89,15 +111,24 @@ video{margin-top:10px;display:block;width:100%;aspect-ratio:16/9;background:#020
 <div class="wash"></div><div class="sparks" aria-hidden="true"></div>
 <section class="links" aria-label="Choose a puzzle">
 <h1>Six dragons. One spell each.</h1>
-<div class="games"><a href="moonmoth-lake/"><canvas aria-hidden="true"></canvas><canvas class="shine" aria-hidden="true"></canvas><span class="figure"><canvas aria-hidden="true"></canvas></span><span class="copy"><strong>Moonmoth Lake</strong><small>Light five lanterns for the moths.</small></span><span class="arrow" aria-hidden="true"></span></a>
+<div class="volume" role="group" aria-label="Choose a collection"><button data-volume="day" aria-controls="first">First adventures</button><button data-volume="night" aria-controls="second">After dark</button></div>
+<div class="games" id="first"><a href="moonmoth-lake/"><canvas aria-hidden="true"></canvas><canvas class="shine" aria-hidden="true"></canvas><span class="figure"><canvas aria-hidden="true"></canvas></span><span class="copy"><strong>Moonmoth Lake</strong><small>Light five lanterns for the moths.</small></span><span class="arrow" aria-hidden="true"></span></a>
 <a href="firebird-mill/"><canvas aria-hidden="true"></canvas><canvas class="shine" aria-hidden="true"></canvas><span class="figure"><canvas aria-hidden="true"></canvas></span><span class="copy"><strong>Firebird Mill</strong><small>Guide the little chick home.</small></span><span class="arrow" aria-hidden="true"></span></a>
 <a href="sunseed-ferry/"><canvas aria-hidden="true"></canvas><canvas class="shine" aria-hidden="true"></canvas><span class="figure"><canvas aria-hidden="true"></canvas></span><span class="copy"><strong>The Sunseed Ferry</strong><small>Grow a sun lotus across the river.</small></span><span class="arrow" aria-hidden="true"></span></a></div>
+<div class="games" id="second">
+<a href="midnight-post/"><canvas aria-hidden="true"></canvas><canvas class="shine" aria-hidden="true"></canvas><span class="figure"><canvas aria-hidden="true"></canvas></span><span class="copy"><strong>Midnight Post</strong><small>Fix the rails for the night train.</small></span><span class="arrow" aria-hidden="true"></span></a>
+<a href="foxfire-grove/"><canvas aria-hidden="true"></canvas><canvas class="shine" aria-hidden="true"></canvas><span class="figure"><canvas aria-hidden="true"></canvas></span><span class="copy"><strong>Foxfire Grove</strong><small>Light a trail for the little fox.</small></span><span class="arrow" aria-hidden="true"></span></a>
+<a href="starwhale-lullaby/"><canvas aria-hidden="true"></canvas><canvas class="shine" aria-hidden="true"></canvas><span class="figure"><canvas aria-hidden="true"></canvas></span><span class="copy"><strong>Starwhale Lullaby</strong><small>Sing a lost whale home.</small></span><span class="arrow" aria-hidden="true"></span></a>
+</div>
 <button id="watch" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8v8l6-4z" fill="currentColor" stroke="none"/></svg>Watch solutions</button>
 </section></main>
 <dialog aria-label="Watch puzzle solutions">
 <nav aria-label="Choose a solution"><button data-video="solutions/lake.mp4">Moonmoth Lake</button>
 <button data-video="solutions/mill.mp4">Firebird Mill</button>
-<button data-video="solutions/ferry.mp4">The Sunseed Ferry</button><button id="close">Close</button></nav>
+<button data-video="solutions/ferry.mp4">The Sunseed Ferry</button><button data-video="solutions/post.mp4">Midnight Post</button>
+<button data-video="solutions/grove.mp4">Foxfire Grove</button>
+<button data-video="solutions/lullaby.mp4">Starwhale Lullaby</button>
+<button id="close">Close</button></nav>
 <video controls playsinline preload="none" title="Puzzle solution"></video>
 </dialog>
 <script>
@@ -107,15 +138,24 @@ for(let i=0;i<34;i++){
  el.style.cssText='top:'+(5+(i*49.25)%94)+'%;left:'+(i*38.193)%99+'%;--t:'+(3.7+i%8)+'s;--d:-'+(i%12+.3)+'s;--r:'+(1+i%3)+'px';
  sparks.append(el);
 }
-const art=['art/moth.webp','art/mill.webp','art/lotus.webp','art/buttons.webp'].map(src=>{const img=new Image;img.src=src;return img});
-const areas=[[88,68,724,435],[110,530,529,448],[11,8,757,438]];
+const volumes=document.querySelectorAll('[data-volume]');
+function changeVolume(v){
+ document.getElementById('first').hidden=v==='night';
+ document.getElementById('second').hidden=v==='day';
+ volumes.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.volume===v)));
+}
+for(const tab of volumes)tab.onclick=()=>{location.hash=tab.dataset.volume;changeVolume(tab.dataset.volume)};
+function showHash(){changeVolume(location.hash==='#day'?'day':'night')}
+showHash();addEventListener('hashchange',showHash);
+const art=['art/moth.webp','art/mill.webp','art/lotus.webp','art/nighttrain.webp','art/fox.webp','art/whale.webp','art/buttons.webp'].map(src=>{const img=new Image;img.src=src;return img});
+const areas=[[88,68,724,435],[110,530,529,448],[11,8,757,438],[16,66,480,373],[0,0,502,486],[690,188,380,236]];
 const cards=Array.from(document.querySelectorAll('a'));
 function plate(canvas,hot){
  const w=canvas.width=Math.round(canvas.clientWidth*160/Math.max(1,canvas.clientHeight)),h=canvas.height=160;
  const c=canvas.getContext('2d'),x=hot?318:11;
  // Preserve the painted leaf ornaments and the jewel under the title.
  for(const [source,length,dest,width] of [[0,76,0,76],[76,38,76,w/2-114],[114,76,w/2-38,76],[190,36,w/2+38,w/2-114],[226,76,w-76,76]]){
-  c.drawImage(art[3],x+source,659,length,160,Math.round(dest),0,Math.ceil(width),h);
+  c.drawImage(art[6],x+source,659,length,160,Math.round(dest),0,Math.ceil(width),h);
  }
 }
 Promise.all(art.map(s=>s.decode())).then(()=>{
@@ -131,7 +171,7 @@ function choose(b){
  video.src=b.dataset.video;video.title=b.textContent+' walkthrough';video.play().catch(()=>{});
 }
 for(const b of choices)b.onclick=()=>choose(b);
-document.querySelector('#watch').onclick=()=>{dialog.showModal();choose(choices[0])};
+document.querySelector('#watch').onclick=()=>{dialog.showModal();choose(choices[document.getElementById('first').hidden?3:0])};
 document.querySelector('#close').onclick=()=>dialog.close();
 dialog.onclose=()=>{video.pause();video.removeAttribute('src');video.load()};
 </script>

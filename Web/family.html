@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Starfall • Snowbell Peak</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070e28">
+<link rel="icon" href="Play/six-spells/art/star.png">
+<style>
+@font-face{font-family:Fraunces;src:url("Play/six-spells/fonts/fraunces-latin-800-normal.woff2");font-display:swap;font-weight:800}
+@font-face{font-family:Nunito;src:url("Play/six-spells/fonts/nunito-latin-800-normal.woff2");font-display:swap;font-weight:800}
+*{box-sizing:border-box}
+body{min-height:100svh;margin:0;font:800 18px/1.3 Nunito,Arial,sans-serif;color:#fff7e3;background:#080e26}
+button,a{appearance:none;cursor:pointer;font:inherit;color:inherit;text-decoration:none;touch-action:manipulation;transition:color .18s ease}
+button{background:none;border:0;padding:0}
+button,a:visited{color:inherit}
+button:hover,a:hover{color:#ffdf87}
+button:focus-visible,a:focus-visible{outline:3px solid #d1f7ff;outline-offset:6px}
+main{max-width:1920px;margin:auto;position:relative;background:radial-gradient(ellipse at 33% 67%,#34294f 0%,transparent 48%)}
+.hero{position:relative;isolation:isolate;min-height:clamp(495px,61svh,775px);display:flex;align-items:center}
+#painting,.veil{position:absolute;inset:0;z-index:-1;height:100%;width:100%;object-fit:cover;object-position:74% 21%;mask-image:linear-gradient(#000 0%,#000 82%,transparent 100%)}
+.veil{background:linear-gradient(90deg,#080c23ee 0%,#10163daa 23%,transparent 52%)}
+header{padding:3.2% 0 4.6%;margin-left:5%;width:39%;text-align:center;text-shadow:0 3px 9px #010317}
+header img{display:block;width:clamp(200px,70%,390px);margin:auto;filter:drop-shadow(0 5px 14px #06061fde)}
+h1,h2,strong,dialog h3{font:800 1em/1.12 Fraunces,Georgia,serif;margin:0}
+.kicker{display:flex;justify-content:center;align-items:center;gap:14px;color:#ffe0a1;font-size:clamp(11px,1.08vw,20px);letter-spacing:.23em;text-transform:uppercase;margin:1% 0 1.7%}
+.kicker:before,.kicker:after{content:'';width:12%;height:1px;background:linear-gradient(90deg,transparent,#eab76a)}
+.kicker:after{transform:scaleX(-1)}
+h1{font-size:clamp(36px,4.3vw,80px);letter-spacing:-.036em}
+p{color:#edf5ff;margin:.67em auto 1.1em;font-size:clamp(15px,1.36vw,23px);max-width:30ch;text-wrap:balance;line-height:1.32}
+.play{display:grid;place-items:center;width:clamp(239px,71%,440px);aspect-ratio:6.68;background:url(Play/gallery/frieze.webp) center 85.9%/100% auto no-repeat;font:800 clamp(17px,1.56vw,29px)/1 Fraunces,Georgia,serif;color:#472313!important;margin:0 auto;text-shadow:0 1px 1px #ffe295;transition:filter .2s,transform .2s;min-height:42px}
+.play:hover{filter:brightness(1.14) drop-shadow(0 0 12px #ffe1a06b);transform:translateY(-2px)}
+.play:active{transform:translateY(2px)}
+.sub{display:flex;gap:1.1em;justify-content:center;align-items:center;font-size:clamp(14px,1.13vw,19px);color:#faeac7;margin-top:.52em}
+.sub:before{content:'✦';order:1;color:#fbc356;font-size:.84em}
+.sub a,.sub button{min-height:40px;display:grid;align-items:center;text-shadow:0 1px 6px #020414}
+.sub button{order:2}
+.dust{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+.dust i{position:absolute;border-radius:50%;background:#fffadd;width:3px;height:3px;box-shadow:0 0 9px 2px #fff4b888;animation:drift 8s ease-in-out infinite;opacity:0}
+@keyframes drift{0%{transform:translate(0,2em);opacity:0}45%{opacity:.94}100%{transform:translate(1.5em,-3em);opacity:0}}
+.collection{width:89%;margin:-1.2% auto 0;padding-bottom:2.4em;position:relative}
+.title{display:flex;align-items:center;gap:1em;margin:0 0 1em}
+h2{font-size:clamp(25px,2.7vw,46px);color:#ffe3a3;letter-spacing:-.025em}
+.title:before{content:'';order:1;flex:1;height:1px;background:linear-gradient(90deg,#ffd27f9c,#f7cf8650)}
+.title a{order:2;font-size:clamp(15px,1.14vw,22px);color:#ffedae;line-height:2.3}
+.title a:hover,.sub a:hover,.sub button:hover{text-decoration:underline;text-underline-offset:5px}
+.rooms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.1%}
+.room{aspect-ratio:1.96;position:relative;border-radius:24px 7px;overflow:hidden;isolation:isolate;display:flex;justify-content:flex-end;flex-direction:column;align-items:center;padding:4.5% 0;text-align:center;box-shadow:0 10px 25px #02051870;transition:transform .25s}
+.room img,.room:before,.room:after{width:100%;height:100%;position:absolute;inset:0;z-index:-3;object-fit:cover}
+.room:before{content:'';z-index:2;box-shadow:inset 0 0 0 1.5px #efbd74b5;border-radius:inherit}
+.room:after{content:'';z-index:-1;background:linear-gradient(transparent 14%,#11123427 44%,#0a0e2fe3 82%,#0b102c)}
+.room canvas{position:absolute;top:4.5%;height:57%;z-index:0;filter:drop-shadow(0 4px 6px #11163a9a);transition:transform .3s}
+.room:last-child canvas{height:50%;top:7%}
+.room:nth-child(2) canvas{height:58%;top:2%}
+.room strong,.room small{position:relative;z-index:1;text-shadow:0 2px 7px #070924}
+.room strong{font-size:clamp(19px,2vw,36px);color:#fff1c9}
+.room small{color:#ededff;margin-top:.23em;font-size:clamp(12px,1.08vw,21px)}
+.room:hover{transform:translateY(-4px)}
+.room:hover canvas{transform:translateY(-3%) scale(1.07)}
+.room:hover:before{box-shadow:inset 0 0 0 2px #ffde87}
+dialog{background:#080f23;color:#ffedc6;border:1px solid #d8ae67;border-radius:21px;padding:14px;width:min(1180px,94vw,139svh);max-width:100%;max-height:98svh}
+dialog::backdrop{background:#020414e6}
+dialog div{display:flex;align-items:center;justify-content:space-between;gap:1em;padding:0 .35em .35em}
+dialog h3{font-size:clamp(15px,1.7vw,28px)}
+dialog button{min-height:42px;padding:0 .2em;font-size:clamp(14px,1.24vw,20px)}
+video{display:block;background:black;max-height:calc(98svh - 155px);width:100%;border-radius:10px;aspect-ratio:16/9}
+video::cue{font-family:Nunito,Arial,sans-serif;background:#030e21ce}
+dialog nav{display:flex;align-items:center;justify-content:space-evenly;gap:1em;padding:.45em .28em 0}
+nav button[aria-pressed=true]{color:#fff8dd;text-decoration:underline;text-decoration-color:#f1c272;text-underline-offset:6px}
+nav button[aria-pressed=false]{color:#c7d8f5}
+@media(min-width:851px) and (min-aspect-ratio:18/10){
+ .hero{min-height:0;height:max(470px,63svh)}
+ header{width:36%;margin-left:4%}
+ header img{width:min(21vw,38svh)}
+ h1{font-size:min(4.3vw,7.6svh)}
+ .room{aspect-ratio:2.32;padding:2.8% 0}
+ .collection{width:min(90%,159svh)}
+ .room small{font-size:min(1.1vw,2.16svh)}
+ .room strong{font-size:min(2vw,3.64svh)}
+}
+@media(max-width:850px) and (min-aspect-ratio:11/10){
+ .hero{min-height:375px}
+ header{width:43%;margin-left:3%}
+ header img{width:56%}
+ .rooms{gap:1.35%}
+ .room{aspect-ratio:1.55}
+ .room small{font-size:11px}
+}
+@media(max-aspect-ratio:11/10),(max-width:620px){
+ .hero{display:block;padding-top:min(54vw,365px);min-height:unset}
+ #painting,.veil{height:min(86vw,535px);object-position:85% 42%;mask-image:linear-gradient(black 50%,transparent 100%)}
+ .veil{background:linear-gradient(90deg,#080d2c99,transparent 37%)}
+ header{width:auto;margin:0;padding:0 0 12px}
+ header img{position:absolute;left:2.8%;top:1.45%;width:min(29%,230px)}
+ .kicker{margin:0 0 5px;font-size:12px}
+ h1{font-size:clamp(34px,9.3vw,59px)}
+ .play{width:min(85vw,385px);font-size:19px}
+ .sub{margin-top:3px;font-size:15px}
+ header p{margin:.58em auto .83em;font-size:clamp(15px,4.1vw,21px)}
+ .collection{margin:5px auto;width:90%}
+ .title{gap:10px;margin-bottom:.55em}
+ .title a{font-size:14px}
+ .rooms{grid-template-columns:1fr;gap:16px}
+ .room{aspect-ratio:3.18;align-items:flex-start;justify-content:center;text-align:left;padding:0 0 0 38%;border-radius:18px 7px}
+ .room canvas,.room:nth-child(2) canvas,.room:last-child canvas{inset:0 auto 0 1%;margin:auto 0;width:35%;height:81%;object-fit:contain}
+ .room:nth-child(2) canvas{width:33%}
+ .room strong{font-size:clamp(17px,5.35vw,33px)}
+ .room small{font-size:clamp(12px,3.52vw,21px);width:95%;text-wrap:balance}
+ .room:after{background:linear-gradient(110deg,#13184108 15%,#060829af 54%,#0a0d2cca)}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<section class="hero" aria-label="Snowbell Peak">
+<img id="painting" src="Play/gallery/overture.webp" alt="">
+<div class="veil"></div><div class="dust" aria-hidden="true"></div>
+<header>
+<img src="Play/gallery/wordmark.webp" alt="Starfall">
+<div class="kicker">Chapter two</div>
+<h1>Snowbell Peak</h1>
+<p>The mill has stopped. Follow the empty river up the mountain with Pip.</p>
+<a class="play" href="Snowbell%20Peak.html">Play chapter two</a>
+<div class="sub">
+<a href="Play/hanging-gardens/index.html">Play chapter one</a>
+<button id="watch" aria-haspopup="dialog">Watch the films</button>
+</div></header>
+</section>
+<section class="collection" aria-labelledby="puzzles">
+<div class="title"><h2 id="puzzles">Six Spells</h2><a href="Play/six-spells/index.html">All six puzzles &nbsp;›</a></div>
+<div class="rooms">
+<a class="room" href="Play/six-spells/midnight-post/index.html">
+<img src="Play/gallery/highrail.webp" alt=""><canvas aria-hidden="true"></canvas>
+<strong>Midnight Post</strong><small>Fix the rails for the night train.</small></a>
+<a class="room" href="Play/six-spells/foxfire-grove/index.html">
+<img src="Play/gallery/foxglove.webp" alt=""><canvas aria-hidden="true"></canvas>
+<strong>Foxfire Grove</strong><small>Light a trail for the little fox.</small></a>
+<a class="room" href="Play/six-spells/starwhale-lullaby/index.html">
+<img src="Play/gallery/hush.webp" alt=""><canvas aria-hidden="true"></canvas>
+<strong>Starwhale Lullaby</strong><small>Sing a lost whale home.</small></a>
+</div></section>
+</main>
+<dialog aria-labelledby="title">
+<div><h3 id="title">The silent mill</h3><button id="close">Close ×</button></div>
+<video controls playsinline preload="none" aria-label="Starfall film"></video>
+<nav><button data-film="intro">The silent mill</button><button data-film="ice">Don’t break the ice</button></nav>
+</dialog>
+<script>
+const $=id=>document.getElementById(id);
+const fields=[['nighttrain',16,57,480,373],['fox',0,0,502,486],['whale',690,188,380,236]];
+document.querySelectorAll('.room canvas').forEach((canvas,i)=>{
+  const [id,x,y,w,h]=fields[i],art=new Image();
+  canvas.width=w;canvas.height=h;
+  art.onload=()=>canvas.getContext('2d').drawImage(art,x,y,w,h,0,0,w,h);
+  art.src='Play/six-spells/art/'+id+'.webp';
+});
+const dust=document.querySelector('.dust');
+for(let i=0;i<39;i++){
+ const bit=document.createElement('i');
+ bit.style.cssText='left:'+((17+i*38.18)%99)+'%;top:'+(13+(i*29.6)%72)+'%;animation-delay:-'+(i%10+.3)+'s;animation-duration:'+(7+i%5)+'s';
+ dust.append(bit);
+}
+const cinema=document.querySelector('dialog'),film=document.querySelector('video'),movies=[...document.querySelectorAll('[data-film]')];
+function play(button){
+ const name=button.dataset.film;
+ for(const b of movies)b.setAttribute('aria-pressed',String(button===b));
+ $('title').textContent=button.textContent;
+ film.replaceChildren();
+ film.src='Play/gallery/'+name+'.mp4';
+ if(name==='ice'){
+   const track=document.createElement('track');
+   Object.assign(track,{kind:'captions',srclang:'en',label:'English',src:'data:text/vtt;base64,@captions',default:true});
+   film.append(track);
+   track.track.mode='showing';
+ }
+ film.play().catch(()=>{});
+}
+$('watch').onclick=()=>{cinema.showModal();play(movies[0])};
+for(const b of movies)b.onclick=()=>play(b);
+$('close').onclick=()=>cinema.close();
+cinema.onclose=()=>{film.pause();film.replaceChildren();film.removeAttribute('src');film.load()};
+</script>
+</body>
+</html>

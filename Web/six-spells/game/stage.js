@@ -63,9 +63,10 @@ function crossingStage(c,art,world,settings,playEffect){
   }
   function setPlace(){
     place=settings.place;
-    moon=place==='valley'&&!!seed?.night;
-    const pic=art[moon?'lake.png':place==='sunset'?'sunwheel.png':'foothills.png'];
-    sky=skies[place]??=prepareLandscape(moon?seed.night:landscapes[place],pic);
+    moon=place==='valley'&&!!(seed?.night||seed?.cool);
+    const edition=place==='valley'&&seed?.skyInfo;
+    const pic=art[edition?seed.skyImage:moon?'lake.png':place==='sunset'?'sunwheel.png':'foothills.png'];
+    sky=skies[place]??=prepareLandscape(edition||(moon?seed.night:landscapes[place]),pic);
     if(!glass)return;
     // Cache the distant environment for the crystal when changing skies.
     const e=canvas2d(1000,562,{willReadFrequently:true});
@@ -122,6 +123,7 @@ function crossingStage(c,art,world,settings,playEffect){
   }
   function drawSky(){
     const t=s.t;
+    if(place==='valley'&&seed?.skyPaint){seed.skyPaint(sky,cam,t,X,Y);return}
     if(moon){seed.paintLake(sky,cam,t,X,Y);return}
     sky.draw(c,cam,g=>skyFlight(g,t,place));
     animateLandscape(c,cam,place,t);
@@ -150,6 +152,7 @@ function crossingStage(c,art,world,settings,playEffect){
     c.drawImage(terrain.canvas,X,-Y);
   }
   function objective(){
+    if(seed?.noStatue)return;
     const x=L.prism,y=L.terrace,t=s.t;
     if(x-X>W+144)return;
     const complete=s.finish>=0;

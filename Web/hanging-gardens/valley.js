@@ -192,5 +192,5 @@
     for(let i=places.length-1;i>=0;i--)if(s.x>=places[i][0])return places[i][1];
     return places[0][1];
   }
-  Object.assign(G,{W,places,doors,createValley,placeAt,branches,branchPose,hangingPoint});
+  Object.assign(G,{W,places,doors,createValley,placeAt,keepsakes,branches,branchPose,hangingPoint});
 })(globalThis.Garden ||= {});

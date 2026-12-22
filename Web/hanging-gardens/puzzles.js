@@ -3,7 +3,7 @@
 (function (G) {
   'use strict';
   const rows = [434, 230]; // distances above the garden path, high then low
-  const rooms = [
+  const rooms = G.route?.rooms||[
     {name:'Rootsong', center:5480, floor:660, left:4700, right:6280,
       goal:'Open all five lanterns', layout:'lllll', positions:[-430,-215,0,215,430],
       initial:[0,1,0,1,0], budget:3,
@@ -24,7 +24,7 @@
   for (const board of rooms) {
     board.columns = Array.from(board.layout,(type,i)=>({
       x:board.center+board.positions[i], i, type,
-      name:(type==='l'?'lantern ':'mirror ')+(1+Array.from(board.layout.slice(0,i)).filter(ch=>ch===type).length)
+      name:(board.nouns?.[type]||(type==='l'?'lantern ':'mirror '))+(1+Array.from(board.layout.slice(0,i)).filter(ch=>ch===type).length)
     }));
     const flowers=board.columns.filter(q=>q.type==='l');
     board.flowers=flowers.map(q=>q.i);
@@ -35,14 +35,16 @@
   function next(b,values,i) {
     const out=values.slice(), q=b.columns[i];
     if(q.type==='l') for(const j of q.linked) out[j]^=1;
-    else out[i]=(values[i]+1)%3;
+    else out[i]=(values[i]+1)%(b.states||3);
     return out;
   }
   function where(b,v,i) {
     const q=b.columns[i];
+    if(b.at)return b.at(q,v);
     return {x:q.x,y:b.floor-(q.type==='m'?332:b===rooms[0]?219:rows[1-v[i]])};
   }
   function read(b,v) {
+    if(b.trace)return b.trace(b,v);
     if (b===rooms[0]) return {lit:v.map(Boolean),solved:v.every(Boolean)};
     const path=[[b.center+b.source,b.floor-rows[1]]], lit=v.map(()=>false);
     const stars=b.stars.map(()=>false);
@@ -112,6 +114,7 @@
       if(!answer||answer.length>p.left)return 'Try Undo. You need one of those sparks back.';
       const q=b.columns[answer[0]];
       p.guide=q.i;
+      if(b.trace)return 'Try '+q.name+' from the left. '+(q.type==='l'?'Watch the linked valves.':'Follow the blue water.');
       return 'Try '+q.name+' from the left. '+(q.type==='l'?'Watch the other lanterns.':'Follow the new ray.');
     };
     p.snapshot=()=>p.history.map(h=>h.index);

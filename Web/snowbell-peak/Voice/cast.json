@@ -1,0 +1,138 @@
+{
+ "mill": {
+  "seconds": 1.855,
+  "visemes": "0017862001215affefcc932246108910317bfd4ba41100"
+ },
+ "top": {
+  "seconds": 2.717,
+  "visemes": "004effb13a0ad75aeb0df70a866552020000000000018604610147effbddbcb9762"
+ },
+ "flake": {
+  "seconds": 3.762,
+  "visemes": "000b576445622a5a41104cfef0004aa640000000000000000000000000000004dffc110001007c600011fffda71000"
+ },
+ "loft": {
+  "seconds": 2.534,
+  "visemes": "000377402dfeaad9db2aa52105fffeec84345bdff21de92115bad96b9755432"
+ },
+ "start": {
+  "seconds": 1.985,
+  "visemes": "00068768b75fffb98dffe66479bdd90011dc9300234553000"
+ },
+ "link": {
+  "seconds": 2.691,
+  "visemes": "00016dffec5220000000000ffb203b7555575105201046870aff210239ff9fb4230"
+ },
+ "wheel": {
+  "seconds": 1.306,
+  "visemes": "00099a5a107dfffc7752101110000000"
+ },
+ "skip": {
+  "seconds": 2.011,
+  "visemes": "00138fbbb456d636c2d6cdb033003afffdffdb801332100000"
+ },
+ "echo": {
+  "seconds": 0.549,
+  "visemes": "0003cbdd30000"
+ },
+ "joke": {
+  "seconds": 1.437,
+  "visemes": "000ac300000000abb300000003dbbc70000"
+ },
+ "endjoke": {
+  "seconds": 3.109,
+  "visemes": "00176322ef3100000011100000019febcdffffdda843cc400087656665577cdcca75443430000"
+ },
+ "home": {
+  "seconds": 2.847,
+  "visemes": "000211a83442114dffc17500230235bd7212119cc7100007934df8417612affffca6552"
+ },
+ "pipe": {
+  "seconds": 3.84,
+  "visemes": "0018fffc760016ff70000cdd854132727eeff8334211011110000000000000000000000fff9714baec0cb56655305431"
+ },
+ "path": {
+  "seconds": 1.306,
+  "visemes": "0009cc85000027a08ec8ffba72000000"
+ },
+ "ice": {
+  "seconds": 1.829,
+  "visemes": "0001bfffd6355312000006eb28f8035e8fecd84122200"
+ },
+ "no": {
+  "seconds": 1.933,
+  "visemes": "0139ef8c8004100000009bfec100cfcedbda984678300000"
+ },
+ "crack": {
+  "seconds": 2.9,
+  "visemes": "0001787120001976723856810bfffb100005a30000068bb9986662002fff111ffc952000"
+ },
+ "promise": {
+  "seconds": 3.709,
+  "visemes": "00036a95211118bbccdeccb100001affffdbaab76000000000005973884047589980000ab74359fffd96217b9730"
+ },
+ "route": {
+  "seconds": 2.534,
+  "visemes": "000ffbb7c7101eff8000ef58fc23c96200039a7fbcdcb66a99424225618a762"
+ },
+ "clear": {
+  "seconds": 2.247,
+  "visemes": "0002211149de94653110144543434118db8544fc211bfffd51010000"
+ },
+ "letgo": {
+  "seconds": 1.829,
+  "visemes": "006fc03dffffa000deda8886655100455420120000000"
+ },
+ "free": {
+  "seconds": 3.004,
+  "visemes": "0017bdd85311000000000000000000008dc000cfe000468bdfffcea02312887776554345520"
+ },
+ "fun": {
+  "seconds": 0.993,
+  "visemes": "000009edfb88333dff655421"
+ },
+ "toes": {
+  "seconds": 3.109,
+  "visemes": "00122b200001121112100017cffdbb887631000000889108fffc301118beff442655554210000"
+ },
+ "climb": {
+  "seconds": 3.918,
+  "visemes": "00255dfc0018606b976bedd90695102cda97642100000008bd7015fffbb801868679ab71a999701156442115875320000"
+ },
+ "first": {
+  "seconds": 1.881,
+  "visemes": "002cdd7106fff40427e80799603ce973100014442000000"
+ },
+ "plume": {
+  "seconds": 2.455,
+  "visemes": "0035100001fe7229f600068986544410000000000479832bc207effffd8ba"
+ },
+ "boat": {
+  "seconds": 3.109,
+  "visemes": "0018b96bccac5399aa6dcbb986441000000000000000000000fffffb0b77dba61012118ca9841"
+ },
+ "wave": {
+  "seconds": 4.702,
+  "visemes": "0017860055560009cfb4aacac88202da8765207730000000000000000025fffe9811ad30bdddf958fffeffb549777759e637d9220196d85300210"
+ },
+ "next": {
+  "seconds": 2.064,
+  "visemes": "0001137653331000014ddd8632100001015affffd4112210000"
+ },
+ "back": {
+  "seconds": 2.325,
+  "visemes": "000221bc4114422bb5200861109ffffd1000000000004c5609cedefd41"
+ },
+ "sky": {
+  "seconds": 3.448,
+  "visemes": "00018efe5bfe8410000000000005732dfffc5315cf7f52edcccba753211100139decbca868379743221110"
+ },
+ "lake": {
+  "seconds": 1.724,
+  "visemes": "0016aabdbcebdacdccd21018cbba644589ccbae8354"
+ },
+ "bough": {
+  "seconds": 2.064,
+  "visemes": "00256625b500000efffc5430022002cffabd9ea0004da898510"
+ }
+}

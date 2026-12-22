@@ -25,7 +25,7 @@
     let angle=0,turn=.22,prev=0;
     return function(){
       const dt=clamp(s.t-prev,0,.08);prev=s.t;
-      const p=w.breeze(2130,415,.02);
+      const p=w.breeze(G.doors[0].x,G.doors[0].y-152,.02);
       turn+=dt*(p*54+(.16-turn)*1.2);
       angle+=dt*turn;
       return angle;
@@ -100,7 +100,7 @@
     const gardens=land.map((p,i)=>{
       const details=[],lanes=['loom','thread','bell'].includes(p.id);
       const density=p.type==='timber'?302:lanes?301:98;
-      const n=p.type==='ice'?0:max(1,floor(p.w/density));
+      const n=['ice','snow','vault'].includes(p.type)?0:max(1,floor(p.w/density));
       for(let j=0;j<n;j++){
         const key=rand(i*121+j),x=p.x+p.w*(j+.26+.48*key)/n;
         if([918,G.boots,G.plume,...G.doors.map(d=>d.x)].some(n=>abs(n-x)<113))continue;
@@ -272,6 +272,7 @@
     }
     function props(){
       if(s.visit)sanctuaries();
+      if(G.route)return G.route.props({c,cam,w,t,inside,stamp,fringe,wheel,stream,cascade,glow,contact,vivid});
       if(inside(918,660)){
         const a=smooth((t-(s.open.bud??1e6))/.54);
         const sway=.08*sin(t*2.35)+.66*breeze(918,572);

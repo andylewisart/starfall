@@ -203,7 +203,7 @@
         if(p.area&&!names.some(name=>name[0]===p.area)&&span>106)names.push([p.area,u+span*.5,v+44*zoom+18]);
       }
       for(const [name,u,v] of names)if(zoom>.67)label(name,u,v,13,'#dbd6ed');
-      for(const [id,dx,obj,n] of [['hill',998,'closed',31],['perch',390,'wings',31],
+      for(const [id,dx,obj,n] of G.route?.icons||[['hill',998,'closed',31],['perch',390,'wings',31],
         ['rook',546,'house',28],['seed',784,'happy',67],['arch',620,'house',31],
         ['pool',350,'dolphin',39],['nest',295,'nest',29],['welcome',500,'plume',40],['peak',530,'flake',37]]){
         const p=w.byId[id];
@@ -219,7 +219,7 @@
       for(const p of w.puzzles){
         if(!s.revealed[['loom','thread','bell'][p.id]])continue;
         const [u,v]=screen(p.b.center,440);
-        icon(p.id===2?'bell':p.id===1?'receiver':'open',u,v,33);
+        icon(G.route?'sluice':p.id===2?'bell':p.id===1?'receiver':'open',u,v,33);
         if(zoom>.7)label(p.b.name+(p.done?' ✓':''),u,v-44,14,'#ffec9e');
       }
       for(const q of G.doors)if(s.visit&&s.revealed[q.spot]){

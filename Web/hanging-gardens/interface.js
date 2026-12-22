@@ -12,7 +12,7 @@
   };
   const query=new URLSearchParams(location.search),qa=query.has('qa'),preview=query.has('visit')||location.hash==='#visit';
   const config={light:true,rim:.85,warm:1.5,reduced:matchMedia('(prefers-reduced-motion:reduce)').matches};
-  const keyPath=visit=>'starfall.hanging-gardens.'+(visit?'visits':'chapter')+'.v1';
+  const keyPath=visit=>'starfall.'+(G.route?.slug||'hanging-gardens')+'.'+(visit?'visits':'chapter')+'.v1';
   let score,icon,sky,art,w,stage,hud,chart,book,previous=0,remainder=0,manual=false,stopped=false,
     paused=false,quiet=false,notice,finishedAt=null,dirty=false,lastWrite=-1,lastFingerprint='',lost=false;
   const step=1/120;
@@ -63,7 +63,7 @@
     $('revisit').hidden=!(saved?.complete||visit||preview);
     $('start').textContent=saved?(saved.complete?'Keep exploring':'Continue'):'Begin adventure';
     $('start').disabled=false;
-    $('start').onclick=()=>launch(false,true);
+    $('start').onclick=()=>!saved&&!qa&&G.route?.intro?G.route.intro(()=>launch(false,true)):launch(false,true);
     $('new').onclick=()=>askRestart(false);
     $('revisit').onclick=visit?()=>launch(true,true):visitCard;
     document.body.classList.remove('opening');
@@ -140,13 +140,13 @@
       const dt=Math.min(.075,Math.max(0,(now-previous)*.001));
       previous=now;
       try{
-        if(!w)shimmer(now/1000);
+        if(!w){if(!$('cinema')||$('cinema').hidden)shimmer(now/1000);}
         else frame(dt);
       }catch(e){
         stopped=true;
         console.error(e);
         save(true);
-        alertLine('The garden needs to reopen. Reload to continue from your last ledge.',60000);
+        alertLine('The trail needs to reopen. Reload to continue from your last ledge.',60000);
       }
     }
     requestAnimationFrame(animate);
@@ -228,14 +228,14 @@
   function askRestart(visit){
     panel('confirm',visit?'Restart your visit?':'Start a new adventure?',
       visit?'You’ll lose the hearts and other treasures found only on this visit. Your adventure is safe.':
-      'You’ll start on Clover Hill with an empty star bag. This replaces your adventure checkpoint.',
+      (G.route?'You’ll return to Millstone Meadow with an empty star bag. This replaces your adventure checkpoint.':'You’ll start on Clover Hill with an empty star bag. This replaces your adventure checkpoint.'),
       [['Go back',w?pause:resume,'ribbon leaf'],['Start over',()=>launch(visit,false)]]);
   }
   function how(){
     const touch=document.body.classList.contains('touch');
     if(!w&&!score.song)score.begin(true);
     panel('guide','How to play',
-      '<p>Follow the stars through the gardens. Listen for a voice in a bubble!</p>'+
+      (G.route?G.route.how(touch):'<p>Follow the stars through the gardens. Listen for a voice in a bubble!</p>')+
       (touch?'<p>Tap the ground to run or a nearby ledge to jump there. Tap the sky to jump right away. Or hold an arrow and tap the winged Jump button. Tap the wand or a nearby target to cast.</p>':
       '<p><b>A / D</b> or <b>← / →</b> to run &nbsp; <b>W / ↑</b> to jump<br><b>Space</b> to cast &nbsp; <b>E</b> for a dragon’s power</p>')+
       '<p>In a puzzle, tap a piece or cast at the closest one. Each turn costs a spark. Undo returns it. Ask for a hint whenever you like.</p>'+
@@ -263,7 +263,7 @@
   function pause(){
     if(!w)return;
     const {s}=w;
-    const more=s.visit?'You can bring your friends back to any part of the garden.':
+    const more=G.route?G.route.more(w):s.visit?'You can bring your friends back to any part of the garden.':
       s.complete?'Pip is free! Look for secret gardens along the way home.':
       (s.room?.b.goal||(!s.pip?'Follow the voice to the Sky Bell.':'Follow the snowy peak.'));
     panel('pause',w.place(),more,[
@@ -282,20 +282,20 @@
   }
   function visitCard(){
     panel('visit','Return with friends',
-      '<p>A peek at this garden after the next three rescues.</p>'+
-      '<p>Bring <b>Lucky, Frost and Splash</b> back with Pip. Find a heart in each of three hidden gardens.</p>'+
+      (G.route?'<p>Revisit Snowbell with <b>Pip, Frost, Lucky and Splash</b>. Find the three hidden hearts.</p>':'<p>A peek at this garden after the next three rescues.</p>'+
+      '<p>Bring <b>Lucky, Frost and Splash</b> back with Pip. Find a heart in each of three hidden gardens.</p>')+
       '<p>Keep your discoveries. This visit saves separately.</p>',
-      [['Visit the garden',()=>launch(true,true),'ribbon sun'],['Go back',w?pause:resume,'link']]);
+      [[G.route?'Visit Snowbell':'Visit the garden',()=>launch(true,true),'ribbon sun'],['Go back',w?pause:resume,'link']]);
   }
   function ending(){
     if(!w||!w.s.done)return;
     finishedAt=null;
     const {s}=w;
     const action=fn=>()=>{w.explore();resume();fn?.();};
-    panel('ending','Pip is free!',
-      '<p>Pebble’s seedlings took root. One brave acorn took to the sky.</p>'+
+    panel('ending',G.route?'The river runs again!':'Pip is free!',
+      (G.route?'<p>Frost can leave the dam. The water has a safe way down.</p>':'<p>Pebble’s seedlings took root. One brave acorn took to the sky.</p>')+
       '<p><b>'+s.count+' of '+w.stars.length+' stars</b> &nbsp; • &nbsp; <b>'+s.jewels+' of '+w.gems.length+' jewels</b></p>'+
-      '<p>Beyond the white peak, Frost is calling.</p>',
+      (G.route?'<p>Splash’s boat drifted here alone. Where is he?</p>':'<p>Beyond the white peak, Frost is calling.</p>'),
       [['Keep exploring',action(),'ribbon sun'],['Future visit',action(visitCard),'ribbon leaf'],
        ['Storybook',storyBook],
        ['Title screen',action(title),'link']]);
@@ -440,7 +440,7 @@
     art=G.makePalette(images,config);sky=G.makeSky(images);
     try{if(query.has('mute')||(!qa&&localStorage.getItem('starfall.garden.muted')==='yes'))toggleMute();}catch{}
     document.body.classList.toggle('touch',matchMedia('(pointer:coarse)').matches);
-    bind();art.warm(G.createValley().land);
+    G.route?.ready?.(score,()=>quiet);bind();art.warm(G.createValley().land);
     title();
     if(qa)window.gardenTest={
       get world(){return w;},get stage(){return stage;},get hud(){return hud;},

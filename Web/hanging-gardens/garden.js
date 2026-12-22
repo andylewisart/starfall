@@ -8,12 +8,13 @@
   const names={star:'Wand',bubble:'Pip',ice:'Frost',water:'Splash',luck:'Lucky'};
   const visitTeam=['bubble','ice','water','luck'];
   const gates=['p0','p1','p2'];
-  const tools=[{key:'bud',x:918,y:660,kind:'star'},...G.doors];
-  const plume=22740;
+  const route=G.route;
+  const tools=route?.tools||[{key:'bud',x:918,y:660,kind:'star'},...G.doors];
+  const plume=route?.plume??22740;
   const boots=8295;
-  const finish=31030;
+  const finish=route?.finish??31030;
   // Land at a safe place near a discovery, never at the discovery itself.
-  const stops=[
+  const stops=route?.stops||[
     ['hill',194,'Clover Hill','closed'],['perch',1864,'Windmill','wings'],
     ['brook',8980,'Orchid Falls','flake'],['pool',15418,'Raincatcher','dolphin'],
     ['bell',18550,'Sky Bell','bell'],['welcome',22420,'Feather Mile','plume'],
@@ -36,6 +37,7 @@
       visit,team,count:0,jewels:0,found:0,award:{},toast:null,point:null,travelAt:-3
     };
     const w={...map,s,puzzles,held,emit};
+    const chapter=route?.chapter({w,open,speak,toast,atHome,emit});
     const stage=()=>puzzles.findIndex(p=>!p.done);
     function speak(...keys){
       const lines=keys.filter(k=>!s.read.includes(k));
@@ -97,7 +99,7 @@
         }
         s.pip=puzzles[2].done;s.complete=!!force;
         if(s.pip)s.kind='bubble';
-        if(force)open('glide',true);
+        if(!chapter&&force)open('glide',true);
       }
       if(kept){
         s.read=kept.read||[];
@@ -115,7 +117,7 @@
         foes.forEach((f,i)=>{f.gone=kept.defeated?.[i]?-40:0;});
       }
       if(visit) {
-        s.boots=true;open('bud',true);
+        s.boots=true;if(!chapter)open('bud',true);
         if(prior){
           for(const key of prior.revealed||[])if(byId[key])s.revealed[key]=true;
           for(const [list,which,count] of [[stars,'stars','count'],[gems,'gems','jewels']]){
@@ -126,13 +128,14 @@
         s.kind=team.includes(kept?.kind)?kept.kind:team.at(-1);
         s.partner=team.includes(kept?.partner)&&kept.partner!==s.kind?kept.partner:(team.find(k=>k!==s.kind)||null);
       }
+      chapter?.load(kept);
       const home=kept&&byId[kept.last];
       if(active(home)&&Number.isFinite(kept.safeX))atHome(home,kept.safeX);
       else reveal();
     }
 
     function choose(k,secondary=false) {
-      if(!visit||!team.includes(k)||s.miss||s.done||s.kind===k)return false;
+      if(!visit&&!chapter||!team.includes(k)||s.miss||s.done||s.kind===k)return false;
       if(secondary) {s.partner=k;emit('pair');return true;}
       s.partner=s.kind;s.kind=k;s.swap=s.t;
       s.burst=s.floating=false;s.chain=s.cloud=0;s.queued=null;s.point=null;
@@ -177,11 +180,12 @@
       }
       const list=[];
       for(const a of tools){
-        if(s.open[a.key]!=null||a.key!=='bud'&&(!visit||!team.includes(a.kind)))continue;
+        if(s.open[a.key]!=null)continue;
+        if(a.key!=='bud'&&(!team.includes(a.kind)||!visit&&a.key!=='stairs'))continue;
         const far=abs(s.x-a.x)>=415||abs(s.y-a.y)>=262;
         if(far&&!pos)continue;
         const type=far?'far':'object';
-        if(a.key==='falls'){
+        if(a.key==='falls'||a.key==='stairs'){
           // The spout, falling water and lily pond all belong to this cast.
           // A tap halfway up the column sends the spark where you tapped.
           const h=pos?a.y-pos.y:238;
@@ -210,7 +214,7 @@
         // The first bud is a safe way to try the wand, even after running
         // a step past it. Never turn a shot back toward an enemy or a gust.
         const firstBud=a.item.key==='bud'&&s.kind==='star';
-        if(!pos&&!firstBud&&(a.x-s.x)*s.face< -48)continue;
+        if(!pos&&!firstBud&&a.item.key!=='stairs'&&(a.x-s.x)*s.face< -48)continue;
         const d=pos?hypot(a.x-pos.x,a.y-pos.y):hypot(a.x-s.x,a.y-s.y+85);
         if(d<near&&(!pos||d<=(a.type==='foe'?113:142))){near=d;best=a;}
       }
@@ -228,11 +232,11 @@
     }
     function affect(o,k){
       if(s.open[o.key]!=null)return;
-      if(o.key==='bud'||(visit&&o.kind===k)){
+      if(o.key==='bud'||((visit||o.key==='stairs')&&o.kind===k)){
         open(o.key);emit('grow',o);
         if(o.key==='bud')speak('twig');
-        else speak(o.line);
-      }else if (visit)toast(o.hint);
+        else if(o.line)speak(o.line);
+      }else if (visit||chapter)toast(o.hint);
     }
     function wind(){
       const g=s.wind;
@@ -262,6 +266,7 @@
     }
     function solved(p){
       open(gates[p.id]);s.room=null;s.point=null;s.toast=null;s.buffer=0;
+      if(chapter){chapter.solved(p.id);emit('solved',p.id);return;}
       if(p.id===0)speak('toe','go');
       if(p.id===1)speak('sky');
       if(p.id===2){s.bellAt=s.t;s.safe=2;s.vx=0;}
@@ -277,7 +282,7 @@
         s.toast=null;s.point=null;
         emit('spell',{p,i});
         if(p.done)solved(p);
-        else if(p.id===0&&p.history.length===1)speak('vine');
+        else if(p.id===0&&p.history.length===1)speak(chapter?'link':'vine');
       }else if(q.type==='foe')strike(q.item,shot.kind);
       else affect(q.item,shot.kind);
     }
@@ -293,7 +298,7 @@
         s.toast=null;
       }
       if(q?.type==='far'){
-        const place=({bud:'bud',falls:'waterfall',wind:'pinwheel',tide:'dolphin'})[q.item.key];
+        const place=({bud:'bud',stairs:'waterfall',falls:'waterfall',wind:'pinwheel',tide:'dolphin'})[q.item.key];
         toast('Get closer to the '+place+'.');
         return false;
       }
@@ -326,6 +331,7 @@
     }
     function clue(){
       if(s.room){toast(s.room.hint(),6);emit('hint');return;}
+      if(chapter&&s.x>22700&&s.x<24200&&s.open.stairs==null){toast('Use Frost’s wand at the waterfall.',4.5);return;}
       const d=G.doors.find(q=>abs(q.x-s.x)<930&&s.open[q.key]==null);
       if(d){
         toast(visit&&team.includes(d.kind)?'Bring '+names[d.kind]+' close. '+d.hint:
@@ -335,6 +341,7 @@
       toast(s.pip?'Try holding Pip’s bubble to drift through the air.':'Follow the trail of stars. Cast at things that shimmer.',4.5);
     }
     function start(){
+      if(chapter)return chapter.start();
       if(visit)speak('return');
       else if(!s.read.includes('plea'))speak('plea','hear');
       else if(s.pip&&!s.complete&&!s.read.includes('free'))celebrate();
@@ -342,6 +349,7 @@
     function celebrate(){speak('free','sorry','sorry2','kiss','invite');emit('freed');}
     function story(){
       if(s.visit)return;
+      if(chapter)return chapter.story();
       function cue(key,condition,...words){
         if(!condition||s.saw[key])return;
         s.saw[key]=true;s.flags[key]=s.t;speak(...words);
@@ -372,7 +380,7 @@
       if(!p)return;
       const gap=sign>0?p.x-edge:edge-p.end;
       if(gap<0||gap>=300)return;
-      const maxRun=s.kind==='ice'&&s.floor.type==='ice'?(446**2-max(0,s.vx*sign)**2)/(2*3550):Infinity;
+      const maxRun=s.kind==='ice'&&s.floor.type==='ice'&&!s.floor.grip?(446**2-max(0,s.vx*sign)**2)/(2*3550):Infinity;
       return {edge,left:p.x,right:p.end,maxRun};
     }
     function press(action,pos){
@@ -419,7 +427,7 @@
       }
       if(mode==='bounce'){
         s.vy=-1270;s.spent=s.burst=true;s.flight=0;
-        if(s.x>19200&&s.x<20800&&!visit)speak('bounce');
+        if(!chapter&&s.x>19200&&s.x<20800&&!visit)speak('bounce');
       }else if(mode==='double'){s.vy=-729;s.airStep=true;}
       else if(mode==='rise'){s.vy=-1190;s.spent=true;}
       else s.vy=s.cloud?-(912+117*(s.cloud-1)):-791;
@@ -446,7 +454,7 @@
       if(s.buffer>0&&s.queued)jump(s.queued);
     }
     function step(dt){
-      const slipping=s.floor?.type==='ice'&&s.kind==='ice';
+      const slipping=s.floor?.type==='ice'&&!s.floor.grip&&s.kind==='ice';
       const velocity=s.thunder>0?900:slipping?666:446;
       if(s.stun<=0){
         const brake=s.floor?(slipping?1180:4520):1950;
@@ -483,7 +491,7 @@
           if(!hit||p.y<hit.y)hit=p;
         }
         if(hit)landOn(hit);
-        else if(s.y>(s.x>=7460&&s.x<=10900?1350:976))fall();
+        else if(s.y>(route?route.fallLimit(s.x):s.x>=7460&&s.x<=10900?1350:976))fall();
       }
     }
     const WORLD_END=G.W-100;
@@ -542,19 +550,19 @@
       }
       for(const a of gems)if(!a.got&&active(byId[a.home])&&hypot(a.x-s.x,a.y-s.y+75)<86){
         a.got=true;s.jewels++;emit('gem',a);
-        if(s.jewels===gems.length){s.award.crown=true;emit('reward','crown');toast('Every jewel! A crown for the gardener.');}
+        if(s.jewels===gems.length){s.award.crown=true;emit('reward','crown');toast(chapter?'Every jewel! A crown of ice.':'Every jewel! A crown for the gardener.');}
       }
       for(const a of ribbons)if(!a.got&&active(byId[a.home])&&s.floor?.id===a.home&&abs(a.x-s.x)<125){
         a.got=true;a.foundAt=s.t;s.found++;emit('ribbon',a);
-        toast(s.found===3?'Three hearts! Try Lucky’s wind in the wisteria.':'A garden heart! '+s.found+' of 3.');
+        toast(s.found===3?'Three hearts! Try Lucky’s wind in the wisteria.':(chapter?'A mountain heart! ':'A garden heart! ')+s.found+' of 3.');
       }
       // Measure from the top of the timber. A jump beneath the bridge
       // passes close in screen space but cannot take the boots through it.
-      if(!s.boots&&abs(s.x-boots)<73&&s.y<=byId.roof.y&&s.y>byId.roof.y-131){
+      if(!chapter&&!s.boots&&abs(s.x-boots)<73&&s.y<=byId.roof.y&&s.y>byId.roof.y-131){
         s.boots=true;emit('boots');speak('boots');
       }
       if(!s.pip)return;
-      if(s.floor?.id==='welcome')open('glide');
+      if(!chapter&&s.floor?.id==='welcome')open('glide');
       if(s.x>plume-106&&s.x<plume+101&&abs(s.y-520)<146&&s.thunder<=0&&s.t-s.featherAt>13){
         s.featherAt=s.t;s.thunder=13;emit('plume');if(!visit)speak('plume');
       }
@@ -598,7 +606,8 @@
     }
     function recall(){
       if(s.room)return;
-      if(s.x>plume&&s.x<30400)atHome(byId.welcome,22430);
+      if(chapter)chapter.recall();
+      else if(s.x>plume&&s.x<30400)atHome(byId.welcome,22430);
       else if(s.x>19760&&s.x<22230)atHome(byId.launch,19940);
       else if(s.x>7620&&s.x<10700&&s.y>700)atHome(byId.petals,7560);
       else atHome(byId[s.last],s.safeX);

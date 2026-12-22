@@ -3,7 +3,7 @@
   const {sin,cos,abs,PI,min,max}=Math;
   // Curves follow the actual ridges and cloud banks, far to near. The same
   // depth field fills the obscured edges behind a nearer moving silhouette.
-  const sky={sunmeadow:{sun:[333,195],start:100,end:6700,planes:[
+  const sky=G.route?.sky||{sunmeadow:{sun:[333,195],start:100,end:6700,planes:[
     [.02,'M0 0H1672V941H0Z'],
     [.10,'M0 320 Q200 175 500 252 Q800 271 950 215 L1020 280 Q1250 70 1390 45 Q1310 170 1672 230 V941H0Z'],
     [.22,'M0 385L110 395 172 370 279 391 359 374 509 391 630 367 727 384 824 356 899 372 1012 385 1176 366 1374 378 1510 351 1672 380V941H0Z'],
@@ -92,7 +92,7 @@
       const center=X+W*.5;
       const cave=smooth((s.y-701)/319)*smooth((s.x-7370)/500)*smooth((10930-s.x)/620);
       const cloud=smooth((center-4380)/2050),pass=smooth((center-14800)/3550);
-      const mix=[(1-cloud)*(1-cave),cloud*(1-pass)*(1-cave),pass*(1-cave),cave];
+      const mix=G.route?G.route.weights(s,center,smooth):[(1-cloud)*(1-cave),cloud*(1-pass)*(1-cave),pass*(1-cave),cave];
       let k=0,sx=0,sy=0;
       keys.forEach((key,i)=>{
         const opacity=mix[i];if(opacity<=.001)return;
@@ -116,8 +116,8 @@
         g.restore();
         if(g!==c){c.save();c.globalAlpha=blend;c.drawImage(g.canvas,0,0,W,H);c.restore();}
       });
-      sun.sunX=sx+X;sun.sunY=sy+Y;sun.shade=cave;
-      atmosphere(c,W,H,s.t,sx,sy,(.48-.3*cave)*(1-3.4*cave*(1-cave)),true);
+      sun.sunX=sx+X;sun.sunY=sy+Y;sun.shade=G.route?Math.max(cave,mix[4],mix[5]*.65):cave;
+      atmosphere(c,W,H,s.t,sx,sy,(.48-.3*sun.shade)*(1-3.4*cave*(1-cave)),true);
       c.save();c.globalCompositeOperation='screen';
       for(let i=0;i<36;i++) {
         const depth=(i*.683)%1;
@@ -127,6 +127,7 @@
         const size=z*(sin(s.t*1.23+i*66)+2.8);
         pool(c,x,y,size*2,size*1.72,'#fff2bf',.67*z);
       }
+      G.route?.weather(c,view,s,mix);
       c.restore();return sun;
     }
     let cross;

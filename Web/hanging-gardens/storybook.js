@@ -2,7 +2,7 @@
 // Pages follow discoveries. Nothing here starts a timer in the game world.
 (function(G){
   'use strict';
-  const pages=[
+  const pages=(G.route?.pages||[
     ['firstcall','A voice in a bubble','Lorelei hears a voice in a soap bubble. Far above her is a bell.','plea hear'],
     ['fourfeet','Only four feet','A seedling lifts off the ground the moment Pebble raises a paw.','halt lift who keeper'],
     ['command','The king’s order','Nightfeather swoops over the nursery while Pebble protects the seedlings.','hold wrong roots'],
@@ -12,8 +12,9 @@
     ['clearsky','The Sky Bell','Four golden lanterns float around the bell as Lorelei and Pebble guide sunlight into it.','last threat proof turn team'],
     ['farewell','Room for one more','Pip and Pebble help an acorn drift away in a bubble.','free sorry sorry2 kiss invite'],
     ['northern','The first snowflake','Pip and Lorelei catch a snowflake drifting down from the white peak.','cold north answer']
-  ].map(([art,name,alt,words])=>({art,name,alt,lines:words.split(' ')}));
+  ]).map(([art,name,alt,words])=>({art,name,alt,lines:words.split(' ')}));
   function pageCount(w){
+    if(G.route?.pageCount)return G.route.pageCount(w);
     const {s,puzzles:p}=w;
     if(s.complete)return pages.length;
     if(s.pip)return 8;
@@ -64,6 +65,7 @@
       el('bookTitle').textContent=p.name;
       el('folio').textContent='Page '+(page+1)+' of '+limit;
       frame.src=plate(p.art);frame.alt=p.alt;
+      G.route?.bookMovie?.(p,()=>{stop();current=0;light();return voice.muted;});
       verse.replaceChildren();verse.scrollTop=0;
       el('bookPrev').disabled=!page;
       el('bookNext').disabled=page+1===limit;

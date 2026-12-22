@@ -16,6 +16,10 @@ module.exports = function buildChapter(site, publishAsset) {
     if (!data.length || data.toString('ascii',0,7) === 'version') {
       throw Error('Missing full chapter asset ' + file);
     }
+    if (!publishAsset) {
+      const type=file.endsWith('.mp3')?'audio/mpeg':file.endsWith('.png')?'image/png':'image/webp';
+      return 'data:'+type+';base64,'+data.toString('base64');
+    }
     return '../' + publishAsset(data, path.extname(file));
   }
   function bank(folder, extension, names) {
@@ -57,14 +61,17 @@ module.exports = function buildChapter(site, publishAsset) {
   const media = JSON.stringify({art,music,sounds,speech,cast});
   const bundle = 'const contents='+media+';\n'+scripts;
   new Function(bundle); // fail the build on a syntax error
-  const js = '../'+publishAsset(Buffer.from(bundle),'.js');
+  const js = publishAsset ? '../'+publishAsset(Buffer.from(bundle),'.js') : null;
   const fonts = '../../Starfall/Source/fonts/';
   const licenses = ['fraunces','nunito'].map(f => '/*'+text(fonts+f+'-LICENSE.txt')+'*/').join('\n');
   const css = text('style.css').replace(/@font:(\w+)/g,
     (_,f) => read(fonts+f+'-latin-800-normal.woff2').toString('base64'));
-  const html = text('index.html')
+  let html = text('index.html')
     .replace('/*style*/', () => licenses+'\n'+css)
     .replaceAll('@cover',art['overture.png']).replaceAll('@logo',art['wordmark.png'])
-    .replace('@icon',url('../six-spells/art/star.png')).replace('@game',js);
+    .replace('@icon',url('../six-spells/art/star.png'));
+  if(js) html=html.replace('@game',js);
+  else html=html.replace('<script src="@game" onerror="loadingFailed()"></script>',
+    ()=>'<script>'+bundle.replace(/<\/script/gi,'<\\/script')+'</script>');
   fs.writeFileSync(path.join(out,'index.html'),html);
 };

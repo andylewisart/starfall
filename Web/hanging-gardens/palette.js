@@ -89,7 +89,7 @@
       const px=round(w*1.06),g=canvas2d(px+64,248,{willReadFrequently:true});
       const kind=p.type==='vine'?'grass':p.type;
       g.imageSmoothingQuality='high';g.save();g.translate(32,43);g.scale(px/w,px/w);
-      makeLedges(g,images,kind==='ice'?'winter':'vale')(kind,0,0,w);g.restore();
+      makeLedges(g,images,['ice','snow','vault'].includes(kind)?'winter':'vale')(kind,0,0,w);g.restore();
       const q=piece(g,kind==='ice'?'enamel':'stone',32/g.canvas.width,43/g.canvas.height);
       banks.set(id,q);return q;
     }
@@ -181,6 +181,7 @@
     clip('spark','badges',[1102,523,333,476],71,null);
     clip('lamp','badges',[586,2,361,489],124,'enamel',.5,.045);
     for(let i=0;i<4;i++)clip('briar'+i,'briar',[i%2*627,Math.floor(i/2)*627,627,627],164,'petals',.5,.88);
+    G.route?.decorate(clip);
     return {warm,bank,stamp,icon:k=>stamps[k].g.canvas,get pending(){return queue.length;}};
   }
   Object.assign(G,{makePalette});

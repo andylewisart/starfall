@@ -1,0 +1,16 @@
+#cinema {position:absolute;inset:0;z-index:108;background:#080e20}
+#film {width:100%;height:100%;object-fit:contain}
+#skipFilm {position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));padding:10px 20px;background:#0a1a30cd;color:#fff1c5;border:1px solid #ffd49b80;border-radius:50px;font-size:clamp(15px,2.3vmin,25px)}
+#watch:disabled {visibility:hidden}
+#picture {width:var(--edge);height:var(--edge);position:relative}
+#scene {position:absolute;left:50%;bottom:5%;transform:translateX(-50%);border:1px solid #ffdd95;color:var(--amber);background:#0f1c37ed;padding:.68em 1.2em;box-shadow:0 .35em .87em #080f29aa;border-radius:4em;white-space:nowrap;min-height:42px}
+#theatre {width:min(98vw,151dvh,1420px);max-width:none;max-height:98dvh;border:1px solid #ebb869;border-radius:1em;padding:0;overflow:hidden;color:var(--ivory);background:#08142b}
+#theatre::backdrop {background:#020611e8}
+#theatre>div {display:flex;align-items:center;justify-content:space-between;padding:0 .86em;min-height:46px}
+#theatre strong {font-family:Fraunces,serif;color:var(--amber);font-size:1.1em}
+#backToPage {padding:.65em .35em;min-height:42px;color:#c6f5ff}
+#storyFilm {width:100%;max-height:calc(98dvh - 55px);display:block;background:black}
+#storyFilm::cue {font-family:Nunito,sans-serif;color:white;background:#091225c9}
+#bookArt {object-fit:contain;background:linear-gradient(154deg,#43325b,#203651)}
+#front {background-position:55% 49%}
+@media(max-height:500px){#watch,#how{padding-top:4px;padding-bottom:4px}}

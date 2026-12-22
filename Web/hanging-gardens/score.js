@@ -5,11 +5,11 @@
   const {min,max,exp}=Math;
   const tracks={
     title:.19,buttercup:.28,remembers:.20,hollow:.23,'broken-crown':.20,
-    'three-bubbles-up':.29,thunder:.34
+    'three-bubbles-up':.29,thunder:.34,...G.route?.tracks
   };
   // Only incidental observations have a distance limit. A question and
   // its answer belong together even on a very fast run through the garden.
-  const until={
+  const until=G.route?.until||{
     twig:1650,small:2820,who:6040,roots:6280,vine:6280,toe:7160,go:7770,
     boots:11600,hollow:11000,little:12900,shade:13220,glass:13220,
     sky:15100,pie:13980,mud:18000,
@@ -17,6 +17,7 @@
     kiss:21100,invite:21100,bounce:21820,float:22500,plume:26250
   };
   function afterPuzzle(room,waiting){
+    if(G.route)return waiting.filter(k=>!['start','link','pipe'].includes(k));
     if(room===1)return waiting.filter(k=>!['little','shade','glass'].includes(k));
     if(room===2){
       // When Lorelei has already asked, let Pebble finish the exchange.
@@ -139,7 +140,7 @@
       for(const source of active)source.stop();
       bus.clear();lastStar=-2;riff=0;soft=1;
       if(riverGain)riverGain.gain.value=0;
-      pause(false);song(title?'title':'buttercup');
+      pause(false);song(title?'title':G.route?'spring':'buttercup');
       if(title)playing.title.volume=tracks.title;
       else out('garden-bell',.18,1.31);
     }
@@ -176,7 +177,8 @@
         [0,7,12].forEach((note,i)=>out('garden-bell',.35-i*.065,.69*2**((note+interval)/12),i*.167));
         out(({wind:'garden-wind',falls:'icebridge',tide:'spray'})[data.key],.35,1,.25);
       }
-      else if(key==='grow')out(({wind:'flap',falls:'icebridge',tide:'waterrise',bud:'take-root'})[data.key],.51);
+      else if(key==='freed'&&G.route){out('icefree',.31,.94);out('spray',.21,1,.25);}
+      else if(key==='grow')out(({wind:'flap',falls:'icebridge',stairs:'icebridge',tide:'waterrise',bud:'take-root'})[data.key],.51);
       else if(key==='defeat')out(data.out==='plume'?'pop':'banish',.3,.81+.25*Math.sin(data.phase));
       else {
         const fx={boots:'unlock',gem:'unlock',ribbon:'garden-bell',reward:'portalEnter',empty:'deflect',land:'land',flap:'flap',
@@ -212,6 +214,7 @@
       }
       let k='buttercup';
       if(s.thunder>.06)k='thunder';
+      else if(G.route)k=G.route.track(s);
       else if(s.x>30250&&!s.visit)k='remembers';
       else if(s.x>19550||s.pip&&!s.visit)k='three-bubbles-up';
       else if(s.x>17935&&!s.pip)k='broken-crown';
@@ -224,7 +227,8 @@
         const spray=s.open.tide!=null?.078:.027;
         const flow=s.open.falls!=null?.029:.139;
         const level=riverGain.gain;
-        level.value+=(soft*(here*flow+other*spray)-level.value)*(1-exp(-dt*5.3));
+        const water=G.route?.waterSound(s)??(here*flow+other*spray);
+        level.value+=(soft*water-level.value)*(1-exp(-dt*5.3));
       }
       for(const [name,a] of Object.entries(playing)){
         if(a.paused&&name!==current)continue;

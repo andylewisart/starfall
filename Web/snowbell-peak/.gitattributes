@@ -1,0 +1,2 @@
+# The Pages build needs the actual opening film even without LFS enabled.
+*.mp4 -filter -diff -merge -text

@@ -36,6 +36,9 @@
     const audio={};
     const volumes={jump:.19,cloud:.26,land:.16,star:.15,wand:.17,icebridge:.26,icejump:.17,
       wind:.31,flame:.37,surf:.23,splash:.24,pop:.27,portalEnter:.22,unlock:.22,waterrise:.19,flap:.28};
+    for(const [id,volume] of Object.entries({chime:.32,whistle:.21,answer:.32})){
+      if(crossingAudio[id])volumes[id]=volume;
+    }
     for(const k of Object.keys(volumes)){
       audio[k]=new Audio(crossingAudio[k]);audio[k].volume=volumes[k];audio[k].preload='auto';
     }
@@ -85,6 +88,8 @@
   const world=sunwheelCrossing((key,item)=>{
     if(key==='retry')clear();
     stage?.effect(key,item);
+    if(key==='chime')return sound.fx('chime',[.75,.889,1,1.125,1.333,1.5][item.note]);
+    if(key==='whistle'||key==='answer')return sound.fx(key);
     sound.fx(key==='wand'?({luck:'wind',fire:'flame'}[item.kind]||'wand'):cues[key]);
   },challenge,travel);
   const {s,ship,stars,layout:L,won,best}=world;

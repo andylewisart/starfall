@@ -46,8 +46,8 @@
     const team=$('teams'),keys={},paper=[];
     let lastKey=null,lastHint='',next='',area='',coarse=false,arrows=false,prev=-1;
     team.replaceChildren();
-    if(s.visit)for(const [i,k] of G.visitTeam.entries()){
-      if(!s.team.includes(k))continue;
+    if(s.visit||G.route)for(const [i,k] of G.visitTeam.entries()){
+      if(!s.team.includes(k)&&!(G.route&&!s.visit&&k==='ice'))continue;
       const b=keys[k]=document.createElement('button');
       const tag=G.names[k];
       b.title=tag+' ('+(i+1)+'). Right-click to set as quick swap.';
@@ -68,8 +68,8 @@
       if($('play').dataset.input!==(coarse?'touch':'keys')){
         $('play').dataset.input=coarse?'touch':'keys';
         $('play').setAttribute('aria-label',coarse?
-          'The Hanging Gardens. Tap ground to run, tap higher to jump, or tap a target to cast.':
-          'The Hanging Gardens. Run with arrows or A and D, jump with Up or W, use the wand with Space.');
+          (G.route?'Snowbell Peak':'The Hanging Gardens')+'. Tap ground to run, tap higher to jump, or tap a target to cast.':
+          (G.route?'Snowbell Peak':'The Hanging Gardens')+'. Run with arrows or A and D, jump with Up or W, use the wand with Space.');
       }
       // Keep the two movement arrows under one thumb and Jump beside the wand.
       if(coarse&&control('jump').parentElement!==$('actions')){
@@ -92,7 +92,8 @@
         control('power').setAttribute('aria-label',s.kind==='water'?'Rise on water':s.kind==='luck'?'Cloud jump':'Bounce or hold to float');
         icon(control('power').firstChild,s.kind==='star'?'bubble':s.kind);
         dragonWands.update(control('cast'),images,{type:s.kind,friend:s.pip,wandKind:s.kind});
-        if(s.visit&&s.partner){
+        hide(team,s.team.length<2);hide(control('swap'),s.team.length<2);
+        if(s.partner){
           icon(control('swap').firstChild,'pick-'+s.partner);
           control('swap').setAttribute('aria-label','Swap to '+G.names[s.partner]);
           for(const [i,key] of G.visitTeam.entries()){
@@ -164,6 +165,7 @@
       };
       const step=(k,verb,done=false)=>'<span class="step'+(done?' done':'')+'">'+button(k)+
         (k==='jump'&&coarse?verb.slice(4):' '+verb)+'</span>';
+      if(G.route){const tip=G.route.cue(w,step,coarse,!!score.now);if(tip!==null)return tip;}
       if(p){
         if(!p.left||score.now)return '';
         if(coarse)return p.id===0?'Tap a lantern to change its neighbors':p.id===1?'Tap a mirror pair to turn it':'Tap a lantern or a mirror pair';
