@@ -55,4 +55,5 @@ require('./six-spells/build.cjs')(site, publishAsset);
 require('./hanging-gardens/build.cjs')(site, publishAsset);
 require('./snowbell-peak/build.cjs')(site, publishAsset);
 require('./bell-in-the-mist/build.cjs')(site, (bytes, ext) => '../' + publishAsset(bytes, ext));
+require('./living-world/build.cjs')(site);
 require('./family.cjs').publish(site, publishAsset);
