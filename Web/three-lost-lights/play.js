@@ -1,0 +1,260 @@
+// Lorelei, Pip, the camera and the controls.
+(async function(G){
+'use strict';
+/*SOUNDS*/
+const T=THREE,{U,damp,clamp,sstep}=G,$=id=>document.getElementById(id),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
+const say=s=>{const b=$('bar');if(b)b.style.width=s+'%';};
+try{
+const touch=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,small=G.small=touch||/[?&]small/.test(location.search);
+const canvas=$('c'),R=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',stencil:false});
+R.shadowMap.enabled=false;R.toneMapping=T.NoToneMapping;R.autoClear=true;R.setClearColor(0x14101f,1);G.floatLinear=!!R.extensions.get('OES_texture_float_linear');
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(30,16/9,.5,220),VH0=8.7;
+const film=JSON.parse($('film').textContent);let got=0;G.onGot=()=>say(6+Math.min(80,++got*3));
+await G.build(scene,small?.6:1);G.bubbleBuild(scene);await G.thingsBuild(scene,'hub');
+const [FL,FP]=await Promise.all([G.filmLoad(R,scene,'lor',film.lor),G.filmLoad(R,scene,'pip',film.pip)]);say(88);
+const girl=G.girl={x:G.start.x,y:G.start.y,vx:0,vy:0,face:1,ground:true,cast:0,fear:0,still:0,air:0,land:0,wet:0,coyote:0,buf:0,look:0};
+const W={x:0,y:0,z:0,on:1,power:1};
+
+// ---- Pip ----------------------------------------------------------------------------------------------
+const pp=G.pip={x:1.6,y:1.9,z:.25,vx:0,vy:0,yaw:1.1,flap:0,amp:1,mood:'follow',sleepy:0,trick:0,fear:0,blink:2,near:null,nearT:0,roll:0,sit:0};
+
+// ---- Picture: bloom, light shafts, grade ------------------------------------------------------------------
+const quad=new T.Mesh(new T.PlaneGeometry(2,2)),qs=new T.Scene(),qc=new T.OrthographicCamera(-1,1,1,-1,0,1);quad.frustumCulled=false;qs.add(quad);
+const pass=(fs,un)=>new T.ShaderMaterial({uniforms:un,depthTest:false,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 v;'+fs});
+const HF=T.HalfFloatType,rt=(o={})=>new T.WebGLRenderTarget(4,4,{type:HF,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false,...o});
+const main=rt({samples:small?0:4}),lit=rt(),downs=[0,1,2,3,4,5].map(()=>rt()),ups=[0,1,2,3,4].map(()=>rt()),shaft=rt();
+const mDown=pass('uniform sampler2D t;uniform vec2 px;uniform float first;void main(){vec3 c=vec3(0.);float w=0.;for(int i=0;i<4;i++){vec2 o=vec2(i==0||i==2?-1.:1.,i<2?-1.:1.);vec3 s=min(texture2D(t,v+o*px).rgb,vec3(24.));float k=first>.5?1./(1.+max(s.r,max(s.g,s.b))*.25):1.;c+=s*k;w+=k;}c/=w;if(first>.5){float l=max(c.r,max(c.g,c.b));c*=smoothstep(.80,1.7,l);}gl_FragColor=vec4(c,1.);}',{t:{value:null},px:{value:new T.Vector2()},first:{value:0}});
+const mUp=pass('uniform sampler2D t,b;uniform vec2 px;void main(){vec3 c=texture2D(t,v).rgb*4.;for(int i=0;i<4;i++){vec2 o=i==0?vec2(1.,0.):i==1?vec2(-1.,0.):i==2?vec2(0.,1.):vec2(0.,-1.);c+=texture2D(t,v+o*px).rgb*2.;vec2 d=i==0?vec2(1.):i==1?vec2(-1.):i==2?vec2(1.,-1.):vec2(-1.,1.);c+=texture2D(t,v+d*px).rgb;}gl_FragColor=vec4(c/16.*.95+texture2D(b,v).rgb,1.);}',{t:{value:null},b:{value:null},px:{value:new T.Vector2()}});
+const mShaft=pass('uniform sampler2D t;uniform vec2 s;uniform float asp;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}void main(){vec2 d=(s-v)/34.*.94,p=v+d*h(gl_FragCoord.xy);float c=0.,k=1.;for(int i=0;i<34;i++){vec2 e=(p-s)*vec2(asp,1.);float g=exp(-dot(e,e)*7.);c+=(1.-min(texture2D(t,clamp(p,.001,.999)).a,1.))*g*k;k*=.982;p+=d;}vec2 e=(v-s)*vec2(asp,1.);c/=34.;gl_FragColor=vec4(vec3(1.,.50,.20)*c*(.55+.9*exp(-dot(e,e)*1.6)),1.);}',{t:{value:null},s:{value:new T.Vector2(.2,.5)},asp:{value:1.78}});
+const mOut=pass(`uniform sampler2D t,b,g;uniform float dread,time,fade;uniform vec2 px;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+  vec3 tk(vec2 o){vec3 c=texture2D(t,v+o*px).rgb;return c/(1.+dot(c,vec3(.3,.6,.1)));}
+  vec3 smoothed(){vec3 m=tk(vec2(0.)),a=tk(vec2(-.75,-.75)),b2=tk(vec2(.75,-.75)),c=tk(vec2(-.75,.75)),d=tk(vec2(.75,.75));const vec3 L=vec3(.3,.6,.1);float lm=dot(m,L),la=dot(a,L),lb=dot(b2,L),lc=dot(c,L),ld=dot(d,L),lo=min(lm,min(min(la,lb),min(lc,ld))),hi=max(lm,max(max(la,lb),max(lc,ld)));vec3 r=m;
+    if(hi-lo>max(.02,hi*.09)){vec2 e=vec2(-((la+lb)-(lc+ld)),(la+lc)-(lb+ld));e/=min(abs(e.x),abs(e.y))+max((la+lb+lc+ld)*.03,.004);e=clamp(e,-7.,7.);vec3 A=.5*(tk(e*(1./3.-.5))+tk(e*(2./3.-.5))),B=.5*A+.25*(tk(e*-.5)+tk(e*.5));float lB=dot(B,L);r=lB<lo||lB>hi?A:B;}
+    return r/max(1.-dot(r,L),.01);}
+  void main(){vec3 c=smoothed();c+=texture2D(b,v).rgb*.11;c+=texture2D(g,v).rgb*.27*(1.-dread);c=mix(c,c*c*(3.-2.*min(c,vec3(1.2))),.22);
+  vec2 q=v-.5;float vg=1.03-dot(q,q)*(.50+dread*1.1);c*=vg;float l=dot(c,vec3(.3,.6,.1));c=mix(c,vec3(l)*vec3(.80,.82,1.12),dread*.16);
+  c=max(c,0.);vec3 x=c/(1.+max(c-.70,0.)*.55);x=min(x,1.5);x=mix(x,1.-exp(-x*1.55),.22);
+  vec3 s=mix(x*12.92,1.055*pow(max(x,vec3(.0031)),vec3(1./2.4))-.055,step(.0031,x));s+=(h(gl_FragCoord.xy+fract(time)*99.)-.5)*.012;gl_FragColor=vec4(s*fade,1.);}`,{t:{value:null},b:{value:null},g:{value:null},dread:{value:0},time:U.uT,fade:{value:0},px:{value:new T.Vector2()}});
+const draw=(m,to)=>{quad.material=m;R.setRenderTarget(to);R.render(qs,qc);};
+let resK=small?.8:1,PW=0,PH=0;const size=()=>{const dpr=window.devicePixelRatio||1,w=innerWidth,h=innerHeight,k=Math.min(1,(small?950:1620)/(Math.min(w,h)*dpr))*resK*dpr;R.setPixelRatio(1);PW=Math.max(16,Math.round(w*k));PH=Math.max(16,Math.round(h*k));R.setSize(PW,PH,false);main.setSize(PW,PH);lit.setSize(PW,PH);G.lit.value=lit.texture;let a=PW,b=PH;downs.forEach((d,i)=>{a=Math.max(2,a>>1);b=Math.max(2,b>>1);d.setSize(a,b);if(ups[i])ups[i].setSize(a,b);});shaft.setSize(PW>>2,PH>>2);cam.aspect=w/h;cam.updateProjectionMatrix();};addEventListener('resize',size);size();
+
+// ---- Controls: keys, or an Xbox controller --------------------------------------------------------------------
+const keys={},hit={},map={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump',KeyX:'cast',KeyJ:'cast',Enter:'cast',KeyK:'king',KeyE:'pip',KeyH:'help',KeyF:'fps'};
+addEventListener('keydown',e=>{const k=map[e.code];if(!k)return;e.preventDefault();if(!e.repeat){keys[k]=true;hit[k]=true;}document.body.classList.remove('pad');wake();});addEventListener('keyup',e=>{const k=map[e.code];if(k)keys[k]=false;});addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});addEventListener('pointerdown',()=>{wake();G.vidPlay();});const wake=()=>G.wake();
+let was={};const pad={x:0};
+const buzz=(ms,a,b)=>{try{for(const p of navigator.getGamepads?.()||[])p?.vibrationActuator?.playEffect?.('dual-rumble',{duration:ms,strongMagnitude:a,weakMagnitude:b})?.catch?.(()=>{});}catch{}};
+const readPad=()=>{let l=[];try{l=navigator.getGamepads?.()||[];}catch{}const now={};pad.x=0;pad.jump=pad.pip=false;for(const p of l){if(!p?.connected||p.mapping!=='standard')continue;const b=i=>p.buttons[i]?.pressed||p.buttons[i]?.value>.4;const ax=p.axes[0]||0;if(Math.abs(ax)>.28)pad.x=Math.sign(ax)*clamp((Math.abs(ax)-.1)/.5,0,1);if(b(14))pad.x=-1;if(b(15))pad.x=1;
+    now.jump=now.jump||b(0);now.cast=now.cast||b(2)||b(7);now.pip=now.pip||b(1);now.king=now.king||b(4)||b(5);now.help=now.help||b(9)||b(8);}
+  pad.jump=!!now.jump;pad.pip=!!now.pip;for(const k in now)if(now[k]&&!was[k]){hit[k]=true;document.body.classList.add('pad');wake();}if(pad.x){document.body.classList.add('pad');wake();}was=now;};
+
+const play=G.sfx;G.buzz=buzz;
+
+
+// ---- Lorelei moves ------------------------------------------------------------------------------------------------
+const RUN=5,JUMP=11.1,GR=24;const mode='film';let time=0,camX=girl.x,camY=2.2,vh=VH0,shots=[],fps=60,help=true,slow=0;
+const castNow=()=>{if(girl.cast>0)return;const o=V(W.x,W.y,W.z);let best=null,bd=6.4;for(const q of G.lamps){if(q.on||q.coming)continue;const d=q.pos.distanceTo(o)+(Math.sign(q.pos.x-girl.x)!==girl.face?1.6:0);if(d<bd){bd=d;best=q;}}
+  for(const q of G.bubbles){if(q.on||q.held||q.dead||q.coming)continue;const d=Math.hypot(q.x-o.x,q.y-o.y)*.8;if(d<bd){bd=d;best=q;q.pos=V(q.x,q.y,.1);}}
+  girl.cast=.62;girl.target=best?best.pos:V(girl.x+girl.face*3,girl.y+2.6,.2);if(best&&Math.abs(best.pos.x-girl.x)>.4)girl.face=Math.sign(best.pos.x-girl.x);girl.send=best;girl.sent=false;};
+// Bits of grass and dust thrown up from under a boot.
+const kickUp=(x,y,n,dir,up)=>{for(let i=0;i<n;i++){const g=G.rnd();G.blade(x+G.rnd(-.16,.16),y+.06,.12+G.rnd(-.2,.3),dir*G.rnd(.2,1.5)+G.rnd(-.7,.7),G.rnd(.5,1.7)*up,g);}};
+const stepGirl=dt=>{if(G.trip){girl.py=girl.y;girl.air+=dt;G.enterPlace(girl.x,girl.y);return;}
+  const g=girl,want=clamp((keys.right?1:0)-(keys.left?1:0)+pad.x,-1,1),pl=G.poolAt(g.x,g.y),wet=!!pl&&g.y<pl.level-.12,shade=G.shade(g.x,g.y+1),caved=G.caved(g.x,g.y);g.py=g.y;G.enterPlace(g.x,g.y);
+  g.hid=caved;g.fear=damp(g.fear,shade>.35&&!caved?1:0,shade>.35?9:1.5,dt);
+  const top=RUN*(wet?.42:1)*(1-.72*g.fear)*(g.cast>.25&&g.ground?.45:1)*(g.floating?.74:1);if(mode==='film')moveFilm(g,want,top,wet,dt);else{g.vx=damp(g.vx,want*top,g.ground?(want?11:15):(want?6:2.2),dt);if(want&&g.cast<=0)g.face=Math.sign(want);}
+  if(hit.jump)g.buf=.13;g.buf-=dt;g.coyote=g.ground?.10:g.coyote-dt;
+  if(mode==='film'&&g.buf>0&&g.coyote>0){FM.next=Math.abs(g.vx)>1.6?'leap':'hop';}
+  if(g.buf>0&&g.coyote>0){g.go=false;g.vy=JUMP*(wet?.88:1);g.ground=false;g.coyote=0;g.buf=0;g.held=true;g.y+=.02;if(wet)splash(1);}
+  if(g.held&&!(keys.jump||pad.jump)){g.held=false;if(g.vy>4)g.vy*=.52;}
+  // Held in the air, Pip wraps her in a bubble and they drift.
+  if(g.auto>0){g.auto-=dt;g.wantFloat=true;if(g.ground)g.auto=0;}const pipDown=keys.pip||pad.pip||g.auto>0,can=!g.ground&&!wet&&g.air>.10&&g.floatT>0&&pipDown&&(g.floating||hit.pip||g.wantFloat);if(!pipDown)g.wantFloat=false;else if(hit.pip&&!g.ground)g.wantFloat=true;
+  if(can&&!g.floating){play('float',.30,1);play('bubble',.30,1.25);}g.floating=can;if(g.ground)g.floatT=3.6;else if(g.floating)g.floatT-=dt;const lift=g.auto>0?null:G.draft?.(g.x,g.y+.8);if(g.floating&&lift&&lift[1]>0)g.floatT=Math.max(g.floatT,1.2);g.bounced=Math.max(0,(g.bounced||0)-dt);
+  const oldY=g.y,ox=g.x;g.x+=g.vx*dt;if(g.floating&&lift)g.x+=lift[0]*dt;const bx=G.block(g.x,g.y,ox);if(bx!==g.x){g.x=bx;g.vx*=.2;}
+  if(g.floating){const to=lift&&lift[1]>0?lift[1]:-1.05;g.vy=damp(g.vy,to,g.vy>to?4.2:2.4,dt);}else if(!g.ground){g.vy-=GR*dt*(g.vy<0?1.22:g.vy<1.8&&g.held?.72:1)*(wet?.55:1);if(wet)g.vy*=Math.exp(-3*dt);}if(!g.ground){g.y+=g.vy*dt;const rf=G.roof(g.x,g.y);if(g.y+1.62>rf&&g.vy>0){g.vy=0;g.y=rf-1.62;}g.air+=dt;
+    const f=G.floor(g.x,g.y,oldY+(g.vy<1?.24:0));if(g.y<=f&&g.vy<=1){if(g.vy>0)g.vy=0;const hard=-g.vy;g.hit=hard;g.kick=clamp((hard-5)/9,0,1);if(mode==='film'&&!wet&&hard>3){const s=clamp(hard/11,.25,1);U.uHit.value.set(g.x,f,0,s);kickUp(g.x-.2,f,Math.round(5*s),-1,s*1.5);kickUp(g.x+.2,f,Math.round(5*s),1,s*1.5);G.foot('land',.55+.5*s,G.rnd(.94,1.05));if(kindOf(g)!=='grass')G.foot('stone',.5*s,G.rnd(.8,.9));}g.y=f;g.ground=true;g.vy=0;g.land=clamp(hard/16,0,1);g.air=0;if(!wet&&hard>5)for(let i=0;i<(mode==='film'?14:5);i++)G.spark(g.x+G.rnd(-.25,.25),g.y+.05,.3,G.rnd(-1,1),G.rnd(.2,.8),[.13,.12,.08],.5,-1,2);}}
+  else{const f=G.floor(g.x,g.y,g.y);if(f<g.y-.34){g.ground=false;g.vy=0;}else g.y=damp(g.y,f,Math.abs(f-g.y)>.02?24:60,dt);}
+  // Water: she pushes it, drags it and splashes into it.
+  const inW=!!pl&&g.y<pl.level;if(inW&&!g.wasW)splash(clamp(-g.vy/7+Math.abs(g.vx)*.06,.25,1.5));if(!inW&&g.wasW&&pl&&g.y>pl.level-.2)splash(.5);g.wasW=inW;
+  if(inW){G.ripple(g.x+Math.sign(g.vx)*.18,.05,Math.abs(g.vx)*18*dt,.22);G.ripple(g.x-Math.sign(g.vx)*.22,.05,-Math.abs(g.vx)*15*dt,.24);if(Math.abs(g.vx)>.6&&G.rnd()<dt*26)G.drop(g.x+Math.sign(g.vx)*.16,pl.level+.03,g.vx*.55+G.rnd(-.6,.6),G.rnd(.8,2.2),G.rnd(.4,1));}
+  g.still=Math.abs(g.vx)<.2&&g.ground&&g.cast<=0&&g.fear<.2?g.still+dt:0;g.land=damp(g.land,0,6,dt);
+  if(hit.cast)castNow();
+  if(g.cast>0){g.cast-=dt;if(mode==='film'&&g.ground&&!g.sent&&g.cast<.2)g.cast=.2;if(!g.sent&&(mode==='film'&&g.ground?FM.s==='cast'&&take()>=36.4:g.cast<.44)){g.sent=true;const from=V(W.x,W.y,W.z);if(g.send){g.send.coming=true;shots.push({p:from,q:g.send,t:0,a:from.clone(),now:from.clone()});}else for(let i=0;i<16;i++)G.spark(from.x,from.y,from.z,g.face*G.rnd(.6,3.2),G.rnd(-.4,2.2),[1.6,1.1,.45],G.rnd(.3,.7),-2,2);W.flash=1;play('wand',.34,G.rnd(.96,1.05));}}
+};
+const splash=k=>{G.splash(girl.x,k);play('splash',.30*clamp(k,.3,1.2),.9+G.rnd(0,.15));play('spray',.16*clamp(k,.3,1.2),1.05+G.rnd(0,.2));};
+const kindOf=g=>{const p=G.poolAt(g.x,g.y);return p&&g.y<p.level?'water':G.kind(g.x,g.y);};
+const v=V(),fwd=V(),q=new T.Quaternion(),UP=V(0,1,0),YA=V(0,1,0);
+let wandF=0;const starS=[[.34,0xffe9b8],[1.7,0xffa648]].map(([z,c])=>{const s=new T.Sprite(new T.SpriteMaterial({map:G.glowTex,color:c,blending:T.AdditiveBlending,depthWrite:false,transparent:true}));s.scale.setScalar(z);s.visible=false;s.renderOrder=4;s.material.depthTest=false;scene.add(s);return s;});
+const stepWand=dt=>{const g=girl,s=G.shade(g.x,g.y+1.1),out=(s>.4&&!g.hid)||(g.hid&&G.K.t>2);if(out&&W.power>.5&&!W.o){W.o=1;G.puff(V(W.x,W.y,W.z));}if(!out)W.o=0;W.power=damp(W.power,out?(g.hid?.22:0):1,out?8:1.6,dt);W.flash=damp(W.flash||0,0,5,dt);
+  const fm=true;if(FM.star)v.set(FM.star[0],FM.star[1],.22);else v.set(g.x+g.face*.3,g.y+.95,.22);if(fm)W.show=damp(W.show||0,FM.star?1:0,FM.star?26:9,dt);else W.show=1;W.x=v.x;W.y=v.y;W.z=v.z;W.on=W.power*W.show;
+  const f=(W.power*(1+.05*Math.sin(time*9)+.04*Math.sin(time*17))+W.flash*1.8)*W.show;wandF=f;if(fm){starS.forEach((s,i)=>{s.position.set(v.x,v.y,v.z+.02);s.material.opacity=Math.min(1,f*(i?.35:.9));s.visible=f>.01;});}
+  shots=shots.filter(s=>{s.t+=dt/.42;const k=Math.min(1,s.t),e=s.q.pos;if('r' in s.q)e.set(s.q.x,s.q.y,.1);v.lerpVectors(s.a,e,k*k*(3-2*k));v.y+=Math.sin(k*Math.PI)*.55;s.now=v.clone();for(let i=0;i<3;i++)G.spark(v.x+G.rnd(-.03,.03),v.y+G.rnd(-.03,.03),v.z+.1,G.rnd(-.3,.3),G.rnd(-.3,.3),[2.2,1.5,.6],G.rnd(.2,.5),-.5,2);if(k>=1){s.q.coming=false;if('r' in s.q){if(!s.q.dead){s.q.on=true;s.q.life=Math.max(s.q.life,s.q.t+11);s.q.wob=.7;}}else{G.light(s.q);pp.near=s.q;pp.nearT=3.4;}G.burst(e);play('star',.42,G.rnd(.94,1.04));return false;}return true;});};
+
+// ---- Pip lives a life of its own --------------------------------------------------------------------------------------
+const stepPip=dt=>{const p=pp,g=girl,king=G.K.t>.6,sh=king?1:0;p.fear=damp(p.fear,sh,king?4:.9,dt);p.trick=Math.max(0,p.trick-dt);p.nearT-=dt;
+  // Her button: on the ground she flies ahead and blows a bubble.
+  if(hit.pip&&g.ground&&!p.blow){const pl=G.poolAt(g.x,g.y);p.blow={t:0,x:g.x+g.face*(1.35+Math.abs(g.vx)*.14),y:g.y+.82,f:g.face,q:null};p.trick=0;p.nearT=0;}
+  if(p.blow){const b=p.blow;b.t+=dt;const mx=p.x+b.f*.34,my=p.y-.02;if(!b.q&&(Math.hypot(p.x-(b.x-b.f*.95),p.y-b.y)<.42||b.t>.42)){b.q=G.blowBubble(mx,my,b.f);b.x=mx+b.f*.62;b.y=Math.max(my,g.y+.6);b.t=0;play('leap',.16,1.5,2600);p.face=b.f;}if(b.q){const q=b.q,k=clamp(b.t/.42,0,1);q.R=.10+.58*k;q.x=mx+b.f*q.r;q.y=damp(q.y,my,20,dt);if(k>=1){q.held=false;q.R=.68;q.vx=b.f*.9;q.vy=.15;q.wob=.8;p.vx-=b.f*1.6;p.blow=null;play('bubble',.26,1.3);}}if(b.t>1.6)p.blow=null;}
+  // Left alone, she turns a somersault now and then.
+  if(!king&&g.still>5&&!p.blow&&p.nearT<=0&&(p.idle=(p.idle||0)+dt)>9){p.idle=0;p.trick=1.15;}
+  const nap=mode!=='film'&&!king&&g.still>13&&p.trick<=0;p.sleepy=damp(p.sleepy,nap?1:0,nap?.7:4,dt);p.mood=g.floating?'ride':p.blow?'blow':king&&!g.caveCalm?'hide':p.trick>0?'play':nap?'sleep':p.nearT>0&&p.near?'curious':'follow';
+  let tx,ty,tz=.35;const gy=G.floor(p.x,g.y+.1,g.y+.4);
+  if(p.mood==='ride'){tx=g.x-g.face*.35;ty=g.y+2.28+Math.sin(time*3)*.05;tz=.3;}else if(p.mood==='blow'){tx=p.blow.q?p.x:p.blow.x-p.blow.f*.95;ty=p.blow.q?p.y:p.blow.y;}else if(p.mood==='hide'){tx=g.x-g.face*.42;ty=g.y+.46;tz=-.42;}else if(p.mood==='sleep'){tx=g.x-g.face*.95;ty=G.floor(tx,g.y+.1,g.y+.3)+.02;tz=.28;}
+  else if(p.mood==='curious'){const a=time*2.1;tx=p.near.pos.x+Math.cos(a)*.95;ty=p.near.pos.y+Math.sin(a*1.3)*.4+.1;tz=.45+Math.sin(a)*.4;if(Math.abs(tx-g.x)>7)p.nearT=0;}
+  else{const wander=Math.min(1,g.still/3);tx=g.x-g.face*(1.08+wander*.12)+Math.sin(time*.61)*(mode==='film'?.38:.95)*wander+Math.sin(time*1.3)*.12;ty=g.y+1.42+Math.sin(time*.83+1)*.38*wander+Math.sin(time*2.2)*.07;tz=.35+Math.sin(time*.5)*.35;}
+  {const rf=G.roof(tx,g.y);if(rf<99)ty=Math.min(ty,rf-.45);}
+  const ks=p.mood==='ride'?70:p.mood==='blow'?(p.blow.q?0:90):p.mood==='hide'?30:p.mood==='sleep'?9:15,kd=p.mood==='ride'?14:p.mood==='blow'?15:p.mood==='hide'?9:6.2;p.vx+=((tx-p.x)*ks-p.vx*kd)*dt;p.vy+=((ty-p.y)*ks-p.vy*kd)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z=damp(p.z,tz,3,dt);
+  const pw=G.poolAt(p.x,p.y,.3),fl=pw&&p.y<pw.top+.3?pw.level+.34:G.floor(p.x,p.y+.1,p.y+.4);if(p.y<fl+.01){p.y=fl+.01;p.vy=Math.max(0,p.vy);}
+  p.sit=damp(p.sit,p.mood==='sleep'&&p.y<fl+.16?1:p.mood==='hide'&&g.ground&&p.y<fl+.6?.45:0,5,dt);
+  const face=p.mood==='blow'?p.blow.f:p.mood==='ride'?g.face:p.mood==='curious'?Math.sign(p.near.pos.x-p.x)||1:Math.abs(p.vx)>.9?Math.sign(p.vx):g.still>2.5&&!king?Math.sign(g.x-p.x)||g.face:g.face;p.face=face;p.yaw=damp(p.yaw,face*(p.mood==='sleep'?.75:Math.abs(p.vx)>1.2?1.25:.95),6,dt);
+  const climb=p.vy>0?p.vy:0,rate=(7.2+climb*2.2+Math.abs(p.vx)*.7+p.fear*7)*(1-p.sit*.92);p.flap+=rate*2*Math.PI*.42*dt;p.amp=damp(p.amp,(1-p.sit)*(.75+climb*.12)*(1-.45*p.fear),6,dt);
+  if(inPond(p)&&Math.abs(p.y-G.pool.level)<.7&&G.rnd()<dt*9)G.ripple(p.x,p.z,-.7,.3);
+  p.blink-=dt;const bl=p.blink<0?Math.sin(clamp(-p.blink/.17,0,1)*Math.PI):0;if(p.blink<-.17)p.blink=G.rnd(1.6,4.8);
+};
+const inPond=p=>p.x>G.pool.a&&p.x<G.pool.b;
+/*FILMED-START*/
+// ---- Lorelei as filmed: one filmed move leads into the next -----------------------------------------------------
+const FM=G.FM={s:'idle',v0:0,face:1,want:0,squat:0,idleT:0,near:0},BEAT=film.lor.unit*18.3;          // how far one beat of the run carries her
+const at=(c,f)=>{const q=film.lor.clips[c],ids=q.ids;let i=0;while(i<ids.length-1&&ids[i+1]<=f)i++;return FL.time(c,Math.min(ids.length-1,i+(ids[i+1]?clamp((f-ids[i])/(ids[i+1]-ids[i]),0,1):0)));},
+  take=()=>{const q=film.lor.clips[FL.now.c],k=FL.frame(FL.now.c,FL.now.t),i=Math.floor(k),n=q.ids;return n[i]+((n[i+1]??n[i]+1)-n[i])*(k-i);},has=c=>!!film.lor.clips[c];
+// The run's place in the stride, 0 to 40; the two halves look the same from the side.
+const stride1=()=>FL.now.c==='run'?take()-44:null,like=(p,lo,hi)=>{let b=lo,bd=9e9;for(let s=lo;s<=hi;s+=.5){const d=Math.abs(((s-p)%20+30)%20-10);if(d<bd-.01||(Math.abs(d-bd)<.01&&s>b)){bd=d;b=s;}}return [b,bd];};
+// Where things happen in each take, by frame.
+const AIR={leap:{dip:31,up:36,top:48,pre:59.5,down:62,low:69,join:82,phase:23},hop:{dip:19,up:23.6,top:47,pre:71,down:73.2,soft:85,low:85,end:117}},TURN={join:68},START={join:60,phase:12},S0=6,ABOUT={in:27,go:46,out:67},CAST={from:17,flick:37,hold:66},CREEP={a:46,px:11.5},PLAY={a:8};
+// Where a boot meets the ground, by frame of each take, and where it skids.
+const STEPS={run:[45.5,65.5],start:[33,51.5],leap:[24,81],stop:[24,30],turn:[60,70],hop:[],creep:[]},SKID={stop:32,turn:40};
+const footfalls=(g,f0,f1,c)=>{if(!g.ground)return;const kind=kindOf(g),wet=kind==='water';const hit=s=>f1>=f0?f0<s&&s<=f1:s>f0||s<=f1;
+  if((STEPS[c]||[]).some(hit)){m0=!m0;G.foot(kind==='dirt'?'grass':kind,(wet?.42:kind==='stone'||kind==='wood'?.40:.50)*(.62+.38*Math.min(1,Math.abs(g.vx)/5))*G.rnd(.82,1.1),(m0?1:.95)*(kind==='dirt'?1.1:kind==='wood'?.78:1)*G.rnd(.97,1.03));if(kind==='grass')kickUp(g.x+g.face*.12,g.y,2,-g.face,.8);}
+  if(!wet&&SKID[c]&&f1>=f0&&hit(SKID[c])){const d=Math.sign(g.vx)||g.face;G.foot('skid',.7,G.rnd(.94,1.05));kickUp(g.x+d*.3,g.y,9,d,1.15);U.uHit.value.set(g.x+d*.3,g.y,0,.4);}};
+let m0=false;const enter=(s,c,f,fade)=>{if(!has(c)){if(s==='start'){s='run';c='run';f=58;}else{s=c='idle';f=0;}}FM.s=s;FL.go(c,at(c,f),fade);};
+const curve=(f,k)=>{let i=0;while(i<k.length-2&&f>k[i+1][0])i++;const [a,b]=k[i],[c,d]=k[i+1];return b+(d-b)*sstep(a,c,f);};
+// Speed and facing while filmed. It leads; the picture and the ground stay together because the picture sets the pace.
+const near=(v,to,d)=>v<to?Math.min(to,v+d):Math.max(to,v-d);
+const moveFilm=(g,want,top,wet,dt)=>{const m=FM,v=g.vx,to=m.s==='cast'&&g.ground&&!g.sent?0:want*top;m.want=want;
+  const a=!g.ground?(want?34:15):!to?50:(v*to<0?95:46);g.vx=near(v,to,a*(wet?.45:1)*dt);};
+const poseFilm=dt=>{const g=girl,m=FM,sp=Math.abs(g.vx),want=m.want,f=FL.now.c?take():0,run=sp/BEAT;let end;
+  const air=!g.ground;
+  if(!FL.now.c)enter('idle','idle',0,0);
+  if(air){
+    const lp=m.air||'hop',A=AIR[lp];if(m.s!=='air'){m.s='air';m.air=m.next||(sp>1.6&&has('leap')?'leap':'hop');m.next=null;const B=AIR[m.air];FL.go(m.air,at(m.air,g.vy>2?B.dip:B.top),g.vy>2?.04:.055);m.af=g.vy>2?B.dip:B.top;m.rise=g.vy>2;}
+    // The jump's own arc sets the moment: rising to the top, falling to the ground.
+    const B=AIR[m.air],u=g.vy>0?B.up+(B.top-B.up)*Math.pow(clamp(1-g.vy/11.1,0,1),.85):B.top+(B.pre-B.top)*Math.pow(clamp(-g.vy/10.5,0,1),1.15),fl=G.floor(g.x,g.y,g.y),q=m.rise?clamp(g.air/.07,0,1):1;let tgt=B.dip+(B.up-B.dip)*q+(u-B.up)*q;
+    if(g.vy<0){if(g.floating){tgt=(m.air==='hop'?52:51)+4.5*Math.sin(time*1.9);m.af=damp(m.af,tgt,5,dt);}const left=(g.y-fl)/Math.max(1,-g.vy);if(!g.floating&&left<.085)tgt=B.pre+(B.down-B.pre)*(1-left/.085);}
+    if(!g.floating)m.af=g.bounced>0&&g.vy>5?damp(m.af,B.up,26,dt):Math.max(m.af,damp(m.af,tgt,q<1?60:28,dt));m.af=Math.min(m.af,B.down);FL.now.t=at(m.air,m.af);FL.run(0,0);FL.now.r=30;if(FL.k<1)FL.k=Math.min(1,FL.k+dt/FL.fade);}
+  else if(m.s==='air'){                                                       // touch-down
+    const B=AIR[m.air];m.hit=g.hit||0;
+    if(want&&Math.sign(want)!==g.face&&has('turn')){m.dir=g.face;enter('turn','turn',45.5,.06);}
+    else if(want&&sp>1.2){enter('land','leap',m.air==='leap'?Math.max(B.down,m.af-.5):AIR.leap.down,.055);m.to='run';}
+    else if(m.hit<4.2&&!want)enter('idle','idle',0,.16);
+    else if(has('hop')){const H=AIR.hop;enter('land','hop',m.hit>7?H.down:H.soft,m.air==='hop'?.03:.07);m.to='idle';}}
+  else if(m.s==='land'){const B=AIR[FL.now.c];end=FL.run(dt,m.to==='run'?clamp(run*1.1,56,96):f<B.low?66:54);
+    if(want&&Math.sign(want)!==g.face){m.dir=g.face;enter('turn','turn',sp>1.5?41:45.5,.06);}
+    else if(m.to==='run'){if(f>=B.join){const p=f-B.join+B.phase;FL.go('run',at('run',44+((p%40)+40)%40),0);m.s='run';}else if(!want&&sp<.8)enter('stop','stop',50,.09);}
+    else{if(want)enter('start','start',f<B.low+6?17:14,.07);else if(end||f>=B.end)enter('idle','idle',0,.10);}}
+  else if(m.s==='turn'){const back=want&&Math.sign(want)===m.dir;end=FL.run(dt,back&&f<46?-170:f<54?165:clamp(run*1.1,60,100));
+    if(back&&f<=38.5){FL.go('run',at('run',44+38%40),.05);m.s='run';}
+    else if(back&&f>=46){g.face=-m.dir;m.dir=-m.dir;enter('turn','turn',41,.06);}
+    else if(!want&&f>=52){g.face=-m.dir;enter('stop','stop',50,.09);}
+    else if(f>=TURN.join){g.face=-m.dir;FL.go('run',at('run',44+((f-TURN.join)%40)),0);m.s='run';}}
+  else if(m.s==='about'){const back=want&&Math.sign(want)===m.dir;end=FL.run(dt,f<46?(want?170:110):70);if(back&&f<38){enter('start','start',14,.07);}else if(end||f>=(want?ABOUT.go:ABOUT.out)){g.face=-m.dir;if(want)enter('start','start',17,.06);else enter('idle','idle',0,.10);}}
+  else if(m.s==='cast'){end=FL.run(dt,f<CAST.flick?72:f>CAST.hold?58:42);if(end||(want&&g.sent&&f>CAST.flick+2)){want?enter('start','start',14,.09):enter('idle','idle',0,.12);}}
+  else if(m.s==='play'){end=FL.run(dt,32);if(end||want)want?enter('start','start',S0,.10):enter('idle','idle',0,.12);}
+  else if(g.cast>0&&!g.sent&&has('cast2')){enter('cast','cast2',CAST.from,.09);}
+  else if(m.s==='stop'){end=FL.run(dt,f<34?150:f<60?84:58);
+    if(want&&Math.sign(want)!==g.face){m.dir=g.face;sp>2?enter('turn','turn',f<31?like(f,35,40)[0]:41,.06):enter('about','about',ABOUT.in+3,.06);}
+    else if(want){if(f<31){FL.go('run',at('run',44+(f%40)),.05);m.s='run';}else enter('start','start',f>56?14:18,.07);}
+    else if(f>=31&&f<49)FL.go('stop',at('stop',50),.075);                         // no leaning slide: straight into the settle
+    else if(end||f>=84)enter('idle','idle',0,.10);}
+  else if(m.s==='start'){end=FL.run(dt,f<27?150:clamp(run*1.08,56,100));const p=((f-START.join+START.phase)%40+40)%40;
+    if(!want){if(f<24)m.s='back';else{m.dir=g.face;enter('stop','stop',sp>2.5?like(p,24,30)[0]:50,.07);}}
+    else if(Math.sign(want)!==g.face){m.dir=g.face;f>28?enter('turn','turn',like(p,34,40)[0],.045):enter('about','about',ABOUT.in+4,.06);}
+    else if(f>=START.join){FL.go('run',at('run',44+((f-START.join+START.phase)%40)),0);m.s='run';}}
+  else if(m.s==='back'){FL.run(dt,-130);if(want&&Math.sign(want)===g.face)m.s='start';else if(want){m.dir=g.face;enter('about','about',ABOUT.in+4,.06);}else if(f<=S0+.6)enter('idle','idle',0,.10);}
+  else if(m.s==='run'){FL.run(dt,Math.max(18,run));const p=stride1();
+    if(g.fear>.35&&has('creep')&&sp<2.6)enter('creep','creep',CREEP.a,.14);
+    else if(want&&Math.sign(want)!==g.face){m.dir=g.face;enter('turn','turn',like(p,35,40)[0],.04);}
+    else if(!want){m.dir=g.face;enter('stop','stop',like(p,24,30)[0],.05);}}
+  else if(m.s==='creep'){FL.run(dt,clamp(sp/(film.lor.unit*CREEP.px),10,60));if(want&&Math.sign(want)!==g.face)g.face=Math.sign(want);if(g.fear<.25&&want)enter('start','start',S0+3,.12);else if(sp<.25)enter('scared','scared',34,.15);}
+  else if(m.s==='scared'){end=FL.run(dt,f<30?50:f>=99?45:22);if(f>=61&&f<90)FL.go('scared',at('scared',36),.22);
+    if(want&&g.fear>.25&&has('creep'))enter('creep','creep',CREEP.a,.14);else if(want&&g.fear<.25)enter('start','start',S0+3,.12);else if(g.fear<.2&&f<90)FL.go('scared',at('scared',101),.14);else if(end&&f>100)enter('idle','idle',0,.12);}
+  else{                                                                       // standing
+    end=FL.run(dt,FL.now.c==='idle2'?30:28);if(end)enter('idle','idle',0,.12);m.idleT+=dt;
+    if(want){m.idleT=0;if(Math.sign(want)!==g.face&&has('about')){m.dir=g.face;enter('about','about',ABOUT.in+2,.06);}else{g.face=Math.sign(want);enter('start','start',12,.06);}}
+    else if(g.fear>.35&&has('scared'))enter('scared','scared',16,.08);
+    else if(m.idleT>5.5&&FL.now.c==='idle'&&has('idle2')){m.idleT=-9;FL.go('idle2',0,.15);}
+    else if(pp.trick>.9&&has('play'))enter('play','play',PLAY.a,.12);}
+  {const c=FL.now.c,k=take();if(c===m.pc)footfalls(g,m.pf,k,c);m.pc=c;m.pf=k;}
+  // The breeze and her own speed stir the loose ends.
+  const u=FL.u,gust=U.uGust.value*(g.hid?.1:1);m.vx=damp(m.vx??0,g.vx,7,dt);m.vy=damp(m.vy??0,g.vy,9,dt);const acc=clamp((m.vx-g.vx)*.9,-5,5);u.blow.value=damp(u.blow.value,gust*58+acc*5+Math.sin(time*.7)*2,6,dt);u.sway.value=damp(u.sway.value,clamp((g.vy-m.vy)*1.6,-22,22),9,dt);
+  FL.put(g.x,g.y,.02,g.face,dt);const star=film.lor.clips[FL.now.c]?.star;m.star=null;if(star&&FL.k>.5){const s=star[Math.round(FL.frame(FL.now.c,FL.now.t))];if(s)m.star=[g.x+s[0]*film.lor.unit*g.face,g.y-s[1]*film.lor.unit];}
+  posePipFilm(dt);};
+// The moment in Pip's other takes when the wings are where they are now: one beat is 17.3 frames.
+const wing=(f,lo)=>{let s=f;while(s<lo)s+=17.3;while(s>=lo+17.3)s-=17.3;return s;};
+const posePipFilm=dt=>{const p=pp,w=film.pip.clips,m=p.f||(p.f={face:p.face||1,s:'fly'});if(!FP.now.c)FP.go('fly',0,0);
+  const want=p.face||1;
+  if(m.s==='fly'){FP.run(dt,24*(.95+p.fear*.7+Math.max(0,p.vy)*.18+Math.abs(p.vx)*.05));m.wt=want!==m.face?(m.wt||0)+dt:0;if(m.wt>.18){m.wt=0;if(w.pturn){m.s='turn';FP.go('pturn',wing(FP.frame('fly',FP.now.t),9)-6,.05);}else m.face=want;}else if(p.trick>0&&w.ploop&&p.trick>1){m.s='loop';FP.go('ploop',wing(FP.frame('fly',FP.now.t),9)-6,.05);}else if(p.sleepy>.55&&p.sit>.5&&w.pnap){m.s='nap';FP.go('pnap',0,.2);}}
+  else if(m.s==='turn'){FP.run(dt,64);if(FP.now.t>=30){m.face=-m.face;m.s='fly';FP.go('fly',2+FP.now.t-30,.05);}}
+  else if(m.s==='loop'){FP.run(dt,58);if(FP.now.t>=62){m.s='fly';FP.go('fly',FP.now.t-62,.05);}}
+  else if(m.s==='nap'){FP.run(dt,26);if(p.sleepy<.5){m.s='fly';FP.go('fly',0,.18);}}
+  FP.u.blow.value=U.uGust.value*22-p.vx*1.5;// Pip passes over her head, never across her face.
+  const dxp=(p.x-girl.x)/.62,over=p.mood==='hide'||p.mood==='sleep'?0:.78*Math.exp(-dxp*dxp)*clamp(1-(p.y-girl.y-1.35)/.8,0,1);p.over=damp(p.over||0,over,14,dt);
+  FP.put(p.x,p.y+p.over+(p.trick>0&&m.s!=='loop'?Math.sin(p.trick/1.15*Math.PI)*.5:0),p.z,m.face,dt);FP.o.rotation.z=clamp(p.vy*.06,-.22,.22)*m.face-clamp(p.vx*.03,-.14,.14);};
+/*FILMED-END*/
+// The same lanterns, sun and sky as the filmed pair see them; the light in the air is read from the painting round her.
+const LK=G.LK={lamp:4.2,star:.9,sun:3.5,sky:1.04};const pa=[0,0,0],pb=[0,0,0],air=[1,1,1];
+const lightFilm=dt=>{const L=G.filmLight,M=G.mural;const n=G.NL_LAMPS-1,dk=Math.max(U.uDread.value,girl.hid?1:0,U.uIn.value);let li=0;const near=(x,y,k,c,m)=>{if(li<n){L.lp.value[li].set(x,y,.42,k);L.lc.value[li].set(c).multiplyScalar(m);li++;}};for(const q of G.bubbles)if(q.lit>.02)near(q.x,q.y,q.lit,0xffb055,2.6*(.42+.58*dk));for(const q of G.lamps)if(q.lit>.01&&Math.hypot(q.pos.x-girl.x,q.pos.y-girl.y)<8)near(q.pos.x,q.pos.y,q.L.intensity/17,0xff9a45,LK.lamp*(.42+.58*dk));for(const q of G.glows||[])if(q.k>.01)near(q.x,q.y,q.k,q.c,q.m);while(li<n)L.lp.value[li++].set(0,-99,0,0);L.lp.value[n].set(W.x,W.y,.36,wandF);L.lc.value[n].set(0xffd68a).multiplyScalar(LK.star);
+  G.probe.day(girl.x,girl.y+1.0,pa);G.probe.dusk(girl.x,girl.y+1.0,pb);const k=G.here.def.under?1-woke(girl.x,girl.y):U.uDread.value*(1-.9*woke(girl.x,girl.y));for(let i=0;i<3;i++)air[i]=damp(air[i],pa[i]*(1-k)+pb[i]*k,5,dt);const l=air[0]*.3+air[1]*.6+air[2]*.1;
+  // Half the colour of the place, and brighter where the place is bright.
+  const b=(.80+Math.min(.65,l*1.7))*(1-.46*k)*(girl.hid?.62:1),c=i=>.5+.5*air[i]/(l+.05);const sky=[1.10,1.02,.98],nt=[.62,.72,1.25];L.amb.value.setRGB(...[0,1,2].map(i=>b*LK.sky*c(i)*(sky[i]*(1-k)+nt[i]*k)));L.low.value.setRGB(...[0,1,2].map(i=>b*LK.sky*c(i)*[.62,.60,.34][i]*(1-.6*k)));
+  L.sunC.value.set(0xffb06a).multiplyScalar(LK.sun*(1-safe));
+  M.Fl.value[0].set(W.x,W.y,.34,wandF*(.30+.9*k+(girl.hid?.6:0)));M.Fc.value[0].setRGB(1.,.72,.34);
+  const s=shots[0];M.Fl.value[1].set(s?s.now.x:0,s?s.now.y:-99,.34,s?1.6:0);M.Fc.value[1].setRGB(1.,.66,.28);M.Fl.value[2].set(pp.x,pp.y+.1,.5,.10+.5*k);M.Fc.value[2].setRGB(1.,.42,.72);for(let i=0;i<2;i++){const q=G.bubbles.filter(q=>q.lit>.02)[i];M.Fl.value[3+i].set(q?q.x:0,q?q.y:-99,.45,q?q.lit*(.8+1.1*Math.max(k,girl.hid?1:0)):0);M.Fc.value[3+i].setRGB(1.,.70,.32);}
+  const gl=(G.glows||[]).slice().sort((a,b)=>(b.pr-a.pr)||Math.abs(a.x-camX)-Math.abs(b.x-camX));for(let i=0;i<4;i++){const q=gl[i],w=M.Fl.value[5+i];w.set(q?q.x:0,q?q.y:-99,.6,q?q.k*(.9+1.2*k):0);if(q)M.Fc.value[5+i].set(q.c);}};
+const woke=(x,y)=>{const w=G.mural.wk.value;return sstep(0,3.5,w.z-Math.hypot(x-w.x,y-w.y));};G.wokeAt=woke;
+let safe=0,fade=0;
+// ---- Every frame ---------------------------------------------------------------------------------------------------------
+const step=dt=>{time+=dt;U.uT.value=time;readPad();
+  if(hit.king)G.callKing(camX);if(hit.help){help=!help;document.body.classList.toggle('nohelp',!help);}if(hit.fps)document.body.classList.toggle('fps');
+  G.kingStep(dt,camX,camY);if(G.K.t>2.2&&!G.K.cry){G.K.cry=true;play('wings',.75,.52,900);buzz(900,.5,.15);setTimeout(()=>buzz(700,.7,.2),1050);setTimeout(()=>play('wings',.8,.46,800),1050);setTimeout(()=>play('wings',.5,.5,700),5200);}
+  stepGirl(dt);G.bubbleStep(dt,time,girl);stepPip(dt);poseFilm(dt);stepWand(dt);G.levelStep?.(dt,time,girl,pp,W);G.soundStep(dt);G.want=G.tune?.()??'';
+  // The grass she stands on closes over her boots; every other blade stays behind her.
+  {const s=G.stand.value;if(girl.ground){if(Math.abs(s.x-girl.y)>.06){s.x=girl.y;s.y=0;}s.y=Math.min(1,s.y+dt/.09);}else if(Math.abs(girl.y-s.x)>.22)s.y=0;else s.y=Math.max(0,s.y-dt/.12);}
+  U.uHit.value.z+=dt;U.uGirl.value.set(girl.x,girl.y,clamp(girl.vx,-5,5),Math.max(0,girl.y-G.floor(girl.x,girl.y,girl.y)));U.uPip.value.set(pp.x,pp.y,0,1);
+  {const pl=G.poolAt(girl.x,girl.y,.25),inW=!!pl&&girl.y<pl.level,f=G.wetU.feet.value;f.set(girl.x,girl.y,.20+Math.min(.12,Math.abs(girl.vx)*.03),damp(f.w,inW?1:0,inW?14:9,dt));}
+  safe=damp(safe,girl.hid?1:0,2.2,dt);G.lampStep(dt,time,girl,pp);lightFilm(dt);G.waterStep(dt,time);G.bladeStep(dt);G.leafStep(dt,time,girl);G.flyStep(dt,time,camX,W,girl.y);G.partStep(dt);G.sailStep(dt);
+  // The camera leads her a little, sinks into the cave with her and draws back for him.
+  const fear=G.K.t>1?1:0,wide=clamp((13.2/Math.max(.5,cam.aspect)),VH0,11.6),tv=G.zoom||(girl.hid?7.2:fear?Math.max(wide,10.4):G.camUp>0&&girl.y>-20?Math.max(wide,9.8):wide);vh=G.zoom||damp(vh,tv,1.3,dt);const half=Math.min(vh/2*cam.aspect,G.XW/2-.1);
+  camX=G.zoom?girl.x+(G.zx||0):G.trip?.swap&&G.trip.t<.02?girl.x:damp(camX,girl.x+(G.lead=damp(G.lead||0,girl.face*1.0,1.1,dt))+girl.vx*.10,7.5,dt);const Z=G.zone(girl.y);camX=clamp(camX,Z.x0+.12+half,Math.max(Z.x0+.12+half,Z.x1-.12-half));
+  G.camUp=Math.max(0,(G.camUp||0)-dt);const up=G.camUp>0&&girl.y>-20&&Math.abs(girl.x-G.great.x)<9,ty=girl.y+(girl.hid?1.5:up?Math.max(2.15,3.35-girl.y*.7):2.15);girl.kick=damp(girl.kick||0,0,9,dt);camY=G.zoom?girl.y+(G.zy??.85):damp(camY,ty,girl.ground?4.2:2.4,dt);if(!G.zoom)camY=clamp(camY,Z.y0+.10+vh/2,Z.y1-.10-vh/2);
+  const D=vh/2/Math.tan(cam.fov*Math.PI/360);cam.position.set(camX+(G.zoom?0:Math.sin(time*.23)*.04),camY-girl.kick*.10,D);cam.updateMatrixWorld();G.lens(cam,vh);G.cull(cam,vh);
+  mOut.uniforms.dread.value=U.uDread.value*(1-.8*safe);mOut.uniforms.fade.value=(G.hold?1:fade)*(1-(G.veil||0));
+  for(const k in hit)hit[k]=false;};
+const render=()=>{
+  G.scr.value.set(PW,PH);G.vidStep();R.setClearColor(0,0);R.setRenderTarget(lit);R.render(G.nearScene,cam);R.setClearColor(0x14101f,1);R.setRenderTarget(main);R.render(scene,cam);
+  let src=main.texture,w=PW,h=PH;downs.forEach((d,i)=>{mDown.uniforms.t.value=src;mDown.uniforms.px.value.set(.5/d.width,.5/d.height);mDown.uniforms.first.value=i?0:1;draw(mDown,d);src=d.texture;});
+  for(let i=4;i>=0;i--){mUp.uniforms.t.value=i===4?downs[5].texture:ups[i+1].texture;mUp.uniforms.b.value=downs[i].texture;mUp.uniforms.px.value.set(1/downs[i+1].width,1/downs[i+1].height);draw(mUp,ups[i]);}
+  mShaft.uniforms.t.value=main.texture;mOut.uniforms.px.value.set(1/PW,1/PH);mShaft.uniforms.s.value.set(...G.sunXY);mShaft.uniforms.asp.value=PW/PH;draw(mShaft,shaft);
+  mOut.uniforms.t.value=main.texture;mOut.uniforms.b.value=ups[0].texture;mOut.uniforms.g.value=shaft.texture;draw(mOut,null);};
+Object.assign(G,{mOut,mShaft,step,render,setMode:()=>{},size,cam,R,keys,hit,pad,W,mode:()=>mode,scene,FL,FP,time:()=>time,at:(x,y)=>{girl.x=x;girl.y=y;girl.vx=girl.vy=0;girl.ground=false;camX=x;camY=y+2.15;pp.x=x-1;pp.y=y+1.4;G.enterPlace(x,y);}});
+
+// ---- Touch: a thumb on each side ---------------------------------------------------------------------------------------------
+{const on=()=>document.body.classList.add('touch');if(touch)on();addEventListener('touchstart',on,{passive:true,once:true});
+  const st=$('stick'),kn=st.firstElementChild;let id=null,x0=0;const mv=x=>{const d=clamp((x-x0)/46,-1,1);kn.style.transform=`translateX(${d*38}px)`;keys.left=d<-.28;keys.right=d>.28;},end=e=>{if(e.pointerId!==id)return;id=null;kn.style.transform='';keys.left=keys.right=false;};
+  st.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;const b=st.getBoundingClientRect();x0=clamp(e.clientX,b.left+b.width*.3,b.right-b.width*.3);try{st.setPointerCapture(id);}catch{}mv(e.clientX);});st.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e.clientX);});for(const n of ['pointerup','pointercancel','lostpointercapture'])st.addEventListener(n,end);
+  document.querySelectorAll('#pads button').forEach(b=>{const k=b.dataset.k,up=()=>{keys[k]=false;b.classList.remove('on');};b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;hit[k]=true;b.classList.add('on');});for(const n of ['pointerup','pointercancel','pointerleave'])b.addEventListener(n,up);});
+  addEventListener('contextmenu',e=>{if(document.body.classList.contains('touch'))e.preventDefault();});}
+
+vh=clamp((13.2/Math.max(.5,cam.aspect)),VH0,11.6);for(let i=0;i<90;i++)step(1/60);say(93);
+// Draw every place once behind the curtain, so nothing has to be prepared while playing.
+{const x0=girl.x,y0=girl.y,px=new Uint8Array(4),gl=R.getContext();for(const [x,y] of [...(G.visit||[[-8,-3.02],[0,-3.02],[11,-1.33],[20,3.8]]),[x0,y0]]){girl.x=camX=x;girl.y=y;camY=y+2;step(1/60);U.uDread.value=.5;G.king.position.set(x,y+2,-6);G.king.material.uniforms.op.value=1;R.compile(scene,cam);render();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);await new Promise(r=>setTimeout(r));}
+  G.lamps.forEach((l,i)=>{l.on=i<2;l.lit=i<2?1:0;});G.woken=false;G.trip=null;G.at(x0,y0);girl.y=y0;U.uDread.value=0;for(let i=0;i<120;i++)step(1/60);}
+G.camNow=()=>camX;G.hud();render();say(100);G.vidPlay();$('load').classList.add('gone');document.body.classList.add('ready');G.live=true;
+let last=performance.now(),bad=0,frames=0,since=last;
+const loop=now=>{requestAnimationFrame(loop);if(G.hold)return;let dt=Math.min(.05,(now-last)/1000);const raw=now-last;last=now;if(dt<=0)return;
+  const n=dt>.024?2:1;for(let i=0;i<n;i++)step(dt/n);fade=Math.min(1,fade+dt*1.2);render();
+  frames++;if(now-since>500){fps=frames*1000/(now-since);frames=0;since=now;$('fps').textContent=Math.round(fps)+' a second · '+PW+'×'+PH;}
+  // If this computer can't keep up, draw a little smaller rather than stutter.
+  if(raw>21&&raw<200&&now>6000){if(++bad>45&&resK>.5){resK*=.86;bad=0;size();}}else bad=Math.max(0,bad-.25);};
+mOut.uniforms.fade.value=1;requestAnimationFrame(loop);
+// The rest of the level arrives while she is already playing.
+const rest=async()=>{const nap=()=>new Promise(r=>setTimeout(r,G.hold?0:30));for(const p of G.places.slice(1)){try{const q=await G.addPlace(p);for(const t of Object.values(q.im)){await nap();R.initTexture(t);}await G.thingsBuild(scene,p.id);await nap();R.compile(scene,cam);G.hud();}catch(e){console.error(e);}}G.ready=true;setTimeout(()=>G.say('start'),900);};rest();
+}catch(e){console.error(e);$('load').innerHTML='<p>This page could not start: '+String(e.message||e).replace(/[<&]/g,'')+'</p>';}
+})(window.W);
