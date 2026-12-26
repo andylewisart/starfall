@@ -3,7 +3,7 @@
 (function(G){
 'use strict';
 const T=THREE,{U,damp,clamp,sstep}=G;
-const LAMPS=8;
+const LAMPS=G.NL_LAMPS=10;
 const L=G.filmLight={lp:{value:Array.from({length:LAMPS},()=>new T.Vector4(0,-99,0,0))},lc:{value:Array.from({length:LAMPS},()=>new T.Color(0))},sun:{value:new T.Vector3(-.50,.42,-.76)},sunC:{value:new T.Color(0xffa25e)},amb:{value:new T.Color(0xa9a4f0)},low:{value:new T.Color(0x5a4456)},k:{value:new T.Vector4(1,1,1,1)}};
 const VS=G.LOOKV+`uniform vec2 box0,box1;uniform float fx,unit;uniform vec4 sh;varying vec2 p;varying vec3 vS;
 void main(){vec2 q=mix(box0,box1,uv);p=vec2(q.x,-q.y);vec3 t=vec3(q.x*fx*unit,q.y*unit,0.);vec4 w=modelMatrix*vec4(t,1.);vWp=w.xyz;vS=vec3(0.);
@@ -59,7 +59,7 @@ vec3 al=c.rgb/A;l/=A;float al1=dot(al,vec3(.22,.71,.07));
   {float mx=max(o.r,max(o.g,o.b)),cap=.62+.75*al1;if(mx>cap)o*=(cap+(mx-cap)*.42)/mx;}
   o+=al*flash;
 #ifdef MIRROR
-  {float w=texture2D(Mk,muv(vS.xy)).r*step(pool.x,vS.x)*step(vS.x,pool.y)*smoothstep(-1.62,-1.40,vS.y)*smoothstep(.0,.05,vS.z)*sh.w;A*=w*.50*exp(-vS.z*.9);o=o*vec3(.62,.86,.90);}
+  {float w=texture2D(Mk,muv(vS.xy)).r*step(pool.x,vS.x)*step(vS.x,pool.y)*smoothstep(pool.w,pool.w+.22,vS.y)*smoothstep(.0,.05,vS.z)*sh.w;A*=w*.50*exp(-vS.z*.9);o=o*vec3(.62,.86,.90);}
 #endif
   gl_FragColor=vec4(o*A,A);}`;
 // Three grey sheets (or four) become one picture with four channels.
@@ -72,7 +72,7 @@ G.filmLoad=async(R,scene,w,M)=>{
   const lit=merge(R,[lf,lb,lh,lt],lf.w,lf.h),mot=merge(R,[mx,my,mw],mx.w,mx.h);return new Film(scene,M,c,lit,mot);};
 const f4=n=>({value:Array.from({length:n},()=>new T.Vector4())});
 class Film{
-  constructor(scene,M,c,lit,mot){this.M=M;const u=this.u={col:{value:c},lit:{value:lit},mot:{value:mot},cS:{value:new T.Vector2(...M.size)},mS:{value:new T.Vector2(...M.fsize)},fA:f4(4),fO:f4(4),fM:f4(2),fMo:{value:[new T.Vector2(),new T.Vector2()]},mixK:{value:new T.Vector3(0,0,1)},box0:{value:new T.Vector2()},box1:{value:new T.Vector2()},fx:{value:1},unit:{value:M.unit},loose:{value:1},blow:{value:0},sway:{value:0},blur:{value:0},flash:{value:0},haze:{value:0},ff:{value:1},sh:{value:new T.Vector4(0,0,G.WATER,0)},span:{value:new T.Vector2(-99,99)},...L,...U,...G.mural};
+  constructor(scene,M,c,lit,mot){this.M=M;const u=this.u={col:{value:c},lit:{value:lit},mot:{value:mot},cS:{value:new T.Vector2(...M.size)},mS:{value:new T.Vector2(...M.fsize)},fA:f4(4),fO:f4(4),fM:f4(2),fMo:{value:[new T.Vector2(),new T.Vector2()]},mixK:{value:new T.Vector3(0,0,1)},box0:{value:new T.Vector2()},box1:{value:new T.Vector2()},fx:{value:1},unit:{value:M.unit},loose:{value:1},blow:{value:0},sway:{value:0},blur:{value:0},flash:{value:0},haze:{value:0},ff:{value:1},sh:{value:new T.Vector4(0,0,-.8,0)},span:{value:new T.Vector2(-99,99)},...L,...U,...G.mural};
     const mk=(defines)=>new T.ShaderMaterial({uniforms:u,defines,vertexShader:VS,fragmentShader:FS,transparent:true,depthWrite:false,depthTest:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendEquation:T.AddEquation});
     const geo=new T.PlaneGeometry(1,1),mesh=(d,n)=>{const q=new T.Mesh(geo,mk(d));q.frustumCulled=false;q.renderOrder=n;scene.add(q);return q;};this.o=mesh({},3);this.shadow=mesh({SHADOW:1,BIAS:'2.6'},4.4);this.mirror=mesh({MIRROR:1,BIAS:'.8'},5.5);
     // A soft dark patch on the ground right below, wider and fainter the higher the jump.
@@ -90,6 +90,6 @@ class Film{
     [this.now,this.was].forEach((a,j)=>{if(!a.c||(j&&this.k>=1))return;const c=this.clip(a.c);let i=0;while(i<c.n-1&&a.t>=c.t[i+1])i++;const e=c.loop?(i+1)%c.n:Math.min(i+1,c.n-1),q=clamp((a.t-c.t[i])/(c.t[i+1]-c.t[i]),0,1);
       [i,e].forEach((n,s)=>{const f=F[c.a+n];u.fA.value[j*2+s].set(f[0],f[1],f[2],f[3]);u.fO.value[j*2+s].set(f[4],f[5],f[6],f[13]);const x0=j&&back?-(f[4]+f[2]*f[6]):f[4];b0.x=Math.min(b0.x,x0);b0.y=Math.min(b0.y,-(f[5]+f[3]*f[13]));b1.x=Math.max(b1.x,x0+f[2]*f[6]);b1.y=Math.max(b1.y,-f[5]);});
       const f=F[c.a+i];u.fM.value[j].set(f[7],f[8],f[9],f[10]);u.fMo.value[j].set(f[11],f[12]);if(j)u.mixK.value.y=e===i?0:q;else{u.mixK.value.x=e===i?0:q;const span=(c.t[i+1]-c.t[i]);u.blur.value=e===i?0:clamp((a.r||0)/60/span*.55,0,.6);}});
-    u.mixK.value.z=this.k>=1?1:sstep(0,1,this.k);b0.addScalar(-34);b1.addScalar(34);u.fx.value=face;this.o.position.set(x,y,z);this.shadow.position.set(x,y,z);this.mirror.position.set(x,y,z);const g=G.floor(x,y+.02,y+.05),wet=x>G.POND[0]-.3&&x<G.POND[1]+.3&&y<G.WATER+2.2;u.sh.value.set(g,Math.max(0,y-g),G.waterAt(x),1);const sp=G.spanAt(x,g);u.span.value.set(sp[0],sp[1]);this.mirror.visible=wet;const hi=Math.max(0,y-g),wd=1.25*(1+hi*.35);this.spot.scale.set(wd,wd*.20,1);this.spot.position.set(clamp(x+.06+hi*.5,sp[0]+.2,sp[1]-.2),g+.025,0);this.spot.material.uniforms.a.value=.62*Math.exp(-hi*.75);this.spot.visible=!(x>G.POND[0]&&x<G.POND[1]&&g<G.WATER);}
+    u.mixK.value.z=this.k>=1?1:sstep(0,1,this.k);b0.addScalar(-34);b1.addScalar(34);u.fx.value=face;this.o.position.set(x,y,z);this.shadow.position.set(x,y,z);this.mirror.position.set(x,y,z);const g=G.floor(x,y+.02,y+.05),pl=G.poolAt(x,y,.3),wet=!!pl&&y<pl.level+2.2;u.sh.value.set(g,Math.max(0,y-g),G.waterAt(x),1);const sp=G.spanAt(x,g);u.span.value.set(sp[0],sp[1]);this.mirror.visible=wet;const hi=Math.max(0,y-g),wd=1.25*(1+hi*.35);this.spot.scale.set(wd,wd*.20,1);this.spot.position.set(clamp(x+.06+hi*.5,sp[0]+.2,sp[1]-.2),g+.025,0);this.spot.material.uniforms.a.value=.62*Math.exp(-hi*.75);this.spot.visible=!(pl&&g<pl.level)&&sp[1]>sp[0];}
 }
 })(window.W);
