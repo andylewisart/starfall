@@ -108,10 +108,10 @@ G.veil=0;const trip=(dt,g,p)=>{const w=G.well;let t=G.trip;
 
 // ---- Hints: a line at a time, only when it helps ---------------------------------------------------------------------------------------------
 const SAY={start:'The great lantern has gone dark. Its three lights are lost.',cave:'Something green is asleep down here. Warm air rises from the lake.',mill:'The mill has stopped. What could lift its arms?',court:'Moonflowers open when a light comes near.','gold-out':'The mill is turning. A gold light has slipped out!','got-green':'The green light follows you. The well leads home.','got-gold':'The gold light follows you. Take it to the great lantern.','got-silver':'The silver light follows you. Take it to the great lantern.',mill2:'Blow a bubble by the mill, then light it. A lit bubble rises.',court2:'Light a bubble at the foot of the tower and climb the flowers.',cave2:'Hold Pip’s button over the lake. Warm air will carry you.','home-1':'One light is home.','home-2':'Two lights are home.',all:'All three are home.',king:'He is coming. Let him look.',end:'The light holds. The glade is yours.',seeds:'You found every wish seed.'};
-let sayT=0,said={},stuck={};const say=G.say=k=>{const e=$('say');if(!e||!SAY[k])return;if(/^(cave|mill|court|start)$/.test(k)){if(said[k])return;said[k]=1;}e.textContent=SAY[k];e.classList.add('on');sayT=k==='end'?7:5.2;G.saidNow=k;};
+let sayT=0,said={},stuck={};const say=G.say=k=>{const e=$('say');if(!e||!SAY[k])return;if(/^(cave|mill|court|start)$/.test(k)){if(said[k])return;said[k]=1;}e.textContent=SAY[k];e.classList.add('on');document.body.classList.add('saying');sayT=k==='end'?7:5.2;G.saidNow=k;};
 G.levelStep=(dt,time,g,p,W)=>{trip(dt,g,p);if(G.unveil>0&&!G.trip){G.unveil-=dt;G.veil=Math.max(0,G.unveil/.8-.1);}
   stepWheel(dt,time,g);stepBuds(dt,time,W);stepLights(dt,time,g,p);stepGreat(dt,time,g);
-  if(sayT>0&&(sayT-=dt)<=0)$('say')?.classList.remove('on');
+  if(sayT>0&&(sayT-=dt)<=0){$('say')?.classList.remove('on');document.body.classList.remove('saying');}
   const id=G.here?.def.id;if(id==='mill'&&g.x>33)say('mill');if(id==='court'&&g.x<-30&&g.y<0)say('court');
   // Still puzzling after a while? A second, plainer hint.
   for(const [p,l,busy] of [['mill','gold',wheel.w*wheel.w>.01],['court','silver',buds.some(b=>b.open>.5)],['hollow','green',g.floating]]){const at=id===p&&lights.find(q=>q.id===l)?.state==='away'&&!(p==='mill'&&wheel.done);stuck[p]=at?(busy?Math.max(0,(stuck[p]||0)-dt):(stuck[p]||0)+dt):0;if(stuck[p]>38&&sayT<=0){stuck[p]=-30;say(p==='hollow'?'cave2':p+'2');}}
