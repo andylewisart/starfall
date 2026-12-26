@@ -57,4 +57,5 @@ require('./snowbell-peak/build.cjs')(site, publishAsset);
 require('./bell-in-the-mist/build.cjs')(site, (bytes, ext) => '../' + publishAsset(bytes, ext));
 require('./living-world/build.cjs')(site);
 require('./three-lost-lights/build.cjs')(site);
+require('./three-cold-kettles/build.cjs')(site);
 require('./family.cjs').publish(site, publishAsset);
