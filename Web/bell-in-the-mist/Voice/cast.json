@@ -1,0 +1,38 @@
+{
+ "grab": {
+  "seconds": 1.45,
+  "visemes": "0dfc6ffec421caa4ab23989ffabfffb500000"
+ },
+ "come": {
+  "seconds": 3.667,
+  "visemes": "0000004ffafff386ffe9c400000122f6001334540ff509dfd7626aadb8aad76119cffc228b522effa9bcacda7420"
+ },
+ "sit": {
+  "seconds": 1.635,
+  "visemes": "1adfa4337fed80000000246ff99fffeefdb740000"
+ },
+ "watch": {
+  "seconds": 1.215,
+  "visemes": "1159e929a93002d2455fffffd820000"
+ },
+ "count": {
+  "seconds": 4.952,
+  "visemes": "34f48feffff9e47feddeffecccbaeafe77cedefffee8009542110101001100111011100000008eeeffffbff55848d2df1befacba8cff2baabca998577200"
+ },
+ "dry": {
+  "seconds": 2.365,
+  "visemes": "07c348880385cffdccba96200007c4211fffffffd89fdcb627a700000000"
+ },
+ "stair": {
+  "seconds": 2.422,
+  "visemes": "12fefdde011fff9ffe97bb1affeddee886400007ff8a37667983aeb977600"
+ },
+ "hello": {
+  "seconds": 2.757,
+  "visemes": "1b76feefffcff5200000000000000000000000000000542dd5cd1fbfff1beedefffa4"
+ },
+ "apart": {
+  "seconds": 2.09,
+  "visemes": "0a7006fffdf9cb654357ee5002cc3ac457f40011ffffcb5003100"
+ }
+}

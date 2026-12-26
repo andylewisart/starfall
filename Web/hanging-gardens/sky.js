@@ -90,7 +90,7 @@
     function draw(c,view,s) {
       const {width:W,height:H,x:X,y:Y}=view;
       const center=X+W*.5;
-      const cave=smooth((s.y-701)/319)*smooth((s.x-7370)/500)*smooth((10930-s.x)/620);
+      const cave=G.route?.cave?G.route.cave(s):smooth((s.y-701)/319)*smooth((s.x-7370)/500)*smooth((10930-s.x)/620);
       const cloud=smooth((center-4380)/2050),pass=smooth((center-14800)/3550);
       const mix=G.route?G.route.weights(s,center,smooth):[(1-cloud)*(1-cave),cloud*(1-pass)*(1-cave),pass*(1-cave),cave];
       let k=0,sx=0,sy=0;
@@ -116,7 +116,7 @@
         g.restore();
         if(g!==c){c.save();c.globalAlpha=blend;c.drawImage(g.canvas,0,0,W,H);c.restore();}
       });
-      sun.sunX=sx+X;sun.sunY=sy+Y;sun.shade=G.route?Math.max(cave,mix[4],mix[5]*.65):cave;
+      sun.sunX=sx+X;sun.sunY=sy+Y;sun.shade=G.route?.shade?G.route.shade(mix):G.route?Math.max(cave,mix[4],mix[5]*.65):cave;
       atmosphere(c,W,H,s.t,sx,sy,(.48-.3*sun.shade)*(1-3.4*cave*(1-cave)),true);
       c.save();c.globalCompositeOperation='screen';
       for(let i=0;i<36;i++) {

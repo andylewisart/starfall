@@ -13,7 +13,7 @@
   const query=new URLSearchParams(location.search),qa=query.has('qa'),preview=query.has('visit')||location.hash==='#visit';
   const config={light:true,rim:.85,warm:1.5,reduced:matchMedia('(prefers-reduced-motion:reduce)').matches};
   const keyPath=visit=>'starfall.'+(G.route?.slug||'hanging-gardens')+'.'+(visit?'visits':'chapter')+'.v1';
-  let score,icon,sky,art,w,stage,hud,chart,book,previous=0,remainder=0,manual=false,stopped=false,
+  let score,icon,sky,art,w,stage,hud,chart,book,pads,previous=0,remainder=0,manual=false,stopped=false,
     paused=false,quiet=false,notice,finishedAt=null,dirty=false,lastWrite=-1,lastFingerprint='',lost=false;
   const step=1/120;
   function read(visit){
@@ -45,11 +45,23 @@
     }
   }
   function mark(k,data){
+    if(k==='scene'){film(data);return;}
     stage?.event(k,data);score.event(k,data);
     // Two fingers can select Pip and ask for a bounce in one display frame.
     if(k==='swap'||k==='pair'||k==='freed')hud?.draw(0);
     if(k==='end')finishedAt=0;
     dirty=true;
+  }
+  // A chapter's short films hold the world still, then hand it straight back.
+  function film(key){
+    clear();paused=true;score.still();save(true);score.pause(true);
+    const world=w;
+    G.route.film(key,()=>{
+      if(w!==world)return;
+      paused=false;previous=performance.now();remainder=0;
+      score.hush();score.pause(document.hidden);w.endScene();
+      paint(0,true);save(true);document.activeElement?.blur();
+    });
   }
   function title(){
     if(w){save(true);clear();score.begin(true);hud.dispose();}
@@ -81,7 +93,7 @@
     catch(e){
       if(!saveSlot)throw e;
       saveSlot=null;
-      w=G.game({visit,inherit,emit:mark,tapRun});alertLine('That checkpoint could not be read. Starting at the hill.');
+      w=G.game({visit,inherit,emit:mark,tapRun});alertLine('That checkpoint could not be read. Starting at the '+(G.route?'beginning':'hill')+'.');
     }
     stage=G.makeStage(canvas,images,art,sky,w,config,score);
     chart=G.trailMap($('chart'),w,art,images);
@@ -136,6 +148,7 @@
   }
   function animate(now){
     if(stopped)return;
+    pads?.(now);
     if(!manual&&!document.hidden&&!lost){
       const dt=Math.min(.075,Math.max(0,(now-previous)*.001));
       previous=now;
@@ -228,25 +241,25 @@
   function askRestart(visit){
     panel('confirm',visit?'Restart your visit?':'Start a new adventure?',
       visit?'You’ll lose the hearts and other treasures found only on this visit. Your adventure is safe.':
-      (G.route?'You’ll return to Millstone Meadow with an empty star bag. This replaces your adventure checkpoint.':'You’ll start on Clover Hill with an empty star bag. This replaces your adventure checkpoint.'),
+      (G.route?G.route.restart||'You’ll return to Millstone Meadow with an empty star bag. This replaces your adventure checkpoint.':'You’ll start on Clover Hill with an empty star bag. This replaces your adventure checkpoint.'),
       [['Go back',w?pause:resume,'ribbon leaf'],['Start over',()=>launch(visit,false)]]);
   }
   function how(){
-    const touch=document.body.classList.contains('touch');
+    const touch=document.body.classList.contains('touch'),pad=document.body.classList.contains('pad');
     if(!w&&!score.song)score.begin(true);
     panel('guide','How to play',
-      (G.route?G.route.how(touch):'<p>Follow the stars through the gardens. Listen for a voice in a bubble!</p>')+
-      (touch?'<p>Tap the ground to run or a nearby ledge to jump there. Tap the sky to jump right away. Or hold an arrow and tap the winged Jump button. Tap the wand or a nearby target to cast.</p>':
-      '<p><b>A / D</b> or <b>← / →</b> to run &nbsp; <b>W / ↑</b> to jump<br><b>Space</b> to cast &nbsp; <b>E</b> for a dragon’s power</p>')+
-      '<p>In a puzzle, tap a piece or cast at the closest one. Each turn costs a spark. Undo returns it. Ask for a hint whenever you like.</p>'+
+      (G.route?G.route.how(touch,pad):'<p>Follow the stars through the gardens. Listen for a voice in a bubble!</p>')+
+      (pad?G.padHelp:touch?'<p>Tap the ground to run or a nearby ledge to jump there. Tap the sky to jump right away. Or hold an arrow and tap the winged Jump button. Tap the wand or a nearby target to cast.</p>':
+      '<p><b>A / D</b> or <b>← / →</b> to run &nbsp; <b>W / ↑</b> to jump<br><b>Space</b> to cast &nbsp; <b>E</b> for '+(G.route?.powerName||'a dragon’s power')+'</p>')+
+      (pad?'':G.route?.puzzleHelp||'<p>In a puzzle, tap a piece or cast at the closest one. Each turn costs a spark. Undo returns it. Ask for a hint whenever you like.</p>')+
       (w?.s.visit?'<p>Choose two dragons with their portraits, then swap between them. Look for a windmill, a waterfall and a dolphin.</p>':'')+
-      (touch?'':'<p><b>Z</b> Undo · <b>R</b> Reset puzzle · <b>H</b> Hint<br><b>M</b> Map · <b>G</b> Full screen · <b>Esc</b> Pause</p>'),
+      (touch||pad?'':'<p><b>Z</b> Undo · <b>R</b> Reset puzzle · <b>H</b> Hint<br><b>M</b> Map · <b>G</b> Full screen · <b>Esc</b> Pause</p>'),
       [[w?'Back':'Got it',w?pause:resume,'ribbon sun']]);
   }
   function map(){
     if(!w)return;
     if(overlay.open&&overlay.dataset.view==='map'){resume();return;}
-    panel('map',w.place(),'Drag to explore &nbsp; • &nbsp; <b>Gold</b> for secrets &nbsp; • &nbsp; <span class="lilac">Lilac</span> for dragon trails',[
+    panel('map',w.place(),(document.body.classList.contains('pad')?'Left stick to explore':'Drag to explore')+' &nbsp; • &nbsp; <b>Gold</b> for secrets &nbsp; • &nbsp; <span class="lilac">Lilac</span> for dragon trails',[
       ['−',()=>chart.pinch(.77),'tool'],['+',()=>chart.pinch(1.3),'tool'],
       ['Find me',()=>chart.find(),'tool'],w.shortcuts().length>1&&['Bubble rides',rides,'tool'],['Close map',resume,'tool main']
     ]);
@@ -282,20 +295,20 @@
   }
   function visitCard(){
     panel('visit','Return with friends',
-      (G.route?'<p>Revisit Snowbell with <b>Pip, Frost, Lucky and Splash</b>. Find the three hidden hearts.</p>':'<p>A peek at this garden after the next three rescues.</p>'+
+      (G.route?G.route.visitText||'<p>Revisit Snowbell with <b>Pip, Frost, Lucky and Splash</b>. Find the three hidden hearts.</p>':'<p>A peek at this garden after the next three rescues.</p>'+
       '<p>Bring <b>Lucky, Frost and Splash</b> back with Pip. Find a heart in each of three hidden gardens.</p>')+
       '<p>Keep your discoveries. This visit saves separately.</p>',
-      [[G.route?'Visit Snowbell':'Visit the garden',()=>launch(true,true),'ribbon sun'],['Go back',w?pause:resume,'link']]);
+      [[G.route?G.route.visitButton||'Visit Snowbell':'Visit the garden',()=>launch(true,true),'ribbon sun'],['Go back',w?pause:resume,'link']]);
   }
   function ending(){
     if(!w||!w.s.done)return;
     finishedAt=null;
     const {s}=w;
     const action=fn=>()=>{w.explore();resume();fn?.();};
-    panel('ending',G.route?'The river runs again!':'Pip is free!',
-      (G.route?'<p>Frost can leave the dam. The water has a safe way down.</p>':'<p>Pebble’s seedlings took root. One brave acorn took to the sky.</p>')+
+    panel('ending',G.route?G.route.endTitle||'The river runs again!':'Pip is free!',
+      (G.route?G.route.endText||'<p>Frost can leave the dam. The water has a safe way down.</p>':'<p>Pebble’s seedlings took root. One brave acorn took to the sky.</p>')+
       '<p><b>'+s.count+' of '+w.stars.length+' stars</b> &nbsp; • &nbsp; <b>'+s.jewels+' of '+w.gems.length+' jewels</b></p>'+
-      (G.route?'<p>Splash’s boat drifted here alone. Where is he?</p>':'<p>Beyond the white peak, Frost is calling.</p>'),
+      (G.route?G.route.endNext||'<p>Splash’s boat drifted here alone. Where is he?</p>':'<p>Beyond the white peak, Frost is calling.</p>'),
       [['Keep exploring',action(),'ribbon sun'],['Future visit',action(visitCard),'ribbon leaf'],
        ['Storybook',storyBook],
        ['Title screen',action(title),'link']]);
@@ -359,12 +372,14 @@
     }
     for(const which of ['pointercancel','pointerup'])addEventListener(which,e=>release('pt'+e.pointerId));
     document.addEventListener('pointerdown',e=>{
-      if(e.pointerType==='touch'){document.body.classList.add('touch');hud?.input('touch');}
+      if(e.pointerType==='touch'){document.body.classList.add('touch');document.body.classList.remove('pad');hud?.input('touch');}
       if(!overlay.open)document.activeElement?.blur();
     },{capture:true});
+    addEventListener('pointermove',()=>document.body.classList.remove('nocursor'));
     addEventListener('keydown',e=>{
       const k=e.code;
-      if(e.altKey||e.ctrlKey||e.metaKey)return;
+      if(!hud)document.body.classList.remove('pad');
+      if(e.altKey||e.ctrlKey||e.metaKey||paused&&!overlay.open)return;
       if(overlay.open){
         if(overlay.dataset.view==='book'&&(k==='ArrowLeft'||k==='ArrowRight')){
           e.preventDefault();book.turn(k==='ArrowLeft'?-1:1);
@@ -398,8 +413,11 @@
       previous=performance.now();
       if(document.hidden){clear();save(true);score.pause(true);}
       else if(w&&!paused)score.pause(false);
+      G.route?.hidden?.(document.hidden);
     });
     addEventListener('resize',sizer);
+    pads=G.gamepad?.({press,release,pause,map,tell:alertLine,world:()=>w,hud:()=>hud,stage:()=>stage,chart:()=>chart,
+      turn:d=>book.turn(d),busy:()=>paused||lost});
     canvas.addEventListener('contextlost',e=>{e.preventDefault();lost=true;clear();save(true);score.pause(true);});
     canvas.addEventListener('contextrestored',()=>{
       lost=false;previous=performance.now();if(!w)return;
@@ -428,6 +446,8 @@
           if(name==='wordmark.png')$('wordmark').src=img.src;
         }
         if(name==='farewell.png')$('farewell').src=img.src;
+        // Pictures that first appear in the middle of a run are unpacked now.
+        if(globalThis.createImageBitmap&&G.route?.unpack?.(name))images[name]=await createImageBitmap(img).catch(()=>img);
         meter.value++;
       }
     }
@@ -437,7 +457,7 @@
     book=G.createBook(contents,id=>id==='farewell'?images['farewell.png'].src:contents.art['page-'+id+'.png']);
     $('book').style.setProperty('--binding','url('+images['vellum.png'].src+')');
     $('bookSound').onclick=toggleMute;
-    art=G.makePalette(images,config);sky=G.makeSky(images);
+    art=G.makePalette(images,config);sky=G.makeSky(images);G.route?.prime?.(images);
     try{if(query.has('mute')||(!qa&&localStorage.getItem('starfall.garden.muted')==='yes'))toggleMute();}catch{}
     document.body.classList.toggle('touch',matchMedia('(pointer:coarse)').matches);
     G.route?.ready?.(score,()=>quiet);bind();art.warm(G.createValley().land);
@@ -448,7 +468,7 @@
       get lost(){return lost;},get error(){return stopped;},get paused(){return paused;},
       set manual(flag){manual=flag;previous=performance.now();},
       tick:(n=1,draw=true)=>{for(let i=0;i<n;i++)frame(step,draw&&i===n-1);},
-      draw:(force=true)=>paint(step,force)
+      draw:(force=true)=>paint(step,force),pad:now=>pads?.(now)
     };
     requestAnimationFrame(animate);
   }

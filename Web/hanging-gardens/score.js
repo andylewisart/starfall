@@ -17,6 +17,7 @@
     kiss:21100,invite:21100,bounce:21820,float:22500,plume:26250
   };
   function afterPuzzle(room,waiting){
+    if(G.route?.afterPuzzle)return G.route.afterPuzzle(room,waiting);
     if(G.route)return waiting.filter(k=>!['start','link','pipe'].includes(k));
     if(room===1)return waiting.filter(k=>!['little','shade','glass'].includes(k));
     if(room===2){
@@ -140,12 +141,13 @@
       for(const source of active)source.stop();
       bus.clear();lastStar=-2;riff=0;soft=1;
       if(riverGain)riverGain.gain.value=0;
-      pause(false);song(title?'title':G.route?'spring':'buttercup');
+      pause(false);song(title?'title':G.route?G.route.first||'spring':'buttercup');
       if(title)playing.title.volume=tracks.title;
       else out('garden-bell',.18,1.31);
     }
     function event(key,data){
       if(key==='talk'){talk(data);return;}
+      if(G.route?.sound?.(key,data,out))return;
       if(key==='travel'){
         queue=[];endLine();out('floating',.38,1.2);out('pop',.26,1.03,.28);
       }
@@ -230,16 +232,21 @@
         const water=G.route?.waterSound(s)??(here*flow+other*spray);
         level.value+=(soft*water-level.value)*(1-exp(-dt*5.3));
       }
+      const leaving=G.route?.gentle&&current!=='thunder'&&Object.entries(playing).some(([n,a])=>n!==current&&!a.paused&&a.volume>.035);
       for(const [name,a] of Object.entries(playing)){
         if(a.paused&&name!==current)continue;
-        const target=name===current?tracks[name]*soft:0;
+        const target=name===current&&!leaving?tracks[name]*soft:0;
         const quick=name==='thunder'||current==='thunder';
         a.volume=G.clamp(a.volume+(target-a.volume)*(1-exp(-dt*(quick?8:2.6))));
         if(name!==current&&a.volume<.003){a.volume=0;a.pause();}
       }
     }
     prepare().catch(()=>{});
-    return {begin,muted,pause,wake,event,next:skip,repeat,talk,update,out,
+    // After a film the music returns from silence instead of cutting in.
+    function hush(){soft=0;for(const a of Object.values(playing))a.volume=0;}
+    // Anything still unsaid when a film begins belongs to the moment before it.
+    function still(){queue=[];if(line)endLine();}
+    return {begin,muted,pause,wake,event,next:skip,repeat,talk,update,out,hush,still,
       get now(){return line;},get speaking(){return !!line||queue.length>0;},
       get song(){return current;},get mutedState(){return !enabled;},
       get flow(){return riverGain?.gain.value||0;},

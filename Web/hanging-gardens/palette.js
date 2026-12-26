@@ -119,7 +119,10 @@
       const px=round(w*1.06),g=canvas2d(px+64,248,{willReadFrequently:true});
       const kind=p.type==='vine'?'grass':p.type;
       g.imageSmoothingQuality='high';g.save();g.translate(32,43);g.scale(px/w,px/w);
-      makeLedges(g,images,['ice','snow','vault'].includes(kind)?'winter':'vale')(kind,0,0,w);g.restore();
+      const own=G.route?.ledge?.(p,images);
+      if(own)makeLedges(g,own.images,own.atlas)(own.kind,0,0,w);
+      else makeLedges(g,images,['ice','snow','vault'].includes(kind)?'winter':'vale')(kind,0,0,w);
+      g.restore();
       const q=piece(g,kind==='ice'?'enamel':'stone',32/g.canvas.width,43/g.canvas.height);
       banks.set(id,q);return q;
     }

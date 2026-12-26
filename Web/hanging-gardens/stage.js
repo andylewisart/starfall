@@ -122,9 +122,11 @@
   }
   function trailMap(canvas,w,art,images){
     const c=canvas.getContext('2d'),{s}=w;
-    let x=s.x,y=s.y,zoom=1,width,height,scale,cx,cy;
+    // A long flight between two shores folds up on paper: [last shore, next shore].
+    const fold=G.route?.fold,gap=fold?fold[1]-fold[0]:0,flat=x=>gap&&x>fold[0]?Math.max(fold[0],x-gap):x;
+    let x=flat(s.x),y=s.y,zoom=1,width,height,scale,cx,cy;
     const mouse=new Map();
-    function screen(x,y){return [width/2+(x-cx)*scale,height/2+(y-cy)*scale];}
+    function screen(x,y){return [width/2+(flat(x)-cx)*scale,height/2+(y-cy)*scale];}
     function label(text,x,y,size,col,align='center'){
       c.save();c.textAlign=align;c.font='800 '+size+'px Nunito, sans-serif';
       c.lineJoin='round';c.lineWidth=4;c.strokeStyle='#110e2c';c.strokeText(text,x,y);
@@ -152,7 +154,7 @@
       }
       for(const a of [...w.gems,...w.ribbons]){
         const p=w.byId[a.home];
-        if(a.got||s.revealed[p.id])continue;
+        if(a.got||s.revealed[p.id]||fold&&p.kind==='air')continue;
         const door=G.doors.find(d=>d.top===p.id);
         const [xx,yy]=screen(door?.x||a.x+sin(a.x)*171,door?door.y-562:p.y+129*cos(p.x));
         if(xx<6||xx>width-6)continue;
@@ -171,8 +173,8 @@
       const k=min(devicePixelRatio||1,2);
       canvas.width=round(k*width);canvas.height=round(k*height);c.scale(k,k);
       scale=zoom*min(width/(width<641?1980:3840),height/1720);
-      const half=min(G.W/2,width/(2*scale));
-      cx=clamp(x,half-86,G.W+86-half);cy=clamp(y,-732,1040);
+      const wide=G.W-gap,half=min(wide/2,width/(2*scale));
+      cx=clamp(x,half-86,wide+86-half);cy=clamp(y,-732,1040);
       const paper=images['vellum.png'];
       const corner=min(width*.27,height*.38,213);
       // Preserve the little compass and vines at any map aspect ratio.
@@ -191,8 +193,10 @@
         const [a,b]=screen(p.mx,p.y);
         if(a< -p.w*scale||a>width+p.w*scale)continue;
         if(p.type==='spring')art.stamp(c,cam,s.open.falls!=null?'glacier':'cascade',p.mx,649,411);
+        else if(gap&&p.x>fold[0]){c.save();c.translate(-gap,0);art.bank(c,cam,p);c.restore();}
         else art.bank(c,cam,p);
       }
+      G.route?.map?.(c,w,art,cam);
       c.restore();
       for(const p of w.land){
         if(!w.active(p)||!s.revealed[p.id])continue;
@@ -217,9 +221,9 @@
         }
       }
       for(const p of w.puzzles){
-        if(!s.revealed[['loom','thread','bell'][p.id]])continue;
+        if(!s.revealed[(G.route?.rooms||['loom','thread','bell'])[p.id]])continue;
         const [u,v]=screen(p.b.center,440);
-        icon(G.route?'sluice':p.id===2?'bell':p.id===1?'receiver':'open',u,v,33);
+        icon(G.route?.badges?.[p.id]||(G.route?'sluice':p.id===2?'bell':p.id===1?'receiver':'open'),u,v,33);
         if(zoom>.7)label(p.b.name+(p.done?' ✓':''),u,v-44,14,'#ffec9e');
       }
       for(const q of G.doors)if(s.visit&&s.revealed[q.spot]){
@@ -240,7 +244,7 @@
       c.restore();
       x=cx;y=cy;
     }
-    function find(){x=s.x;y=s.y-140;zoom=1;draw();}
+    function find(){x=flat(s.x);y=s.y-140;zoom=1;draw();}
     function pinch(f){zoom=clamp(zoom*f,.34,3.25);draw();}
     canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);mouse.set(e.pointerId,[e.clientX,e.clientY]);};
     canvas.onpointermove=e=>{

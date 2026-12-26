@@ -1,0 +1,59 @@
+#cinema {position:absolute;inset:0;z-index:108;background:#080e20}
+#film {width:100%;height:100%;object-fit:contain}
+#skipFilm {position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));padding:10px 20px;background:#0a1a30cd;color:#fff1c5;border:1px solid #ffd49b80;border-radius:50px;font-size:clamp(15px,2.3vmin,25px)}
+#watch:disabled {visibility:hidden}
+#picture {width:var(--edge);height:var(--edge);position:relative}
+#scene {position:absolute;left:50%;bottom:5%;transform:translateX(-50%);border:1px solid #ffdd95;color:var(--amber);background:#0f1c37ed;padding:.68em 1.2em;box-shadow:0 .35em .87em #080f29aa;border-radius:4em;white-space:nowrap;min-height:42px}
+#theatre {width:min(98vw,151dvh,1420px);max-width:none;max-height:98dvh;border:1px solid #ebb869;border-radius:1em;padding:0;overflow:hidden;color:var(--ivory);background:#08142b}
+#theatre::backdrop {background:#020611e8}
+#theatre>div {display:flex;align-items:center;justify-content:space-between;padding:0 .86em;min-height:46px}
+#theatre strong {font-family:Fraunces,serif;color:var(--amber);font-size:1.1em}
+#backToPage {padding:.65em .35em;min-height:42px;color:#c6f5ff}
+#storyFilm {width:100%;max-height:calc(98dvh - 55px);display:block;background:black}
+#storyFilm::cue {font-family:Nunito,sans-serif;color:white;background:#091225c9}
+#bookArt {object-fit:contain;background:linear-gradient(154deg,#43325b,#203651)}
+#front {background-position:55% 49%}
+@media(max-height:500px){#watch,#how{padding-top:4px;padding-bottom:4px}}
+
+/* The Bell in the Mist */
+#cinema {opacity:1;transition:opacity .4s ease}
+#cinema.out {opacity:0;pointer-events:none}
+#filmWords {position:absolute;left:50%;bottom:max(5.5%,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(74%,1100px);margin:0;padding:.34em .95em .4em;border-radius:.8em;background:#0b1028c4;color:#fffaf0;font:800 clamp(15px,2.9vmin,31px)/1.3 Nunito,sans-serif;text-align:center;text-wrap:balance;pointer-events:none}
+#filmWords:empty {display:none}
+#filmWords i {color:#d9dcf5;font-weight:700}
+@media(orientation:portrait){#filmWords {bottom:max(24%,env(safe-area-inset-bottom));max-width:92%;font-size:clamp(16px,4.4vmin,26px)}}
+#bookArt {object-fit:cover;object-position:50% 50%}
+@media(prefers-reduced-motion:reduce){#cinema {transition:none}}
+/* The smallest sideways phones: keep the goal clear of the map button. */
+@media(min-aspect-ratio:11/10) and (max-height:350px){
+  #task #goal{font-size:.86em;border-inline-width:2.1em}
+}
+/* Out of sparks: the two ways on, in the middle of the picture. */
+#stuck {position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);display:grid;gap:.55em;justify-items:center;padding:.85em 1.3em 1.1em;border-radius:1.9em .6em 1.9em .6em;background:linear-gradient(119deg,#112241e0,#241740e6 72%,#211633e0);border:1px solid #ffda87;box-shadow:inset 0 0 0 3px #3918293b,0 6px 30px #0d0829a6;pointer-events:auto;animation:stuckIn .28s ease-out;font-size:calc(var(--text)*1.12)}
+#stuck strong {color:var(--amber);font-size:1.18em}
+#stuck>div {display:flex;gap:.7em}
+#stuck .tool {font-size:1.06em;min-height:3.1em;min-width:7.4em;padding:.5em 1em;gap:.45em;border-radius:1.5em}
+#stuck .tool i {font-size:1.12em}
+@keyframes stuckIn {from{opacity:0;transform:translate(-50%,-42%)}}
+@media(orientation:portrait){#stuck {top:67%;font-size:calc(var(--text)*1.16)} #stuck .tool {min-width:6.4em;min-height:3.3em;padding:.5em .8em;white-space:nowrap}}
+@media(max-height:500px){#stuck {top:50%;padding:.6em 1em .75em}}
+@media(prefers-reduced-motion:reduce){#stuck {animation:none}}
+
+/* A controller in hand: its own button colours, and a clear choice in menus. */
+body.nocursor,body.nocursor * {cursor:none!important}
+kbd[data-pad] {display:inline-block;min-width:1.72em;line-height:1.2;border-radius:.9em;border-color:#dfe4f5;background:linear-gradient(#4a4f66,#20232f);color:#fff}
+kbd[data-pad=A] {background:linear-gradient(#5fbf4a,#2c7a22)}
+kbd[data-pad=B] {background:linear-gradient(#e25a4c,#a02318)}
+kbd[data-pad=X] {background:linear-gradient(#4f8df0,#1f4fae)}
+kbd[data-pad=Y] {background:linear-gradient(#f0b93a,#a86c06)}
+body.pad button:focus {outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 20px 8px #f7b732b8}
+body.pad button.ribbon:focus {border-radius:4em}
+body.pad #choices .ribbon:focus,body.pad #homeButtons .ribbon:focus {filter:brightness(1.18)}
+#skipFilm kbd {display:none;margin-left:.5em}
+body.pad #skipFilm kbd {display:inline-block} body.pad #skipFilm {display:flex;align-items:center}
+/* A large television at full resolution: keep the words readable from the sofa. */
+@media(min-width:2200px) and (min-height:1200px){
+  :root {--tile:min(5.45vw,9.4vh);--mini:min(4.4vw,7.55vh);--space:1.25vw;--text:min(1.47vw,2.36vh)}
+  #filmWords {font-size:2.9vmin;max-width:74%}
+  #skipFilm {font-size:2.3vmin}
+}

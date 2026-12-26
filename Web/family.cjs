@@ -7,6 +7,7 @@ function pack(out){
   require('./snowbell-peak/build.cjs')(out);
   require('./hanging-gardens/build.cjs')(play);
   require('./six-spells/build.cjs')(play);
+  require('./bell-in-the-mist/build.cjs')(play);
   publish(out);
   console.log('Ready',path.join(out,'Starfall.html'));
 }
@@ -27,6 +28,7 @@ function publish(site,publishAsset){
   }
   if(publishAsset){
     index=index.replace('Snowbell%20Peak.html','../snowbell-peak/')
+      .replace('Play/The%20Bell%20in%20the%20Mist.html','../bell-in-the-mist/')
       .replaceAll('Play/','../').replaceAll('/index.html"','/"');
   }
   fs.writeFileSync(path.join(out,publishAsset?'index.html':'Starfall.html'),index);

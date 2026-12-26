@@ -58,10 +58,33 @@
       g.resetTransform();g.clearRect(0,0,g.canvas.width,g.canvas.height);
       g.setTransform(k,0,0,k,k*ox,k*oy);
     }
+    // A chapter can ask for a softer light: the colour of its own sky, widest on
+    // the side that faces the sun and gone before it reaches the far side.
+    let mist;
+    function soft(c,cam,x,y,strength){
+      const u=cam.sunX-x,h=min(-60,cam.sunY-y+60),len=hypot(u,h),dx=u/len,dy=h/len;
+      const pic=edge.canvas,W=pic.width,H=pic.height;
+      mist||=canvas2d(Math.round(W/3),Math.round(H/3));
+      const band=(d,op)=>{
+        edge.globalCompositeOperation=op;edge.globalAlpha=1;edge.drawImage(g.canvas,0,0);
+        edge.globalCompositeOperation='destination-out';edge.drawImage(g.canvas,-dx*d*k,-dy*d*k);
+      };
+      band(8.5,'copy');
+      mist.globalCompositeOperation='copy';mist.imageSmoothingQuality='high';mist.drawImage(pic,0,0,mist.canvas.width,mist.canvas.height);
+      band(2.1,'copy');
+      edge.globalCompositeOperation='source-over';edge.globalAlpha=.6;edge.imageSmoothingQuality='high';edge.drawImage(mist.canvas,0,0,W,H);
+      edge.globalAlpha=1;edge.globalCompositeOperation='destination-in';edge.drawImage(g.canvas,0,0);
+      const mx=ox*k,my=(oy-62)*k,r=92*k,fall=edge.createLinearGradient(mx+dx*r,my+dy*r,mx-dx*r*.55,my-dy*r*.55);
+      fall.addColorStop(0,cam.rim);fall.addColorStop(.45,cam.rim+'9c');fall.addColorStop(1,cam.rim+'00');
+      edge.globalCompositeOperation='source-in';edge.fillStyle=fall;edge.fillRect(0,0,W,H);
+      c.globalCompositeOperation='screen';c.globalAlpha*=.62*strength*(cam.dim??1);
+      c.drawImage(pic,-ox,-oy,width,height);
+    }
     function show(c,cam,x,y,scale=1,strength=1){
       c.save();c.translate(x,y);c.scale(scale,scale);
       c.drawImage(g.canvas,-ox,-oy,width,height);
-      if(settings.light){
+      if(settings.light&&cam.rim)soft(c,cam,x,y,strength);
+      else if(settings.light){
         const u=cam.sunX-x,h=min(-104,cam.sunY-y+60),len=hypot(u,h);
         const dx=u/len,dy=h/len;
         const pic=edge.canvas;
@@ -179,7 +202,7 @@
         const {px:x,y}=f,age=t-(f.gone||-8),k=f.gone?smooth(age/.58):0;
         const wait=f.stopped>t,time=f.clock;
         const side=s.x<x?1:-1;
-        contact(c,cam,x,f.ground,f.kind==='bramble'?59:48,8,.76-.56*k);
+        if(!f.air)contact(c,cam,x,f.ground,f.kind==='bramble'?59:48,8,.76-.56*k);
         if(f.kind==='bramble'){
           const close=abs(s.x-x)<290;
           const frame=k?3:wait?2:close?1:0;
@@ -218,16 +241,17 @@
     }
     function companion(dt){
       if(!s.pip)return;
-      const tx=s.x-136*s.face,ty=s.y-180+cos(t*3.78)*16;
+      // In a bubble ride he flies ahead and pulls.
+      const tx=s.fly?s.x+168:s.x-136*s.face,ty=s.y-(s.fly?158:180)+cos(t*3.78)*16;
       const start=(t-s.bellAt)-1.08;
       if(!friend||last<0||hypot(xx-s.x,yy-s.y)>1203){
-        const emerging=start>=0&&start<1.5;
-        xx=emerging?19360:tx;yy=emerging?268:ty;friend=true;
+        const emerging=start>=0&&start<1.5,[ox,oy]=G.route?.release||[19360,268];
+        xx=emerging?ox:tx;yy=emerging?oy:ty;friend=true;
       }
       const spring=1-exp(-dt*(start<1.3?2.7:8));
       xx+=(tx-xx)*spring;yy+=(ty-yy)*spring;
       const key=s.kind;
-      const face=xx<s.x?1:-1,a=clamp((t-s.swap)/.34);
+      const face=s.fly||xx<s.x?1:-1,a=clamp((t-s.swap)/.34);
       const chatting=line?.speaker===G.names[key];
       if(s.swap!==swap){swap=s.swap;spark(xx,yy,G.colors[key],13,1);}
       glow(c,xx,yy,164,147,G.colors[key],(.17+.48*(1-a)));
@@ -262,11 +286,11 @@
       const hero={
         x:0,y:0,face:s.face,type:s.kind,friend:s.pip,wandKind:s.kind,t,
         boots:s.boots,run:air?0:clamp(abs(s.vx)/441),turn:s.turn,stride:s.stride,
-        slip,skating,air,lift:clamp(-s.vy/769,-1,1),float:ride?.balance||0,
+        slip,skating,air,lift:clamp(-s.vy/769,-1,1),float:ride?.balance||(s.fly?.72:0),
         crouch:s.burst?.47*(1-smooth(s.flight/.25)):0,wand:s.wand,aim:s.aim,
         cheer:s.done?1:0,pipX:(xx-s.x)||0,pipY:(yy-y)||0,
         regalia:Number(!!s.award.cape)+2*Number(!!s.award.crown),
-        hurt:s.stun/.32,bumpAt:hit,
+        hurt:s.stun/.32,bumpAt:hit,slope:s.slope||0,
       };
       if(s.kind==='luck'&&s.chain>0){
         const size=48+s.chain*9;
@@ -298,5 +322,5 @@
     }
     return {draw,event};
   }
-  Object.assign(G,{portrait,makeCast});
+  Object.assign(G,{portrait,painter,makeCast});
 })(globalThis.Garden||={});

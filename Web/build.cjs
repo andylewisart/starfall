@@ -54,4 +54,5 @@ for (const [i, title] of ['The Lantern Vale', 'Snowbell Peak', 'Silvercurrent Ru
 require('./six-spells/build.cjs')(site, publishAsset);
 require('./hanging-gardens/build.cjs')(site, publishAsset);
 require('./snowbell-peak/build.cjs')(site, publishAsset);
+require('./bell-in-the-mist/build.cjs')(site, (bytes, ext) => '../' + publishAsset(bytes, ext));
 require('./family.cjs').publish(site, publishAsset);
