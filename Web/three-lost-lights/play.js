@@ -254,7 +254,9 @@ const loop=now=>{requestAnimationFrame(loop);if(G.hold)return;let dt=Math.min(.0
   // If this computer can't keep up, draw a little smaller rather than stutter.
   if(raw>21&&raw<200&&now>6000){if(++bad>45&&resK>.5){resK*=.86;bad=0;size();}}else bad=Math.max(0,bad-.25);};
 mOut.uniforms.fade.value=1;requestAnimationFrame(loop);
+// If the device takes the picture away, start again rather than leave a dead page.
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();G.hold=true;const l=$('load');l.classList.remove('gone');l.innerHTML='<p>This device ran out of room for the picture.</p><p><a href="" style="color:#ffb648">Start again</a></p>';});
 // The rest of the level arrives while she is already playing.
-const rest=async()=>{const nap=()=>new Promise(r=>setTimeout(r,G.hold?0:30));for(const p of G.places.slice(1)){try{const q=await G.addPlace(p);for(const t of Object.values(q.im)){await nap();R.initTexture(t);}await G.thingsBuild(scene,p.id);await nap();R.compile(scene,cam);G.hud();}catch(e){console.error(e);}}G.ready=true;setTimeout(()=>G.say('start'),900);};rest();
+const rest=async()=>{const nap=()=>new Promise(r=>setTimeout(r,G.hold?0:30));for(const p of G.places.slice(1))for(let n=0;n<3;n++){try{const q=await G.addPlace(p);for(const t of Object.values(q.im)){await nap();R.initTexture(t);}await G.thingsBuild(scene,p.id);await nap();R.compile(scene,cam);G.hud();break;}catch(e){console.error(e);await new Promise(r=>setTimeout(r,3000));}}G.ready=true;setTimeout(()=>G.say('start'),900);};rest();
 }catch(e){console.error(e);$('load').innerHTML='<p>This page could not start: '+String(e.message||e).replace(/[<&]/g,'')+'</p>';}
 })(window.W);

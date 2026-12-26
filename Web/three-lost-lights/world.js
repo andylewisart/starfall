@@ -105,22 +105,23 @@ G.build=async(scene,quality)=>{
         p+=o*bt.w;vec2 uv=muv(rest);float z=relief(muv(c));vR=projectionMatrix*viewMatrix*vec4(rest,z,1.);vK=1.+clamp(a*at.w,-.3,.3)*.55;
         float cell=bt.z;vS=(vec2(mod(cell,4.),floor(cell/4.))+position.xy*.5+.5)/4.;vWp=vec3(c,0.);gl_Position=projectionMatrix*viewMatrix*vec4(c+p,z,1.);}`,
         fragmentShader:'uniform sampler2D lit,sp;varying vec2 vS;varying vec4 vR;varying float vK;void main(){float k=texture2D(sp,vS).r;if(k<.02)discard;vec2 s=vR.xy/vR.w*.5+.5;vec4 c=texture2D(lit,clamp(s,.001,.999));k*=smoothstep(.35,.9,c.a);gl_FragColor=vec4(c.rgb*k*vK,c.a*k);}'})),.5);}
-    // The water was filmed. Two copies half a loop apart take turns, so the loop never shows.
-    if(def.water&&document.getElementById(def.water)){const wm=q.wm=JSON.parse(document.getElementById(def.water).textContent);m.wr.value.set(...wm.rect);const b=await G.raw(def.water+'.mp4'),url=URL.createObjectURL(new Blob([b],{type:'video/mp4'}));for(let i=0;i<2;i++){const v=document.createElement('video');v.muted=v.defaultMuted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.src=url;v.style.cssText='position:fixed;width:2px;height:2px;left:0;top:0;visibility:hidden;pointer-events:none';document.body.appendChild(v);
-        const x=new T.VideoTexture(v);x.colorSpace=T.NoColorSpace;x.minFilter=x.magFilter=T.LinearFilter;x.generateMipmaps=false;m['V'+i].value=x;q.vids.push(v);}
-      await Promise.all(q.vids.map(v=>new Promise(r=>{const z=setTimeout(r,6000);v.onloadeddata=()=>{clearTimeout(z);r();};v.onerror=()=>{clearTimeout(z);r();};})));q.dur=()=>q.vids[0].duration||wm.dur;}
-    grassFor(q);for(const p of G.pools)if(p.place===def.id)waterFor(p,q);
     // What light there is round her: read from the painting itself.
     {const S=[72,29],a=read(im.A,...S),b=read(im.Dk,...S),at=(D,x,y,o)=>{const u=clamp((x-def.x0)/XW*S[0]-.5,0,S[0]-1.01),v=clamp((def.y1-y)/YH*S[1]-.5,0,S[1]-1.01),i=Math.floor(u),j=Math.floor(v),f=u-i,g=v-j;for(let c=0;c<3;c++){const q=(I,J)=>Math.pow(D[(J*S[0]+I)*4+c]/255,2.2);o[c]=(q(i,j)*(1-f)+q(i+1,j)*f)*(1-g)+(q(i,j+1)*(1-f)+q(i+1,j+1)*f)*g;}return o;};q.probe={day:(x,y,o)=>at(a,x,y,o),dusk:(x,y,o)=>at(b,x,y,o)};}
+    // The water was filmed. Two copies half a loop apart take turns, so the loop never shows.
+    if(def.water&&document.getElementById(def.water)){const wm=q.wm=JSON.parse(document.getElementById(def.water).textContent);m.wr.value.set(...wm.rect);const b=await G.raw(def.water+'.mp4'),url=URL.createObjectURL(new Blob([b],{type:'video/mp4'}));for(let i=0;i<2;i++){const v=document.createElement('video');v.muted=v.defaultMuted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';if(!small)v.src=url;v.style.cssText='position:fixed;width:2px;height:2px;left:0;top:0;visibility:hidden;pointer-events:none';document.body.appendChild(v);
+        const x=new T.VideoTexture(v);x.colorSpace=T.NoColorSpace;x.minFilter=x.magFilter=T.LinearFilter;x.generateMipmaps=false;m['V'+i].value=x;q.vids.push(v);}
+      q.film=url;if(!small)await Promise.all(q.vids.map(v=>new Promise(r=>{const z=setTimeout(r,2500);v.onloadeddata=()=>{clearTimeout(z);r();};v.onerror=()=>{clearTimeout(z);r();};})));q.dur=()=>q.vids[0].duration||wm.dur;}
+    grassFor(q);for(const p of G.pools)if(p.place===def.id)waterFor(p,q);
     for(const l of G.lampSpots)if(l[5]===def.id)lamp(q,...l);
     tiles.push(q);for(const l of lamps)for(const p of tiles)if(!l.spots.some(s=>s[0]===p.m)&&Math.abs(l.y-(p.y0+p.y1)/2)<12&&l.x>Math.max(p.x0,p.def.own[0])-l.reach*1.8&&l.x<Math.min(p.x1,p.def.own[1])+l.reach*1.8&&p.lc<10)l.spots.push([p.m,p.lc++]);return q;};
   // The place she is in lends its picture to everything that moves.
   G.enterPlace=(x,y)=>{let best=null,bd=1e9;for(const q of tiles){if(y<q.y0-3||y>q.y1+6)continue;const d=Math.abs(x-(q.x0+XW/2));if(d<bd){bd=d;best=q;}}if(!best||best===G.here)return;G.here=best;G.probe=best.probe;for(const k in M)if(!(k in shared)&&k!=='pool')M[k].value=best.m[k].value;const p=G.pools.find(p=>p.place===best.def.id&&p.b-p.a>1);if(p)setPool(p);G.vidPlay?.();};
   const playing=()=>tiles.filter(q=>q.seen&&q.vids.length);
-  G.vidPlay=()=>tiles.forEach(q=>q.vids.forEach((v,i)=>{if(!q.seen){if(!v.paused)v.pause();}else if(v.paused&&!G.hold){v.currentTime=(q.vids[1-i].currentTime+q.dur()/2)%q.dur();v.play().catch(()=>{});}}));
+  // A phone only holds the films of the place it can see.
+  G.vidPlay=()=>tiles.forEach(q=>q.vids.forEach((v,i)=>{if(small){const on=!!v.getAttribute('src');if(q.seen&&!on){v.src=q.film;}else if(!q.seen&&on){v.pause();v.removeAttribute('src');v.load();q.vf=0;}}if(!q.seen){if(!v.paused)v.pause();}else if(v.paused&&!G.hold){v.currentTime=(q.vids[1-i].currentTime+q.dur()/2)%q.dur();v.play().catch(()=>{});}}));
   // Hidden, because Chrome slows the whole page to the pace of any film it can see.
   for(const e of ['pointerdown','keydown'])addEventListener(e,()=>{if(!G.hold)G.vidPlay();});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!G.hold)G.vidPlay();});
-  G.vidStep=()=>{for(const q of playing()){const v=q.vids[0],ok=v.readyState>=2,D=q.dur(),s=v.currentTime,e=Math.min(s,D-s);q.m.vk.value.set(ok?1:0,1-sstep(.12,.55,e),0);}};
+  G.vidStep=()=>{for(const q of playing()){const v=q.vids[0],ok=v.readyState>=2,D=q.dur(),s=v.currentTime,e=Math.min(s,D-s);q.vf=ok?Math.min(1,(q.vf||0)+.05):0;q.m.vk.value.set(q.vf,1-sstep(.12,.55,e),0);}};
   // For recordings: put the water at an exact moment.
   G.sync=async time=>{for(const q of playing()){const D=q.dur();await Promise.all(q.vids.map((v,i)=>new Promise(r=>{v.pause();const at=(time+i*D/2)%D;const z=setTimeout(r,900);v.onseeked=()=>{clearTimeout(z);r();};v.currentTime=at;})));q.vids.forEach((v,i)=>{q.m['V'+i].value.needsUpdate=true;});}G.vidStep();};
   G.cull=(cam,vh)=>{const hw=vh*cam.aspect/2+2.5,hh=vh/2+2;for(const q of tiles){const on=Math.max(q.x0,q.def.own[0])<cam.position.x+hw&&Math.min(q.x1,q.def.own[1])>cam.position.x-hw&&q.y0<cam.position.y+hh&&q.y1>cam.position.y-hh;q.near.visible=q.leaves.visible=on;if(!!q.seen!==on){q.seen=on;G.vidPlay();}for(const g of q.grass)g.visible=on;for(const w of q.fronts||[])w.visible=on;}const up=cam.position.y>-20;far.visible=sails.visible=up;fore.forEach(f=>f.visible=up);};
@@ -195,7 +196,7 @@ G.build=async(scene,quality)=>{
    q.grass.push(add(new T.Mesh(g,m),front?4:2.5));}};
 
   // ---- The king, seen behind the trees -------------------------------------------
-  const FK=JSON.parse(document.getElementById('fking').textContent),fkT=await G.tex('fking',{aniso:4});fkT.generateMipmaps=false;fkT.minFilter=T.LinearFilter;G.FK=FK;
+  const FK=JSON.parse(document.getElementById('fking').textContent),fkT=await G.tex(G.small&&!document.getElementById('a:fking')?'fking-s':'fking',{aniso:4});fkT.generateMipmaps=false;fkT.minFilter=T.LinearFilter;G.FK=FK;
   const kingM=new T.ShaderMaterial({...over,uniforms:{...U,op:{value:0},fk:{value:fkT},ka:{value:new T.Vector3(0,0,0)},grid:{value:new T.Vector2(FK.c,FK.r)}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:`uniform sampler2D fk;uniform vec3 ka;uniform vec2 grid;uniform float op,uDread;varying vec2 vUv;
     vec4 cell(float i){vec2 u=clamp(vUv,.004,.996);return texture2D(fk,vec2((mod(i,grid.x)+u.x)/grid.x,1.-(floor(i/grid.x+.001)+1.-u.y)/grid.y));}

@@ -67,8 +67,8 @@ const merge=(R,tx,W,H)=>{const rt=new T.WebGLRenderTarget(W,H,{depthBuffer:false
   const u=Object.fromEntries(tx.map((t,i)=>['t'+i,{value:t}])),m=new T.ShaderMaterial({uniforms:u,depthTest:false,depthWrite:false,blending:T.NoBlending,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 v;'+tx.map((_,i)=>`uniform sampler2D t${i};`).join('')+`void main(){gl_FragColor=vec4(${[0,1,2,3].map(i=>i<tx.length?`texture2D(t${i},v).r`:'1.').join(',')});}`});
   const s=new T.Scene(),q=new T.Mesh(new T.PlaneGeometry(2,2),m);q.frustumCulled=false;s.add(q);R.setRenderTarget(rt);R.render(s,new T.OrthographicCamera(-1,1,1,-1,0,1));R.setRenderTarget(null);tx.forEach(t=>{t.dispose();t.image.close?.();});m.dispose();return rt.texture;};
 G.filmLoad=async(R,scene,w,M)=>{
-  const s=w==='lor'&&G.small&&!document.getElementById('a:flor')?'-s':'';                       // half-size sheets for phones
-  const o={linear:true},[c,lf,lb,lh,lt,mx,my,mw]=await Promise.all([G.tex('f'+w+s,{aniso:4}),...['f','b','h','t'].map(n=>G.tex('f'+w+'-'+n+s,o)),...['x','y','w'].map(n=>G.tex('f'+w+'-'+n,o))]);
+  const s=G.small&&!document.getElementById('a:flor')?'-s':'',z=w==='lor'?s:'';                       // half-size sheets for phones
+  const o={linear:true},[c,lf,lb,lh,lt,mx,my,mw]=await Promise.all([G.tex('f'+w+s,{aniso:4}),...['f','b','h','t'].map(n=>G.tex('f'+w+'-'+n+s,o)),...['x','y','w'].map(n=>G.tex('f'+w+'-'+n+z,o))]);
   const lit=merge(R,[lf,lb,lh,lt],lf.w,lf.h),mot=merge(R,[mx,my,mw],mx.w,mx.h);return new Film(scene,M,c,lit,mot);};
 const f4=n=>({value:Array.from({length:n},()=>new T.Vector4())});
 class Film{
