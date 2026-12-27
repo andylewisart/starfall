@@ -19,8 +19,11 @@ module.exports=function build(site){
   const sounds='G.STEPS='+read(world('sound/steps.json'))+';G.MUSIC.day={file:"day.mp3",vol:.34};G.MUSIC.king={file:"king.mp3",vol:.46,again:1};G.MUSIC.mill={file:"mill.mp3",vol:.34};G.MUSIC.court={file:"court.mp3",vol:.34};G.MUSIC.hollow={file:"hollow.mp3",vol:.36};G.MUSIC.home={file:"home.mp3",vol:.38,again:1};G.tune=()=>G.K.t>0&&G.K.t<10.5&&G.zone(G.girl.y)===G.bounds.top?"king":G.woken&&G.homeT>0?"home":({hub:"day"})[G.here?.def.id]||G.here?.def.id||"day";';
   const js=f=>'<script>'+read(f).toString('utf8').replace(/<\/script/gi,'<\\/script')+'</script>\n';
   const data=(n,at)=>'<script type="application/json" id="'+n+'">'+read(at('art',n+'.json'))+'</script>\n';
+  // How big each file is and which come first, so the loading bar tells the truth.
+  const sizes=Object.fromEntries(fs.readdirSync(path.join(out,'art')).map(f=>[f,fs.statSync(path.join(out,'art',f)).size]));
+  const files='G.FIRST='+read(here('art/first.json'))+';G.SIZES='+JSON.stringify(sizes)+';';
   const parts=['water','front','fking','film'].map(n=>data(n,world)).join('')+['water-e','water-w','water-h'].map(n=>data(n,here)).join('')+js(here('../../Bubblebound/Source/three.min.js'))
-    +['kit','level','world','film','bubble','things','sound','play'].map(n=>js(here(n+'.js')).replace('/*SOUNDS*/',()=>sounds)).join('');
+    +['kit','level','world','film','bubble','things','sound','play'].map(n=>js(here(n+'.js')).replace('/*SOUNDS*/',()=>sounds).replace('/*FILES*/',()=>files)).join('');
   const page=read(here('page.html')).toString('utf8');
   if(!page.includes('<!--DATA-->'))throw Error('The page has no place for its scripts');
   fs.writeFileSync(path.join(out,'index.html'),page.replace('<!--DATA-->',()=>parts));

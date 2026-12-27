@@ -19,8 +19,11 @@ module.exports=function build(site){
   const sounds='G.STEPS='+read(here('sound/steps.json'))+';Object.assign(G.MUSIC,{village:{file:"village.mp3",vol:.30},falls:{file:"falls.mp3",vol:.30},ember:{file:"ember.mp3",vol:.32},king:{file:"king.mp3",vol:.46,again:1},home:{file:"home.mp3",vol:.40,again:1}});G.tune=()=>G.K.t>0&&G.K.t<10.5&&G.zone(G.girl.y)===G.bounds.top?"king":G.woken&&G.homeT>0?"home":G.here?.def.id||"village";';
   const js=f=>'<script>'+read(f).toString('utf8').replace(/<\/script/gi,'<\\/script')+'</script>\n';
   const data=(id,file=id)=>'<script type="application/json" id="'+id+'">'+read(here('art',file+'.json'))+'</script>\n';
+  // How big each file is and which come first, so the loading bar tells the truth.
+  const sizes=Object.fromEntries(fs.readdirSync(path.join(out,'art')).map(f=>[f,fs.statSync(path.join(out,'art',f)).size]));
+  const files='G.FIRST='+read(here('art/first.json'))+';G.SIZES='+JSON.stringify(sizes)+';';
   const parts=['fking','film','water-v','water-i','water-c','front'].map(n=>data(n)).join('')+js(here('../../Bubblebound/Source/three.min.js'))
-    +['kit','level','world','film','bubble','elems','team','things','sound','play'].map(n=>js(here(n+'.js')).replace('/*SOUNDS*/',()=>sounds).replace('/*FX*/',()=>'G.FX='+read(here('art/fx.json'))+';')).join('');
+    +['kit','level','world','film','bubble','elems','team','things','sound','play'].map(n=>js(here(n+'.js')).replace('/*SOUNDS*/',()=>sounds).replace('/*FILES*/',()=>files).replace('/*FX*/',()=>'G.FX='+read(here('art/fx.json'))+';')).join('');
   const page=read(here('page.html')).toString('utf8');
   if(!page.includes('<!--DATA-->'))throw Error('The page has no place for its scripts');
   fs.writeFileSync(path.join(out,'index.html'),page.replace('FACES','art/faces.webp').replace('<!--DATA-->',()=>parts));

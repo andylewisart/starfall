@@ -3,15 +3,19 @@
 'use strict';
 /*SOUNDS*/
 const T=THREE,{U,damp,clamp,sstep}=G,$=id=>document.getElementById(id),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
-const say=s=>{const b=$('bar');if(b)b.style.width=s+'%';};
 try{
 const touch=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,small=G.small=touch||/[?&]small/.test(location.search);
 const canvas=$('c'),R=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',stencil:false});
 R.shadowMap.enabled=false;R.toneMapping=T.NoToneMapping;R.autoClear=true;R.setClearColor(0x14101f,1);G.floatLinear=!!R.extensions.get('OES_texture_float_linear');
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(30,16/9,.5,220),VH0=8.7;
-const film=JSON.parse($('film').textContent);let got=0;G.onGot=()=>say(6+Math.min(80,++got*3));
+const film=JSON.parse($('film').textContent);
+// The bar follows what has really arrived. A slow connection is told how much is left, and offered the phone's smaller pictures.
+const loaded=(()=>{const L=G.load,web=L&&G.FIRST,a=$('amt'),t0=performance.now();let got=0,top=0,end=false;const say=s=>{const b=$('bar');top=Math.max(top,s);if(b)b.style.width=top+'%';};
+  if(!web){G.onGot=()=>say(4+84*Math.min(1,++got/90));return s=>say(s);}
+  G.firstLoad(small);const mb=n=>(n/1e6).toFixed(0),draw=()=>{if(end)return;const k=Math.min(1,L.got/L.of),s=(performance.now()-t0)/1000;say(2+88*k);a.textContent=k>=1?'Almost ready':L.stuck?'The connection stopped. Trying again…':mb(L.got)+' of '+mb(L.of)+' MB';if(!small&&s>8&&k<1&&s/Math.max(k,.01)*(1-k)>25)$('lighter').hidden=false;};L.tick=draw;const z=setInterval(draw,1000);draw();
+  return s=>{if(s>=88&&!end){end=true;a.textContent='Almost ready';$('lighter').hidden=true;clearInterval(z);L.tick=null;}say(Math.max(s,90));};})();
 await G.build(scene,small?.6:1);G.bubbleBuild(scene);await G.thingsBuild(scene,G.places[0].id);
-const FL=await G.filmLoad(R,scene,'lor',film.lor);for(const p of G.team)p.film=await G.filmLoad(R,scene,p.id,film[p.id]);say(88);
+const FL=await G.filmLoad(R,scene,'lor',film.lor);for(const p of G.team)p.film=await G.filmLoad(R,scene,p.id,film[p.id]);loaded(88);await new Promise(r=>setTimeout(r,40));
 const girl=G.girl={x:G.start.x,y:G.start.y,vx:0,vy:0,face:1,ground:true,cast:0,fear:0,still:0,air:0,land:0,wet:0,coyote:0,buf:0,look:0};
 const W={x:0,y:0,z:0,on:1,power:1};
 
@@ -213,11 +217,11 @@ Object.assign(G,{mOut,mShaft,step,render,setMode:()=>{},size,cam,R,keys,hit,pad,
   document.querySelectorAll('#pads button,#who button').forEach(b=>{const k=b.dataset.k,face=/^d\d$/.test(k),up=()=>{keys[k]=false;if(!face)b.classList.remove('on');};b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;hit[k]=true;if(!face)b.classList.add('on');});for(const n of ['pointerup','pointercancel','pointerleave'])b.addEventListener(n,up);});
   addEventListener('contextmenu',e=>{if(document.body.classList.contains('touch'))e.preventDefault();});}
 
-vh=clamp((13.2/Math.max(.5,cam.aspect)),VH0,11.6);for(let i=0;i<90;i++)step(1/60);say(93);
+vh=clamp((13.2/Math.max(.5,cam.aspect)),VH0,11.6);for(let i=0;i<90;i++)step(1/60);loaded(93);
 // Draw every place once behind the curtain, so nothing has to be prepared while playing.
 {const x0=girl.x,y0=girl.y,px=new Uint8Array(4),gl=R.getContext();for(const [x,y] of [...(G.visit||[[-6,G.TOP],[4,G.TOP],[13,G.TOP]]),[x0,y0]]){girl.x=camX=x;girl.y=y;camY=y+2;step(1/60);U.uDread.value=.5;G.king.position.set(x,y+2,-6);G.king.material.uniforms.op.value=1;R.compile(scene,cam);render();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);await new Promise(r=>setTimeout(r));}
   G.lamps.forEach(l=>{l.on=false;l.lit=0;});G.woken=false;G.trip=null;G.at(x0,y0);girl.y=y0;U.uDread.value=0;for(let i=0;i<120;i++)step(1/60);}
-G.camNow=()=>camX;G.hud();G.pickHud();render();say(100);G.vidPlay();$('load').classList.add('gone');document.body.classList.add('ready');G.live=true;
+G.camNow=()=>camX;G.hud();G.pickHud();render();loaded(100);G.vidPlay();$('load').classList.add('gone');document.body.classList.add('ready');G.live=true;
 let last=performance.now(),bad=0,frames=0,since=last;
 const loop=now=>{requestAnimationFrame(loop);if(G.hold)return;let dt=Math.min(.05,(now-last)/1000);const raw=now-last;last=now;if(dt<=0)return;
   const n=dt>.024?2:1;for(let i=0;i<n;i++)step(dt/n);fade=Math.min(1,fade+dt*1.2);render();
@@ -229,5 +233,5 @@ mOut.uniforms.fade.value=1;requestAnimationFrame(loop);
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();G.hold=true;const l=$('load');l.classList.remove('gone');l.innerHTML='<p>This device ran out of room for the picture.</p><p><a href="" style="color:#ffb648">Start again</a></p>';});
 // The rest of the level arrives while she is already playing.
 const rest=async()=>{const nap=()=>new Promise(r=>setTimeout(r,G.hold?0:30));for(const p of G.places.slice(1))for(let n=0;n<3;n++){try{const q=await G.addPlace(p);for(const t of Object.values(q.im)){await nap();R.initTexture(t);}await G.thingsBuild(scene,p.id);await nap();R.compile(scene,cam);G.hud();break;}catch(e){console.error(e);await new Promise(r=>setTimeout(r,3000));}}G.ready=true;setTimeout(()=>G.say('start'),900);};rest();
-}catch(e){console.error(e);$('load').innerHTML='<p>This page could not start: '+String(e.message||e).replace(/[<&]/g,'')+'</p>';}
+}catch(e){console.error(e);$('load').innerHTML='<p>This page could not start: '+String(e.message||e).replace(/[<&]/g,'')+'</p><p><a href="">Try again</a></p>';}
 })(window.W);
