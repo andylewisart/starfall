@@ -185,7 +185,7 @@ const poseFilm=dt=>{const g=girl,m=FM,sp=Math.abs(g.vx),want=m.want,f=FL.now.c?t
 /*FILMED-END*/
 // The same lanterns, sun and sky as the filmed pair see them; the light in the air is read from the painting round her.
 const LK=G.LK={lamp:4.2,star:.9,sun:3.5,sky:1.04};const pa=[0,0,0],pb=[0,0,0],air=[1,1,1];
-const lightFilm=dt=>{const L=G.filmLight,M=G.mural;const n=G.NL_LAMPS-1,dk=Math.max(U.uDread.value,girl.hid?1:0,U.uIn.value);let li=0;const near=(x,y,k,c,m)=>{if(li<n){L.lp.value[li].set(x,y,.42,k);L.lc.value[li].set(c).multiplyScalar(m);li++;}};for(const q of G.bubbles)if(q.lit>.02)near(q.x,q.y,q.lit,0xffb055,2.6*(.42+.58*dk));for(const q of G.lamps)if(q.lit>.01&&Math.hypot(q.pos.x-girl.x,q.pos.y-girl.y)<8)near(q.pos.x,q.pos.y,q.L.intensity/17,0xff9a45,LK.lamp*(.42+.58*dk));for(const q of G.glows||[])if(q.k>.01)near(q.x,q.y,q.k,q.c,q.m);while(li<n)L.lp.value[li++].set(0,-99,0,0);L.lp.value[n].set(W.x,W.y,.36,wandF);L.lc.value[n].set(0xffd68a).multiplyScalar(LK.star);
+const lightFilm=dt=>{const L=G.filmLight,M=G.mural;const n=G.NL_LAMPS-1,dk=Math.max(U.uDread.value,girl.hid?1:0,U.uIn.value);let li=0;const near=(x,y,k,c,m)=>{if(li<n){L.lp.value[li].set(x,y,.42,k);L.lc.value[li].set(c).multiplyScalar(m);li++;}};for(const q of G.bubbles)if(q.lit>.02)near(q.x,q.y,q.lit,0xffb055,2.6*(.42+.58*dk));for(const q of G.lamps)if(q.lit>.01&&Math.hypot(q.pos.x-girl.x,q.pos.y-girl.y)<8)near(q.pos.x,q.pos.y,q.L.intensity/17,q.post?0xff9a45:0x6aa8ff,LK.lamp*(q.post?1:.7)*(.42+.58*dk));for(const q of G.glows||[])if(q.k>.01)near(q.x,q.y,q.k,q.c,q.m);while(li<n)L.lp.value[li++].set(0,-99,0,0);L.lp.value[n].set(W.x,W.y,.36,wandF);L.lc.value[n].set(0xffd68a).multiplyScalar(LK.star);
   G.probe.day(girl.x,girl.y+1.0,pa);G.probe.dusk(girl.x,girl.y+1.0,pb);const k=G.here.def.dim>.05?G.here.def.dim*(1-woke(girl.x,girl.y)):Math.max(U.uDread.value*(1-.9*woke(girl.x,girl.y)),.85*G.shade(girl.x,girl.y+1));for(let i=0;i<3;i++)air[i]=damp(air[i],pa[i]*(1-k)+pb[i]*k,5,dt);const l=air[0]*.3+air[1]*.6+air[2]*.1;
   // Half the colour of the place, and brighter where the place is bright.
   const b=(.80+Math.min(.65,l*1.7))*(1-.46*k)*(girl.hid?(G.K.t>=0&&!G.woken?1.18:.62):1),c=i=>.5+.5*air[i]/(l+.05);const sky=[1.10,1.02,.98],nt=[.62,.72,1.25];L.amb.value.setRGB(...[0,1,2].map(i=>b*LK.sky*c(i)*(sky[i]*(1-k)+nt[i]*k)));L.low.value.setRGB(...[0,1,2].map(i=>b*LK.sky*c(i)*[.62,.60,.34][i]*(1-.6*k)));
@@ -200,7 +200,7 @@ const step=dt=>{time+=dt;U.uT.value=time;readPad();
   if(hit.help){help=!help;document.body.classList.toggle('nohelp',!help);}if(hit.fps)document.body.classList.toggle('fps');
   G.kingStep(dt,camX,camY);G.cardKeys(hit,pad);
   // After a hit she flickers, and nothing can touch her.
-  girl.red=damp(girl.red||0,0,5,dt);G.manual=Math.max(0,(G.manual||0)-dt);if(FL.u.flash)FL.u.flash.value=girl.red*.8+(girl.inv>0?.22+.22*Math.sin(time*32):0);
+  girl.red=damp(girl.red||0,0,5,dt);if(FL.u.flash)FL.u.flash.value=girl.red*.8+(girl.inv>0?.22+.22*Math.sin(time*32):0);
   G.glows.length=0;stepGirl(dt);G.bubbleStep(dt,time,girl);G.teamStep(dt,time,girl,hit);pp=G.pip;poseFilm(dt);stepWand(dt);G.levelStep?.(dt,time,girl,pp,W);G.soundStep(dt);G.want=G.tune?.()??'';
   // The grass she stands on closes over her boots; every other blade stays behind her.
   {const s=G.stand.value;if(girl.ground){if(Math.abs(s.x-girl.y)>.06){s.x=girl.y;s.y=0;}s.y=Math.min(1,s.y+dt/.09);}else if(Math.abs(girl.y-s.x)>.22)s.y=0;else s.y=Math.max(0,s.y-dt/.12);}
@@ -208,9 +208,9 @@ const step=dt=>{time+=dt;U.uT.value=time;readPad();
   {const pl=G.poolAt(girl.x,girl.y,.25),inW=!!pl&&girl.y<pl.level,f=G.wetU.feet.value;f.set(girl.x,girl.y,.20+Math.min(.12,Math.abs(girl.vx)*.03),damp(f.w,inW?1:0,inW?14:9,dt));}
   safe=damp(safe,girl.hid?1:0,2.2,dt);G.lampStep(dt,time,girl,pp);lightFilm(dt);G.waterStep(dt,time);G.bladeStep(dt);G.leafStep(dt,time,girl);G.flyStep(dt,time,camX,W,girl.y);G.partStep(dt);
   // The camera leads her a little, sinks into the cave with her and draws back for him.
-  const fear=G.K.t>1?1:0,wide=clamp((13.2/Math.max(.5,cam.aspect)),VH0,11.6),tv=G.zoom||(G.focus?.vh?Math.max(wide,G.focus.vh):girl.hid?8.2:fear?Math.max(wide,10.4):G.rush?Math.max(wide,Math.min(11.2,23.6/cam.aspect)):wide);vh=G.zoom||damp(vh,tv,G.focus?1.8:1.3,dt);const half=Math.min(vh/2*cam.aspect,G.XW/2-.1);
-  camX=G.zoom?girl.x+(G.zx||0):G.trip?.swap&&G.trip.t<.02?girl.x:damp(camX,G.focus?.x!==undefined?G.focus.x:girl.x+(G.lead=damp(G.lead||0,girl.face*1.0,1.1,dt))+girl.vx*.10,G.focus?2.2:G.back>0?3:7.5,dt);G.back=G.focus?1.2:Math.max(0,(G.back||0)-dt);const Z=G.zone(girl.y);const mg=G.sunk?.45:.12;camX=clamp(camX,Z.x0+mg+half,Math.max(Z.x0+mg+half,Z.x1-mg-half));
-  G.camUp=Math.max(0,(G.camUp||0)-dt);const gap=G.flood.L>-5?girl.y-G.flood.L:99,ty=G.focus?.y!==undefined?G.focus.y:girl.y+(girl.hid?(G.K.t>=0&&!G.woken?1.95:1.5):G.rush?2.7-clamp((7.5-gap)/3.5,0,1)*1.35:2.15);girl.kick=damp(girl.kick||0,0,9,dt);camY=G.zoom?girl.y+(G.zy??.85):damp(camY,ty,G.rush?4.6:girl.ground?4.2:2.4,dt);if(!G.zoom)camY=clamp(camY,Z.y0+.10+vh/2,Z.y1-.10-vh/2);
+  const fear=G.K.t>1?1:0,wide=clamp((13.2/Math.max(.5,cam.aspect)),VH0,11.6),tv=G.zoom||(G.focus?.vh?Math.max(wide,G.focus.vh):girl.hid?8.2:fear?Math.max(wide,10.4):G.rush?Math.max(wide,Math.min(12.4,23.6/cam.aspect)):wide);vh=G.zoom||damp(vh,tv,G.focus?1.8:1.3,dt);const half=Math.min(vh/2*cam.aspect,G.XW/2-.1);
+  camX=G.zoom?girl.x+(G.zx||0):G.trip?.swap&&G.trip.t<.02?girl.x:damp(camX,G.focus?.x!==undefined?G.focus.x:girl.x+(G.lead=damp(G.lead||0,girl.face*1.0,1.1,dt))+girl.vx*.10,G.focus?2.2:G.back>0?3:7.5,dt);G.back=G.focus?1.2:Math.max(0,(G.back||0)-dt);const Z=G.zone(girl.y);const mg=G.sunk?.45:G.rush||G.focus?.30:.12;camX=clamp(camX,Z.x0+mg+half,Math.max(Z.x0+mg+half,Z.x1-mg-half));
+  G.camUp=Math.max(0,(G.camUp||0)-dt);const gap=G.flood.L>-5?girl.y-G.flood.L:99,ty=G.focus?.y!==undefined?G.focus.y:girl.y+(girl.hid?(G.K.t>=0&&!G.woken?1.95:1.5):G.rush?2.5-clamp((9.5-gap)/3.5,0,1)*1.75:2.15);girl.kick=damp(girl.kick||0,0,9,dt);camY=G.zoom?girl.y+(G.zy??.85):damp(camY,ty,G.rush?4.6:girl.ground?4.2:2.4,dt);if(!G.zoom)camY=clamp(camY,Z.y0+.10+vh/2,Z.y1-.10-vh/2);
   const D=vh/2/Math.tan(cam.fov*Math.PI/360);G.shake=Math.max(0,(G.shake||0)-dt*1.5);const sk=G.shake*G.shake*.22;cam.position.set(camX+(G.zoom?0:Math.sin(time*.23)*.04)+Math.sin(time*71)*sk,camY-girl.kick*.10+Math.sin(time*83+1)*sk,D);cam.updateMatrixWorld();G.lens(cam,vh);G.cull(cam,vh);
   mOut.uniforms.dread.value=U.uDread.value*(1-.8*safe);mOut.uniforms.fade.value=(G.hold?1:fade)*(1-(G.veil||0));
   for(const k in hit)hit[k]=false;};
@@ -232,7 +232,7 @@ Object.assign(G,{mOut,mShaft,step,render,setMode:()=>{},size,cam,R,keys,hit,pad,
 vh=clamp((13.2/Math.max(.5,cam.aspect)),VH0,11.6);for(let i=0;i<90;i++)step(1/60);loaded(93);
 // Draw every place once behind the curtain, so nothing has to be prepared while playing.
 {const x0=girl.x,y0=girl.y,px=new Uint8Array(4),gl=R.getContext();for(const [x,y] of [...(G.visit||[[-6,0],[4,4]]),[x0,y0]]){girl.x=camX=x;girl.y=y;camY=y+2;step(1/60);R.compile(scene,cam);render();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);await new Promise(r=>setTimeout(r));}
-  G.lamps.forEach(l=>{l.on=false;l.lit=0;});G.woken=false;G.trip=null;G.at(x0,y0);girl.y=y0;U.uDread.value=0;for(let i=0;i<120;i++)step(1/60);}
+  G.lamps.forEach(l=>{l.on=!l.post;l.lit=l.post?0:1;});G.woken=false;G.trip=null;G.at(x0,y0);girl.y=y0;U.uDread.value=0;for(let i=0;i<120;i++)step(1/60);}
 G.camNow=()=>camX;G.hud();G.pickHud();render();loaded(100);G.vidPlay();$('load').classList.add('gone');document.body.classList.add('ready');G.live=true;
 let last=performance.now(),bad=0,frames=0,since=last;
 const loop=now=>{requestAnimationFrame(loop);if(G.hold)return;let dt=Math.min(.05,(now-last)/1000);const raw=now-last;last=now;if(dt<=0)return;
