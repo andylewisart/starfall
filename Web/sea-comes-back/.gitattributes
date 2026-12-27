@@ -1,0 +1,3 @@
+# The Pages build needs the actual film even without LFS enabled.
+*.mp4 -filter -diff -merge -text
+*.webp binary

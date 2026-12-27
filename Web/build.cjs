@@ -59,4 +59,5 @@ require('./living-world/build.cjs')(site);
 require('./three-lost-lights/build.cjs')(site);
 require('./three-cold-kettles/build.cjs')(site);
 require('./three-brass-locks/build.cjs')(site);
+require('./sea-comes-back/build.cjs')(site);
 require('./family.cjs').publish(site, publishAsset);
