@@ -1,9 +1,9 @@
 // The Three Lost Lights: the living world glade built out into a full level.
-// It borrows the characters, the distance and the glade's water from ../living-world and changes nothing there.
+// It borrows the characters, and the distance from ../living-world and changes nothing there.
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 const here=(...p)=>path.join(__dirname,...p),world=(...p)=>here('../living-world',...p);
-const SHARED=/^(far|far-d|front|sails|lamps|king|fking|flor.*|fpip.*|water)\.(webp|mp4)$/;
+const SHARED=/^(far|far-d|front|sails|lamps|king|fking|flor.*|fpip.*)\.webp$/;
 module.exports=function build(site){
   const out=path.join(site,'three-lost-lights');fs.mkdirSync(path.join(out,'art'),{recursive:true});
   const read=f=>{const d=fs.readFileSync(f);if(!d.length||d.toString('ascii',0,7)==='version')throw Error('Missing full asset '+f);return d;};
@@ -22,7 +22,7 @@ module.exports=function build(site){
   // How big each file is and which come first, so the loading bar tells the truth.
   const sizes=Object.fromEntries(fs.readdirSync(path.join(out,'art')).map(f=>[f,fs.statSync(path.join(out,'art',f)).size]));
   const files='G.FIRST='+read(here('art/first.json'))+';G.SIZES='+JSON.stringify(sizes)+';';
-  const parts=['water','front','fking','film'].map(n=>data(n,world)).join('')+['water-e','water-w','water-h'].map(n=>data(n,here)).join('')+js(here('../../Bubblebound/Source/three.min.js'))
+  const parts=['fking','film'].map(n=>data(n,world)).join('')+['front','water','water-e','water-w','water-h'].map(n=>data(n,here)).join('')+js(here('../../Bubblebound/Source/three.min.js'))
     +['kit','level','world','film','bubble','things','sound','play'].map(n=>js(here(n+'.js')).replace('/*SOUNDS*/',()=>sounds).replace('/*FILES*/',()=>files)).join('');
   const page=read(here('page.html')).toString('utf8');
   if(!page.includes('<!--DATA-->'))throw Error('The page has no place for its scripts');

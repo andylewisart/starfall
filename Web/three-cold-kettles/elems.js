@@ -34,11 +34,11 @@ const softStep=dt=>{for(let i=0;i<SN;i++){const q=SP[i];if(q.t>0){q.t-=dt;const 
 
 // ---- Filmed breath and water, kept as small sheets --------------------------------------------------------------------------
 const fxPool=[];const fxPlay=(name,o)=>{const M=G.FX?.[name];if(!M)return null;let q=fxPool.find(q=>q.free&&q.name===name);
-  if(!q){const m=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({...over,blendSrc:T.OneFactor,uniforms:{...U,...G.mural,map:{value:tx['fx-'+name]},ka:{value:new T.Vector3()},grid:{value:new T.Vector2(M.c,M.r)},op:{value:1},add:{value:name==='fire'?1:0}},vertexShader:VC,
+  if(!q){const m=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({...over,side:T.DoubleSide,blendSrc:T.OneFactor,uniforms:{...U,...G.mural,map:{value:tx['fx-'+name]},ka:{value:new T.Vector3()},grid:{value:new T.Vector2(M.c,M.r)},op:{value:1},add:{value:name==='fire'?1:0}},vertexShader:VC,
     fragmentShader:G.LOOK+`uniform sampler2D map;uniform vec3 ka;uniform vec2 grid;uniform float op,add;varying vec2 vUv;vec3 cell(float i){vec2 u=clamp(vUv,.004,.996);return texture2D(map,vec2((mod(i,grid.x)+u.x)/grid.x,1.-(floor(i/grid.x+.001)+1.-u.y)/grid.y)).rgb;}
-      void main(){vec3 c=mix(cell(ka.x),cell(ka.y),ka.z);float m=max(c.r,max(c.g,c.b));vec2 e=smoothstep(vec2(0.),vec2(.04,.05),vUv)*smoothstep(vec2(1.),vec2(.78,.93),vUv);float f=op*e.y*e.x;if(add>.5){gl_FragColor=vec4(c*vec3(2.3,1.9,1.7)*f,m*.35*f);return;}
+      void main(){vec3 c=mix(cell(ka.x),cell(ka.y),ka.z);float m=max(c.r,max(c.g,c.b));vec2 e=smoothstep(vec2(0.),vec2(.04,.05),vUv)*smoothstep(vec2(1.),vec2(.78,.93),vUv);float f=op*e.y*e.x;if(add>.5){float dk=gone(vWp.xy),b=smoothstep(.04,.5,m);vec3 o=mix(pow(c,vec3(1.25))*vec3(1.55,1.12,.8),c*vec3(2.3,1.9,1.7),dk);gl_FragColor=vec4(o*f,mix(b*.96,m*.35,dk)*f);return;}
       float k=gone(vWp.xy),a=smoothstep(.02,.42,m)*f;vec3 l=mix(vec3(1.08,1.02,1.),vec3(.12,.175,.33),k)+vec3(1.,.5,.2)*lamps(vWp.xy).r*.42;vec3 o=c/max(m,.05)*mix(.55,1.12,smoothstep(.05,.8,m))*l;gl_FragColor=vec4(o*a,a);}`}));m.frustumCulled=false;scene.add(m);q={m,u:m.material.uniforms,name};fxPool.push(q);}
-  Object.assign(q,{free:false,t:0,M,loop:null,rate:1,op:1,...o});q.m.visible=true;q.m.renderOrder=o.order||4.7;fxPose(q);return q;};
+  Object.assign(q,{free:false,dead:false,from:0,place:null,t:0,M,loop:null,rate:1,op:1,...o});q.m.visible=true;q.m.renderOrder=o.order||4.7;fxPose(q);return q;};
 const fxPose=q=>{const M=q.M;let f=q.t*M.fps*q.rate+(q.from||0);if(q.loop&&f>q.loop[1]){f=q.loop[0]+(f-q.loop[0])%(q.loop[1]-q.loop[0]);}const i=Math.min(Math.floor(f),M.n-1);q.u.ka.value.set(i,q.loop&&i+1>=q.loop[1]?q.loop[0]:Math.min(i+1,M.n-1),clamp(f-i,0,1));q.u.op.value=q.op*(q.loop?1:1-sstep(.55,1,f/M.n));q.frame=f;q.place?.(q);};
 const fxStep=dt=>{for(const q of fxPool){if(q.free)continue;q.t+=dt;fxPose(q);if(q.dead||!q.loop&&q.frame>=q.M.n-1){q.free=true;q.m.visible=false;}}};
 // A stream out of a dragon's mouth, from here to there.
@@ -139,7 +139,7 @@ const winds=[];const windLine=(x,y,f,ang=0)=>{let q=winds.find(q=>q.free);if(!q)
 const windStep=dt=>{for(const q of winds){if(q.free)continue;q.t+=dt/.75;q.u.a.value=q.t;if(q.t>=1.25){q.free=true;q.m.visible=false;}}};
 G.gustAt=(x,y,f,down)=>{windLine(x,y,down?1:f,down?-PI/2:0);sfx('wind',down?.30:.42,rnd(.95,1.08));U.uGust.value=Math.max(U.uGust.value,down?.2:.5);for(let i=0;i<12;i++){const a=rnd(-.35,.35);if(down)G.soft(x+rnd(-.4,.4),y+rnd(-.2,.3),rnd(-1.2,1.2),rnd(-3.4,-1),.12,.5,rnd(.4,.8),.34);else{G.soft(x+rnd(0,.6)*f,y+a,f*rnd(3,7),a*2,.10,.55,rnd(.5,.9),.26);}}
   if(!down){for(const s of SP)if(s.t>0&&(s.x-x)*f>-.3&&(s.x-x)*f<5&&Math.abs(s.y-y)<1.8)s.vx+=f*rnd(2,4);for(const q of G.lamps)if(!q.post&&(q.pos.x-x)*f>0&&(q.pos.x-x)*f<5&&Math.abs(q.pos.y-y)<2)q.v+=f*2.4;}};
-G.streamFx=stream;G.addSteam=addSteam;G.addCloud=addCloud;G.addIce=addIce;G.addCol=addCol;G.freezeFalls=freezeFalls;
+G.fxAll=()=>fxPool;G.streamFx=stream;G.addSteam=addSteam;G.addCloud=addCloud;G.addIce=addIce;G.addCol=addCol;G.freezeFalls=freezeFalls;
 G.elemsBuild=async(sc,id)=>{scene=sc;if(id==='village'){await G.loadTx(['puffs','charms','slab','pillar','steps','cloud',...Object.keys(G.FX||{}).map(k=>'fx-'+k)]);softBuild();}if(id==='falls'){await G.loadTx(['icefall']);fallsBuild();}};
 // Things that happen a moment later, in the game's own time.
 const later=[];G.after=(t,f)=>later.push({t,f});const laterStep=dt=>{for(const q of later)q.t-=dt;for(let i=0;i<later.length;i++)if(later[i].t<=0){later.splice(i--,1)[0].f();}};

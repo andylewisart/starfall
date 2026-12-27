@@ -4,9 +4,9 @@
 const LOW=-3.02,TOP=-.25,HY=-40;Object.assign(G,{LOW,TOP,HY});
 // Places. Each has its own painting, 36 units wide; `own` is the part of the world it draws. Neighbours share a strip that is the same in both.
 G.places=[
- {id:'hub',art:'hub',x0:-13,y1:9,own:[-13,23.05],water:'water'},
+ {id:'hub',art:'hub',x0:-13,y1:9,own:[-13,23.05],water:'water',fall:[3.05,1.1,1.8,-99]},
  {id:'court',art:'court',x0:-43.6,y1:9,own:[-99,-10.3],water:'water-w'},
- {id:'mill',art:'mill',x0:17.6,y1:9,own:[20.3,99],water:'water-e'},
+ {id:'mill',art:'mill',x0:17.6,y1:9,own:[20.3,99],water:'water-e',fall:[-.68,.8,3.3,-2.45]},
  {id:'hollow',art:'hollow',x0:-13,y1:9+HY,own:[-99,99],water:'water-h',under:true}];
 G.bounds={far:{x0:-43.6,x1:53.6,y0:-5.4,y1:9},top:{x0:-13,x1:23,y0:-5.4,y1:9,min:-12.55,max:22.5},hollow:{x0:-13,x1:23,y0:-5.4+HY,y1:9+HY,min:-12.5,max:22.2}};
 G.full={min:-42.7,max:52.3};                                          // once the neighbours have loaded

@@ -7,7 +7,7 @@ const NL=G.NL=9;                                                    // small lig
 G.scr={value:new T.Vector2(1600,900)};G.lit={value:null};
 // What every painted surface needs. Each place has its own set; the characters use the set of the place they are in.
 const V4=(...a)=>new T.Vector4(...a),shared={uH:{value:null},wk:{value:V4(0,-99,-9,0)},Fl:{value:Array.from({length:NL},()=>V4(0,-99,.4,0))},Fc:{value:Array.from({length:NL},()=>new T.Color(0))}};
-const mural=()=>({A:{value:null},Dk:{value:null},Gl:{value:null},Mk:{value:null},Zk:{value:null},V0:{value:null},V1:{value:null},vk:{value:new T.Vector3(0,0,0)},wr:{value:V4(0,0,1,1)},MB:{value:V4(-13,9,XW,YH)},under:{value:0},own:{value:new T.Vector2(-99,99)},pool:{value:V4(999,1000,0,-1)},Lp:{value:Array.from({length:10},()=>V4(0,-99,1,0))},...shared});
+const mural=()=>({A:{value:null},Dk:{value:null},Gl:{value:null},Mk:{value:null},Zk:{value:null},V0:{value:null},V1:{value:null},vk:{value:new T.Vector3(0,0,0)},wr:{value:V4(0,0,1,1)},wf:{value:V4(0,1,1,99)},MB:{value:V4(-13,9,XW,YH)},under:{value:0},own:{value:new T.Vector2(-99,99)},pool:{value:V4(999,1000,0,-1)},Lp:{value:Array.from({length:10},()=>V4(0,-99,1,0))},...shared});
 const M=G.mural=mural();
 const LOOK=G.LOOK=G.COMMON+G.NOISE+`
 #ifdef VTX
@@ -15,7 +15,7 @@ const LOOK=G.LOOK=G.COMMON+G.NOISE+`
 #else
 #define TX(s,u,b) texture2D(s,u,b)
 #endif
-uniform sampler2D A,Dk,Gl,Mk,Zk,V0,V1,uH;uniform vec3 vk;uniform vec4 wr,pool,MB,wk,Lp[10],Fl[${NL}];uniform vec3 Fc[${NL}];uniform float under;
+uniform sampler2D A,Dk,Gl,Mk,Zk,V0,V1,uH;uniform vec3 vk;uniform vec4 wf,wr,pool,MB,wk,Lp[10],Fl[${NL}];uniform vec3 Fc[${NL}];uniform float under;
   vec2 muv(vec2 P){return vec2((P.x-MB.x)/MB.z,1.-(MB.y-P.y)/MB.w);}
   vec3 lin(vec3 c){return pow(max(c,0.),vec3(2.2));}
   float soft(vec2 p){return noise(p)*.62+noise(p*2.17+4.3)*.38;}
@@ -24,12 +24,18 @@ uniform sampler2D A,Dk,Gl,Mk,Zk,V0,V1,uH;uniform vec3 vk;uniform vec4 wr,pool,MB
   float relief(vec2 uv){return textureLod(Zk,uv,0.).r*1.5-1.;}
   float gone(vec2 P){float cl=smoothstep(.50,.80,soft(P*vec2(.085,.11)+vec2(uT*.035,uT*.008)))*.42;float w=woke(P);if(under>.5)return .84*(1.-w);return (1.-(1.-clamp(uDread*.90,0.,1.))*(1.-.92*kingAt(vec3(P,0.)))*(1.-cl))*(1.-.90*w);}
   vec3 lamps(vec2 P){float g=0.;for(int i=0;i<10;i++){vec2 d=(P-Lp[i].xy)*vec2(1.,1.12);g+=Lp[i].w*exp(-dot(d,d)/(Lp[i].z*Lp[i].z));}return vec3(g);}
+  // Two copies of the film take turns, but never all at once: in falling water the change rides down with the water itself,
+  // each strand in its own time, and on a pool it spreads in patches. vk: film shown, place in the loop 0..1, length. wf: top of the fall, speed there, pull, foot.
+  float turn1(float T,float f){return 1.-smoothstep(T,T+f,vk.y)+smoothstep(T+.5,T+.5+f,vk.y);}
+  float turns(vec2 P){float pool1=turn1(.06+.24*noise(P*vec2(.9,1.9)+7.),.14),k=smoothstep(wf.w+.5,wf.w-.1,P.y);if(k>.99)return pool1;
+    float h=max(wf.x-P.y,0.),s=((sqrt(wf.y*wf.y+2.*wf.z*h)-wf.y)/(wf.z*vk.z)+.24*noise(vec2(P.x*3.1,3.7))+.05*noise(vec2(P.x*9.,h*.4)))/.26,c=fract(s);
+    return mix(mix(turn1(.115+c*.26,.06),turn1(.115+(c-1.)*.26,.06),smoothstep(.7,1.,c)),pool1,k);}
   // The picture at P in the light of this moment. sharp: 1 for the mural itself.
   vec4 look(vec2 P,vec2 uv,vec4 m,float bias){
     vec4 a=TX(A,uv,bias);vec3 lo=TX(A,uv,bias+1.7).rgb,day=a.rgb,dk=TX(Dk,uv,bias).rgb;dk*=clamp((day+.012)/(lo+.012),.55,1.7);
     if(m.r>.004){vec2 q=(uv-wr.xy)/wr.zw;
       vec2 tk=vec2((P.x-pool.x)/(pool.y-pool.x),clamp((pool.z-P.y)/(pool.z-pool.w),0.,1.));float inP=step(0.,tk.x)*step(tk.x,1.)*smoothstep(.0,.08,tk.y)*smoothstep(1.,.86,tk.y)*step(pool.w,P.y);vec4 H=texture2D(uH,tk)*inP;
-      q+=clamp(vec2(H.g*.16,H.b*.22)*(.35+tk.y),-.035,.035);vec3 v=mix(TX(V0,q,bias).rgb,TX(V1,q,bias).rgb,vk.y);v=lin(v);float gl=dot(v,vec3(.3,.6,.1));
+      q+=clamp(vec2(H.g*.16,H.b*.22)*(.35+tk.y),-.035,.035);vec3 v=mix(TX(V0,q,bias).rgb,TX(V1,q,bias).rgb,turns(P));v=lin(v);float gl=dot(v,vec3(.3,.6,.1));
       vec3 dv=v*clamp((TX(Dk,uv,3.).rgb+.004)/(TX(A,uv,4.).rgb+.004),0.,1.4);float hi=max(0.,H.g*2.6-H.b*1.8);v+=vec3(1.,.93,.80)*hi*.55;dv+=vec3(.35,.45,.75)*hi*.30;
       day=mix(day,v,m.r*vk.x);dk=mix(dk,dv,m.r*vk.x);}
     float k=gone(P);vec3 c=mix(day,dk,k);
@@ -70,8 +76,8 @@ G.build=async(scene,quality)=>{
     const W=Math.max(vw+Math.min(R0*.46,14),(vh+.9)*2.5),H=W/2.5;farU.cn.value.set(nx,ny);const fx=cam.position.x-nx*(W-vw)/2*k,fy=cam.position.y-ny*(H-vh)/2*k;far.scale.set(W*k,H*k,1);far.position.set(fx,fy,-DEPTH);
     const shear=nx*.030*Math.pow(G.sstep(.72,0,MILL[1]),2);sails.scale.set(MILL[2]*W*k*.62,MILL[3]*H*k*.62,1);sails.position.set(fx+(MILL[0]-shear-.5)*W*k,fy+(MILL[1]-.5)*H*k,-DEPTH);sails.rotation.z=sailA;
     G.sunXY=[.5+((.1925-.5)*W-nx*(W-vw)/2)/vw,.5+((.7375-.5)*H-ny*(H-vh)/2)/vh];
-    // Plants right by the lens.
-    const z=4.6,q=(D-z)/D;fore.forEach(m=>{const f=m.userData;m.position.set(cam.position.x+(f.x-cam.position.x)*1,cam.position.y+f.s*(vh*q/2)+(f.s<0?f.off:-f.off)*q,z);});};
+    // Plants right by the lens stand still in the world, like everything else: only nearer. Each has the height at which it just meets the edge of the picture.
+    if(cam.aspect!==foreA){foreA=cam.aspect;const z=4.6,w=clamp(13.2/Math.max(.5,cam.aspect),8.7,11.6),d=w/2/Math.tan(cam.fov*Math.PI/360),q=(d-z)/d;fore.forEach(m=>{const f=m.userData,B=G.bounds.top,c=clamp(f.at+2.15,B.y0+.10+w/2,B.y1-.10-w/2);m.position.set(f.x,c+f.s*(w/2+f.off)*q,z);});}};
   G.sailStep=dt=>{sailA-=dt*(.30+U.uGust.value*2.6);};
   // ---- The places ------------------------------------------------------------------------------------
   const board=add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({...pre,uniforms:{lit:G.lit},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D lit;varying vec2 v;void main(){gl_FragColor=texture2D(lit,v);}'})),0);
@@ -108,7 +114,7 @@ G.build=async(scene,quality)=>{
     // What light there is round her: read from the painting itself.
     {const S=[72,29],a=read(im.A,...S),b=read(im.Dk,...S),at=(D,x,y,o)=>{const u=clamp((x-def.x0)/XW*S[0]-.5,0,S[0]-1.01),v=clamp((def.y1-y)/YH*S[1]-.5,0,S[1]-1.01),i=Math.floor(u),j=Math.floor(v),f=u-i,g=v-j;for(let c=0;c<3;c++){const q=(I,J)=>Math.pow(D[(J*S[0]+I)*4+c]/255,2.2);o[c]=(q(i,j)*(1-f)+q(i+1,j)*f)*(1-g)+(q(i,j+1)*(1-f)+q(i+1,j+1)*f)*g;}return o;};q.probe={day:(x,y,o)=>at(a,x,y,o),dusk:(x,y,o)=>at(b,x,y,o)};}
     // The water was filmed. Two copies half a loop apart take turns, so the loop never shows.
-    if(def.water&&document.getElementById(def.water)){const wm=q.wm=JSON.parse(document.getElementById(def.water).textContent);m.wr.value.set(...wm.rect);const b=await G.raw(def.water+'.mp4'),url=URL.createObjectURL(new Blob([b],{type:'video/mp4'}));for(let i=0;i<2;i++){const v=document.createElement('video');v.muted=v.defaultMuted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';if(!small)v.src=url;v.style.cssText='position:fixed;width:2px;height:2px;left:0;top:0;visibility:hidden;pointer-events:none';document.body.appendChild(v);
+    if(def.water&&document.getElementById(def.water)){const wm=q.wm=JSON.parse(document.getElementById(def.water).textContent);m.wr.value.set(...wm.rect);if(def.fall)m.wf.value.set(...def.fall);const b=await G.raw(def.water+'.mp4'),url=URL.createObjectURL(new Blob([b],{type:'video/mp4'}));for(let i=0;i<2;i++){const v=document.createElement('video');v.muted=v.defaultMuted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';if(!small)v.src=url;v.style.cssText='position:fixed;width:2px;height:2px;left:0;top:0;visibility:hidden;pointer-events:none';document.body.appendChild(v);
         const x=new T.VideoTexture(v);x.colorSpace=T.NoColorSpace;x.minFilter=x.magFilter=T.LinearFilter;x.generateMipmaps=false;m['V'+i].value=x;q.vids.push(v);}
       q.film=url;if(!small)await Promise.all(q.vids.map(v=>new Promise(r=>{const z=setTimeout(r,2500);v.onloadeddata=()=>{clearTimeout(z);r();};v.onerror=()=>{clearTimeout(z);r();};})));q.dur=()=>q.vids[0].duration||wm.dur;}
     grassFor(q);for(const p of G.pools)if(p.place===def.id)waterFor(p,q);
@@ -118,10 +124,12 @@ G.build=async(scene,quality)=>{
   G.enterPlace=(x,y)=>{let best=null,bd=1e9;for(const q of tiles){if(y<q.y0-3||y>q.y1+6)continue;const d=Math.abs(x-(q.x0+XW/2));if(d<bd){bd=d;best=q;}}if(!best||best===G.here)return;G.here=best;G.probe=best.probe;for(const k in M)if(!(k in shared)&&k!=='pool')M[k].value=best.m[k].value;const p=G.pools.find(p=>p.place===best.def.id&&p.b-p.a>1);if(p)setPool(p);G.vidPlay?.();};
   const playing=()=>tiles.filter(q=>q.seen&&q.vids.length);
   // A phone only holds the films of the place it can see.
-  G.vidPlay=()=>tiles.forEach(q=>q.vids.forEach((v,i)=>{if(small){const on=!!v.getAttribute('src');if(q.seen&&!on){v.src=q.film;}else if(!q.seen&&on){v.pause();v.removeAttribute('src');v.load();q.vf=0;}}if(!q.seen){if(!v.paused)v.pause();}else if(v.paused&&!G.hold){v.currentTime=(q.vids[1-i].currentTime+q.dur()/2)%q.dur();v.play().catch(()=>{});}}));
+  G.vidPlay=()=>tiles.forEach(q=>q.vids.forEach((v,i)=>{if(small){const on=!!v.getAttribute('src');if(q.seen&&!on){v.src=q.film;}else if(!q.seen&&on){v.pause();v.removeAttribute('src');v.load();q.vf=0;q.vok=q.met=false;}}if(!q.seen){if(!v.paused)v.pause();}else if(v.paused&&!G.hold){v.currentTime=(q.vids[1-i].currentTime+q.dur()/2)%q.dur();v.play().catch(()=>{});}}));
   // Hidden, because Chrome slows the whole page to the pace of any film it can see.
   for(const e of ['pointerdown','keydown'])addEventListener(e,()=>{if(!G.hold)G.vidPlay();});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!G.hold)G.vidPlay();});
-  G.vidStep=()=>{for(const q of playing()){const v=q.vids[0],ok=v.readyState>=2,D=q.dur(),s=v.currentTime,e=Math.min(s,D-s);q.vf=ok?Math.min(1,(q.vf||0)+.05):0;q.m.vk.value.set(q.vf,1-sstep(.12,.55,e),0);}};
+  G.vidStep=()=>{for(const q of playing()){const [a,b]=q.vids,D=q.dur(),p=(a.currentTime/D)%1;if(a.readyState>=2&&b.readyState>=2)q.vok=true;q.vf=q.vok?Math.min(1,(q.vf||0)+.05):0;q.m.vk.value.set(q.vf,p,D);
+    // Kept half a loop apart, so that each starts over while the other is the one on show.
+    if(G.hold||a.paused||b.paused||b.seeking||a.seeking)continue;const e=(((b.currentTime/D-p)%1)+1)%1-.5;if(Math.abs(e)>.05){if(p>.5&&p<.53||!q.met){q.met=true;b.currentTime=((p+.5)%1)*D;}}else{const r=Math.abs(e)<.008?1:Math.round((1-clamp(e*3,-.08,.08))*50)/50;if(b.playbackRate!==r)b.playbackRate=r;}}};
   // For recordings: put the water at an exact moment.
   G.sync=async time=>{for(const q of playing()){const D=q.dur();await Promise.all(q.vids.map((v,i)=>new Promise(r=>{v.pause();const at=(time+i*D/2)%D;const z=setTimeout(r,900);v.onseeked=()=>{clearTimeout(z);r();};v.currentTime=at;})));q.vids.forEach((v,i)=>{q.m['V'+i].value.needsUpdate=true;});}G.vidStep();};
   G.cull=(cam,vh)=>{const hw=vh*cam.aspect/2+2.5,hh=vh/2+2;for(const q of tiles){const on=Math.max(q.x0,q.def.own[0])<cam.position.x+hw&&Math.min(q.x1,q.def.own[1])>cam.position.x-hw&&q.y0<cam.position.y+hh&&q.y1>cam.position.y-hh;q.near.visible=q.leaves.visible=on;if(!!q.seen!==on){q.seen=on;G.vidPlay();}for(const g of q.grass)g.visible=on;for(const w of q.fronts||[])w.visible=on;}const up=cam.position.y>-20;far.visible=sails.visible=up;fore.forEach(f=>f.visible=up);};
@@ -239,9 +247,9 @@ G.build=async(scene,quality)=>{
   G.burst=(p,n=26)=>{for(let i=0;i<n;i++){const a=rnd(0,6.28),s=rnd(.5,2.6);G.spark(p.x,p.y,p.z+.15,Math.cos(a)*s,Math.sin(a)*s,[1.8,1.1,.35],rnd(.4,.9),-1.6,2);}};
   G.partStep=dt=>{P.forEach((q,i)=>{if(q.t>0){q.t-=dt;q.vy+=q.g*dt;if(q.drag){const k=Math.exp(-q.drag*dt);q.vx*=k;q.vy*=k;}q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;const f=Math.max(0,q.t/q.life);pp.set([q.x,q.y,q.z],i*3);pc.set([q.c[0]*f,q.c[1]*f,q.c[2]*f,1],i*4);}else{pp[i*3+1]=-99;pc[i*4]=pc[i*4+1]=pc[i*4+2]=0;}});pg.attributes.position.needsUpdate=pg.attributes.color.needsUpdate=true;G.dropStep(dt);};
   // ---- Out-of-focus plants right by the lens ------------------------------------------------------------------
-  const fore=G.fore=[];{const F=JSON.parse(document.getElementById('front').textContent),k=30/t.front.w;
-    for(const [n,x,s,off,sc] of F.put){const [x0,y0,x1,y1]=F.box[n],W=(x1-x0)*k*sc,H=(y1-y0)*k*sc,g=new T.PlaneGeometry(W,H),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,(x0+(x1-x0)*uv.getX(i))/t.front.w,1-(y1+(y0-y1)*uv.getY(i))/t.front.h);g.translate(0,s<0?H/2:-H/2,0);
-      const m=add(new T.Mesh(g,new T.ShaderMaterial({...over,uniforms:{map:{value:t.front},hh:{value:H*s},...U},vertexShader:'uniform float uT,uGust,hh;varying vec2 vUv,vE;void main(){vUv=uv;vE=uv;vec3 p=position;float f=p.y/hh;p.x+=(sin(uT*.8+modelMatrix[3].x)*.05+uGust*.5)*f*f*-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',fragmentShader:'uniform sampler2D map;uniform float uDread;varying vec2 vUv,vE;void main(){vec4 c=texture2D(map,vUv,1.5);c.a*=smoothstep(0.,.16,vE.x)*smoothstep(1.,.84,vE.x)*smoothstep(1.,.9,vE.y);gl_FragColor=vec4(c.rgb*mix(vec3(.58,.60,.52),vec3(.07,.08,.18),uDread),c.a*.96);}'})),20);m.userData={x,s,off:-off};fore.push(m);}}
+  let foreA=0;const fore=G.fore=[];{const F=JSON.parse(document.getElementById('front').textContent),k=30/t.front.w;
+    for(const [n,x,s,off,sc,at] of F.put){const [x0,y0,x1,y1]=F.box[n],W=(x1-x0)*k*sc,H=(y1-y0)*k*sc,g=new T.PlaneGeometry(W,H*2,1,2),uv=g.attributes.uv,ps=g.attributes.position;for(let i=0;i<uv.count;i++){const row=i>>1,v=s<0?[1,0,1][row]:[0,1,0][row];ps.setY(i,[H,0,-H][row]);uv.setXY(i,(x0+(x1-x0)*uv.getX(i))/t.front.w,1-(y1-1.5+(y0-y1+3)*v)/t.front.h);}const ed=new Float32Array(uv.count*2);for(let i=0;i<uv.count;i++){ed[i*2]=i%2;ed[i*2+1]=s<0?[1,0,1][i>>1]:.5;}g.setAttribute('ed',new T.BufferAttribute(ed,2));
+      const m=add(new T.Mesh(g,new T.ShaderMaterial({...over,uniforms:{map:{value:t.front},hh:{value:H*s},...U},vertexShader:'uniform float uT,uGust,hh;attribute vec2 ed;varying vec2 vUv,vE;void main(){vUv=uv;vE=ed;vec3 p=position;float f=max(0.,-p.y/hh);p.x+=(sin(uT*.8+modelMatrix[3].x)*.05+uGust*.5)*f*f*-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',fragmentShader:'uniform sampler2D map;uniform float uDread;varying vec2 vUv,vE;void main(){vec4 c=texture2D(map,vUv,1.5);c.a*=smoothstep(0.,.16,vE.x)*smoothstep(1.,.84,vE.x)*smoothstep(1.,.9,vE.y);gl_FragColor=vec4(c.rgb*mix(vec3(.58,.60,.52),vec3(.07,.08,.18),uDread),c.a*.96);}'})),20);m.userData={x,s,off,at};fore.push(m);}}
   await G.addPlace(G.places[0]);G.enterPlace(G.start.x,G.start.y);
 };
 

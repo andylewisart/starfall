@@ -70,7 +70,7 @@ const stepGirl=dt=>{if(G.trip){girl.py=girl.y;girl.air+=dt;G.enterPlace(girl.x,g
   g.hid=caved;g.fear=damp(g.fear,shade>.35&&!caved?1:0,shade>.35?9:1.5,dt);
   const top=RUN*(wet?.42:1)*(1-.72*g.fear)*(g.cast>.25&&g.ground?.45:1)*(g.floating?.74:1);if(mode==='film')moveFilm(g,want,top,wet,dt);else{g.vx=damp(g.vx,want*top,g.ground?(want?11:15):(want?6:2.2),dt);if(want&&g.cast<=0)g.face=Math.sign(want);}
   if(hit.jump)g.buf=.13;g.buf-=dt;g.coyote=g.ground?.10:g.coyote-dt;
-  if(mode==='film'&&g.buf>0&&g.coyote>0){FM.next=Math.abs(g.vx)>1.6?'leap':'hop';}
+  if(mode==='film'&&g.buf>0&&g.coyote>0){FM.next=Math.abs(g.vx)>1.6||want&&FM.s==='turn'?'leap':'hop';}
   if(g.buf>0&&g.coyote>0){g.go=false;g.vy=JUMP*(wet?G.poolAt(g.x,g.y,.3)?.cliff?1.04:.88:1);g.ground=false;g.coyote=0;g.buf=0;g.held=true;g.y+=.02;if(wet)splash(1);}
   if(g.held&&!(keys.jump||pad.jump)){g.held=false;if(g.vy>4)g.vy*=.52;}
   // Held in the air, Pip wraps her in a bubble and they drift.
@@ -120,11 +120,19 @@ const poseFilm=dt=>{const g=girl,m=FM,sp=Math.abs(g.vx),want=m.want,f=FL.now.c?t
   const air=!g.ground;
   if(!FL.now.c)enter('idle','idle',0,0);
   if(air){
-    const lp=m.air||'hop',A=AIR[lp];if(m.s!=='air'){m.s='air';m.air=m.next||(sp>1.6&&has('leap')?'leap':'hop');m.next=null;const B=AIR[m.air];FL.go(m.air,at(m.air,g.vy>2?B.dip:B.top),g.vy>2?.04:.055);m.af=g.vy>2?B.dip:B.top;m.rise=g.vy>2;}
+    const lp=m.air||'hop',A=AIR[lp];if(m.s!=='air'){const was=m.s;m.s='air';m.air=m.next||(sp>1.6&&has('leap')?'leap':'hop');m.next=null;const B=AIR[m.air];m.af=g.vy>2?B.dip:B.top;m.rise=g.vy>2;
+      // Off the ground in the middle of a turn: the turn goes on in the air. Nearly done, it is done.
+      const mid=(was==='turn'&&f>=40&&f<53)||(was==='about'&&f>=32&&f<43),done=(was==='turn'&&f>=53)||(was==='about'&&f>=43),keep=want&&Math.sign(want)===g.face;m.spin=mid&&!keep;m.to2=-g.face;if(done&&!keep)g.face=-g.face;if(!m.spin)FL.go(m.air,at(m.air,m.af),g.vy>2?.04:.055);}
     // The jump's own arc sets the moment: rising to the top, falling to the ground.
     const B=AIR[m.air],u=g.vy>0?B.up+(B.top-B.up)*Math.pow(clamp(1-g.vy/11.1,0,1),.85):B.top+(B.pre-B.top)*Math.pow(clamp(-g.vy/10.5,0,1),1.15),fl=G.floor(g.x,g.y,g.y),q=m.rise?clamp(g.air/.07,0,1):1;let tgt=B.dip+(B.up-B.dip)*q+(u-B.up)*q;
     if(g.vy<0){if(g.floating){tgt=(m.air==='hop'?52:51)+4.5*Math.sin(time*1.9);m.af=damp(m.af,tgt,5,dt);}const left=(g.y-fl)/Math.max(1,-g.vy);if(!g.floating&&left<.085)tgt=B.pre+(B.down-B.pre)*(1-left/.085);}
-    if(!g.floating)m.af=g.bounced>0&&g.vy>5?damp(m.af,B.up,26,dt):Math.max(m.af,damp(m.af,tgt,q<1?60:28,dt));m.af=Math.min(m.af,B.down);FL.now.t=at(m.air,m.af);FL.run(0,0);FL.now.r=30;if(FL.k<1)FL.k=Math.min(1,FL.k+dt/FL.fade);}
+    if(!g.floating)m.af=g.bounced>0&&g.vy>5?damp(m.af,B.up,26,dt):Math.max(m.af,damp(m.af,tgt,q<1?60:28,dt));m.af=Math.min(m.af,B.down);
+    // Another way in mid-air: she spins round, as she does on the ground, and comes out of it facing where she goes.
+    if(m.spin){const c=FL.now.c,k=take(),e=c==='turn'?53:43;FL.run(dt,Math.max(c==='turn'?96:110,(e-k)/.17));if(take()>=e-.4){m.spin=false;g.face=m.to2;FL.go(m.air,at(m.air,m.af),.07);}}
+    else if(want&&Math.sign(want)!==g.face&&g.cast<=0&&g.vx*Math.sign(want)>-3.2&&has('turn')){m.spin=true;m.to2=Math.sign(want);m.air==='hop'&&!g.floating&&has('about')?FL.go('about',at('about',33),.05):FL.go('turn',at('turn',41),.05);}
+    if(!m.spin){FL.now.t=at(m.air,m.af);FL.run(0,0);FL.now.r=30;if(FL.k<1)FL.k=Math.min(1,FL.k+dt/FL.fade);}}
+  else if(m.s==='air'&&m.spin){                                                // down before the spin is over: it goes on along the ground
+    m.spin=false;m.dir=g.face;m.hit=g.hit||0;m.s=FL.now.c;if(!want&&m.s==='turn'){g.face=-m.dir;enter('stop','stop',50,.09);}}
   else if(m.s==='air'){                                                       // touch-down
     const B=AIR[m.air];m.hit=g.hit||0;
     if(want&&Math.sign(want)!==g.face&&has('turn')){m.dir=g.face;enter('turn','turn',45.5,.06);}
