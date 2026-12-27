@@ -148,16 +148,11 @@ G.foeAim=(id,g,C)=>{for(const f of foes){if(!f.seen)continue;const a=K[f.kind].a
 G.foesHome=()=>{for(const f of foes){if(f.q){f.q.foe=null;f.q=null;}if(f.kind==='beetle'){f.s='walk';f.x=f.a+1;f.y=f.y0;f.v=0;f.rest=2;f.mad=f.slow=0;}else if(f.kind==='owl'){f.s='fly';f.wait=3;f.see=0;f.y=f.home;}else if(f.kind==='cinder'){f.s='hide';f.t=-2;}}};
 
 // ---- What a hit costs -----------------------------------------------------------------------------------------------------------------------------
-// Three ways to compare. dragons: the one in front takes fright and is gone for a while. hearts: four, and a lantern gives them back. endless: nothing.
-const RULES=['dragons','hearts','endless'],AWAY=9;G.rule='dragons';try{const r=localStorage.getItem('locks-rule');if(RULES.includes(r))G.rule=r;}catch{}const q=/[?&]rule=(\w+)/.exec(location.search);if(q&&RULES.includes(q[1]))G.rule=q[1];
-G.hearts=4;const tally=G.tally={hits:0,falls:0,lost:0,t:0};
-const $=id=>document.getElementById(id);G.ruleHud=()=>{const b=$('rule');if(b)b.querySelector('span').textContent={dragons:'Dragons',hearts:'Hearts',endless:'Endless'}[G.rule];document.body.classList.toggle('hearts',G.rule==='hearts');document.querySelectorAll('#hearts i').forEach((e,i)=>e.classList.toggle('off',i>=G.hearts));};
-G.nextRule=()=>{G.rule=RULES[(RULES.indexOf(G.rule)+1)%3];try{localStorage.setItem('locks-rule',G.rule);}catch{}G.hearts=4;for(const p of G.team)p.away=0;G.ruleHud();G.say('rule-'+G.rule);sfx('star',.3,1.2);};
-const lose=()=>{tally.lost++;G.trip={k:'lost',t:0};sfx('fall',.4,1);G.say(G.rule==='hearts'?'lost-hearts':'lost-dragons');};
-G.restore=quiet=>{const had=G.hearts<4;G.hearts=4;G.ruleHud();return had;};
+// The dragon in front takes fright and is gone for a while. No hearts, no game over: with all five gone she is back at the last lantern.
+const AWAY=9,tally=G.tally={hits:0,falls:0,lost:0,t:0};
+const lose=()=>{tally.lost++;G.trip={k:'lost',t:0};sfx('fall',.4,1);G.say('lost-dragons');};
 G.hurt=(dir,why)=>{const g=G.girl;const free=g.inv>0;if((free&&why!=='coal')||G.trip||G.finished)return false;g.inv=1.8;g.stun=.36;why==='coal'?tally.falls++:tally.hits++;g.vx=dir*6;g.vy=6.6;g.y+=.03;g.ground=false;g.air=.2;g.floating=false;g.floatT=0;g.auto=0;g.held=false;g.go=false;g.cast=0;g.bounced=.3;g.red=1;if(G.FM){G.FM.next='hop';G.FM.s='idle';}
   sfx('swoop',.30,1.7);sfx('leap',.35,.62);G.buzz?.(260,.7,.6);G.shake=.6;for(let i=0;i<14;i++){const a=i/14*6.28;G.spark(g.x,g.y+.9,.2,Math.cos(a)*2.6,Math.sin(a)*2.6,[2.,.9,.5],rnd(.3,.6),0,2.5);}
-  let out=false;if(free){}else if(G.rule==='dragons'){const p=G.team[G.who];if(!(p.away>0))G.scare(p,g,dir,AWAY);const n=[1,2,3,4].map(k=>(G.who+k)%5).find(i=>!(G.team[i].away>0));if(n===undefined)out=true;else{G.choose(n,true);if(!G.seenHit){G.seenHit=true;G.say('hit-dragons');}}}
-  else if(G.rule==='hearts'){G.hearts--;G.ruleHud();const h=$('hearts');h?.classList.remove('pop');void h?.offsetWidth;h?.classList.add('pop');if(G.hearts<=0)out=true;}
+  let out=false;if(!free){const p=G.team[G.who];if(!(p.away>0))G.scare(p,g,dir,AWAY);const n=[1,2,3,4].map(k=>(G.who+k)%5).find(i=>!(G.team[i].away>0));if(n===undefined)out=true;else{G.choose(n,true);if(!G.seenHit){G.seenHit=true;G.say('hit-dragons');}}}
   if(out)lose();else if(why==='coal')G.trip={k:'back',t:0};return true;};
 })(window.W);

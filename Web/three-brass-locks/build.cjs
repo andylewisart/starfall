@@ -1,4 +1,4 @@
-// The Three Brass Locks: puzzles that need several dragons at once, four kinds of creature, and three ways of being hit to compare.
+// The Three Brass Locks: puzzles that need several dragons at once, and four kinds of creature. A hit scares a dragon away for a while.
 // Pictures and sounds that the other levels already have are borrowed from them (borrow.json) and not changed there.
 'use strict';
 const fs=require('node:fs'),path=require('node:path');

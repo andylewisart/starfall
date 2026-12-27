@@ -47,12 +47,12 @@ const full=(()=>{const d=document,r=d.documentElement,ask=r.requestFullscreen||r
   const go=async()=>{try{if(at()){await(d.exitFullscreen||d.webkitExitFullscreen).call(d);return;}await ask.call(r,{navigationUI:'hide'});if(touch)await screen.orientation?.lock?.('landscape');}catch{}};
   b.addEventListener('click',()=>{b.blur();go();});return go;})();
 // ---- Controls: keys, or an Xbox controller --------------------------------------------------------------------
-const keys={},hit={},map={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump',KeyX:'cast',KeyJ:'cast',Enter:'cast',KeyE:'pip',KeyQ:'next',Tab:'next',Digit1:'d0',Digit2:'d1',Digit3:'d2',Digit4:'d3',Digit5:'d4',KeyH:'help',KeyF:'full',Backquote:'fps',KeyR:'rule'};
+const keys={},hit={},map={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump',KeyX:'cast',KeyJ:'cast',Enter:'cast',KeyE:'pip',KeyQ:'next',Tab:'next',Digit1:'d0',Digit2:'d1',Digit3:'d2',Digit4:'d3',Digit5:'d4',KeyH:'help',KeyF:'full',Backquote:'fps'};
 addEventListener('keydown',e=>{const k=map[e.code];if(!k||(e.target?.closest?.('#tally')&&e.code==='Enter'))return;if(!e.ctrlKey&&!e.metaKey)e.preventDefault();if(e.ctrlKey||e.metaKey)return;if(k==='full'){if(!e.repeat)full();return;}if(!e.repeat){keys[k]=true;hit[k]=true;}document.body.classList.remove('pad');wake();});addEventListener('keyup',e=>{const k=map[e.code];if(k)keys[k]=false;});addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});addEventListener('pointerdown',()=>{wake();G.vidPlay();});const wake=()=>G.wake();
 let was={};const pad={x:0};
 const buzz=(ms,a,b)=>{try{for(const p of navigator.getGamepads?.()||[])p?.vibrationActuator?.playEffect?.('dual-rumble',{duration:ms,strongMagnitude:a,weakMagnitude:b})?.catch?.(()=>{});}catch{}};
 const readPad=()=>{let l=[];try{l=navigator.getGamepads?.()||[];}catch{}const now={};pad.x=0;pad.jump=pad.pip=false;for(const p of l){if(!p?.connected||p.mapping!=='standard')continue;const b=i=>p.buttons[i]?.pressed||p.buttons[i]?.value>.4;const ax=p.axes[0]||0;if(Math.abs(ax)>.28)pad.x=Math.sign(ax)*clamp((Math.abs(ax)-.1)/.5,0,1);if(b(14))pad.x=-1;if(b(15))pad.x=1;
-    now.jump=now.jump||b(0);now.cast=now.cast||b(2)||b(7);now.pip=now.pip||b(1);now.prev=now.prev||b(4);now.next=now.next||b(5);now.help=now.help||b(9);now.rule=now.rule||b(8);}
+    now.jump=now.jump||b(0);now.cast=now.cast||b(2)||b(7);now.pip=now.pip||b(1);now.prev=now.prev||b(4);now.next=now.next||b(5);now.help=now.help||b(9);}
   pad.jump=!!now.jump;pad.pip=!!now.pip;for(const k in now)if(now[k]&&!was[k]){hit[k]=true;document.body.classList.add('pad');wake();}if(pad.x){document.body.classList.add('pad');wake();}was=now;};
 
 const play=G.sfx;G.buzz=buzz;
@@ -199,7 +199,7 @@ let safe=0,fade=0;
 // ---- Every frame ---------------------------------------------------------------------------------------------------------
 const step=dt=>{time+=dt;U.uT.value=time;readPad();
   if(hit.help){help=!help;document.body.classList.toggle('nohelp',!help);}if(hit.fps)document.body.classList.toggle('fps');
-  G.kingStep(dt,camX,camY);G.cardKeys(hit,pad);if(hit.rule&&G.live&&!G.cardOpen)G.nextRule();
+  G.kingStep(dt,camX,camY);G.cardKeys(hit,pad);
   // After a hit she flickers, and nothing can touch her.
   girl.red=damp(girl.red||0,0,5,dt);if(FL.u.flash)FL.u.flash.value=girl.red*.8+(girl.inv>0?.22+.22*Math.sin(time*32):0);
   G.glows.length=0;stepGirl(dt);G.bubbleStep(dt,time,girl);G.teamStep(dt,time,girl,hit);pp=G.pip;poseFilm(dt);stepWand(dt);G.levelStep?.(dt,time,girl,pp,W);G.soundStep(dt);G.want=G.tune?.()??'';
@@ -227,7 +227,6 @@ Object.assign(G,{mOut,mShaft,step,render,setMode:()=>{},size,cam,R,keys,hit,pad,
 {const on=()=>document.body.classList.add('touch');if(touch)on();addEventListener('touchstart',on,{passive:true,once:true});
   const st=$('stick'),kn=st.firstElementChild;let id=null,x0=0;const mv=x=>{const d=clamp((x-x0)/46,-1,1);kn.style.transform=`translateX(${d*38}px)`;keys.left=d<-.28;keys.right=d>.28;},end=e=>{if(e.pointerId!==id)return;id=null;kn.style.transform='';keys.left=keys.right=false;};
   st.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;const b=st.getBoundingClientRect();x0=clamp(e.clientX,b.left+b.width*.3,b.right-b.width*.3);try{st.setPointerCapture(id);}catch{}mv(e.clientX);});st.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e.clientX);});for(const n of ['pointerup','pointercancel','lostpointercapture'])st.addEventListener(n,end);
-  $('rule').addEventListener('click',()=>{$('rule').blur();G.nextRule();});
   document.querySelectorAll('#pads button,#who button').forEach(b=>{const k=b.dataset.k,face=/^d\d$/.test(k),up=()=>{keys[k]=false;if(!face)b.classList.remove('on');};b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;hit[k]=true;if(!face)b.classList.add('on');});for(const n of ['pointerup','pointercancel','pointerleave'])b.addEventListener(n,up);});
   addEventListener('contextmenu',e=>{if(document.body.classList.contains('touch'))e.preventDefault();});}
 
@@ -235,7 +234,7 @@ vh=clamp((13.2/Math.max(.5,cam.aspect)),VH0,11.6);for(let i=0;i<90;i++)step(1/60
 // Draw every place once behind the curtain, so nothing has to be prepared while playing.
 {const x0=girl.x,y0=girl.y,px=new Uint8Array(4),gl=R.getContext();for(const [x,y] of [...(G.visit||[[-6,G.TOP],[4,G.TOP],[13,G.TOP]]),[x0,y0]]){girl.x=camX=x;girl.y=y;camY=y+2;step(1/60);R.compile(scene,cam);render();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);await new Promise(r=>setTimeout(r));}
   G.lamps.forEach(l=>{l.on=false;l.lit=0;});G.woken=false;G.trip=null;G.at(x0,y0);girl.y=y0;U.uDread.value=0;for(let i=0;i<120;i++)step(1/60);}
-G.camNow=()=>camX;G.hud();G.ruleHud();G.pickHud();render();loaded(100);G.vidPlay();$('load').classList.add('gone');document.body.classList.add('ready');G.live=true;
+G.camNow=()=>camX;G.hud();G.pickHud();render();loaded(100);G.vidPlay();$('load').classList.add('gone');document.body.classList.add('ready');G.live=true;
 let last=performance.now(),bad=0,frames=0,since=last;
 const loop=now=>{requestAnimationFrame(loop);if(G.hold)return;let dt=Math.min(.05,(now-last)/1000);const raw=now-last;last=now;if(dt<=0)return;
   const n=dt>.024?2:1;for(let i=0;i<n;i++)step(dt/n);fade=Math.min(1,fade+dt*1.2);render();
