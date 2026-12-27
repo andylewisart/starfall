@@ -2,7 +2,7 @@
 (function(G){
 'use strict';
 const {U,damp,clamp}=G;let ac=null,buf={},wg=null,sheet=null,last={},cur=null;const S=.5;
-const one=['breeze','wings','spray','bubble','pop','wand','star','float','leap','splash','icebreath','frost','icebridge','icefree','icecave','watercall','waterrise','jet','wind','steam','fire','whistle','boil','fall'];
+const one=['breeze','wings','spray','bubble','pop','wand','star','float','leap','splash','icebreath','frost','icebridge','icefree','icecave','watercall','waterrise','jet','wind','steam','fire','whistle','boil','fall','kingcall','swoop'];
 const loops={};G.loopVol={boil:0,fall:0};                         // sounds that go on as long as she is near them
 const MUSIC=G.MUSIC={};                                            // name -> {file, vol}
 const tracks={};G.want='';

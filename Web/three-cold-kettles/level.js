@@ -26,7 +26,12 @@ G.ground=[
  H(-13,-3.15,-2.80,'dirt'),H(8.98,14.1,-2.80,'dirt'),H(13.85,23,2.82),H(-13,-6.28,2.50),H(-1.75,1.2,2.94),H(3.3,7.5,4.60),H(-5.5,-3.4,-.06)];
 // Solid rock: [from, to, bottom, top].
 G.rock=[[-20,7.45,-20,-.66],[12.15,27.1,-20,-.66],[27.1,28.9,-20,-2.2],[41.05,70,-20,.6],[43.15,70,.6,4.4],[-20,-3.12,-20+HY,-3.2+HY],[8.95,30,-20+HY,-3.2+HY],[13.95,40,-2.9+HY,2.4+HY]];
-G.roofs=[];G.caves=[[-7.4,-4.1,2.0]];                               // safe from him: under the porch [from, to, below]
+G.roofs=[];G.caves=[[-7.4,-4.1,2.0]];                               // dark even without him: under the porch [from, to, below]
+// Where he cannot see her: from, to, lowest and highest ground, and where the sign for it hangs.
+G.hides=[{id:'porch',a:-7.4,b:-4.1,y0:-.7,y1:1.6,x:-5.6,y:1.0},{id:'arch',a:6.95,b:9.75,y0:-1.7,y1:2.6,x:7.95,y:1.1},{id:'pine',a:19.0,b:23.7,y0:-.7,y1:1.2,x:21.3,y:.95},
+ {id:'falls',a:32.6,b:35.9,y0:-5,y1:-2.2,x:34.2,y:-2.5},{id:'nook',a:40.8,b:43.2,y0:.9,y1:3.2,x:42.0,y:2.55},{id:'cabin',a:50.3,b:52.8,y0:4.4,y1:6.6,x:51.5,y:6.1}];
+// The one she can reach soonest from where she is.
+G.hideFor=(x,y)=>{const iced=G.falls?.on,id=x>39.4&&y>3.4?'cabin':y<-2.6&&x>29?'falls':x>33||(x>31.9&&iced)?'nook':x>29.2&&!iced?'falls':x>13.4?'pine':x>1.4?'arch':'porch';return G.hides.find(h=>h.id===id);};
 G.poolAt=(x,y,m=0)=>G.pools.find(q=>x>q.a-m&&x<q.b+m&&Math.abs(y-q.level)<4)||null;
 G.waterIn=(x,y,m=0)=>G.pools.find(q=>x>q.a-m&&x<q.b+m&&(y<-20)===(q.level<-20))||null;
 G.floaters=[];                                                       // things that move or melt, and hold her: {at(x) -> height or null, kind}
@@ -39,7 +44,7 @@ G.kind=(x,y)=>{for(const f of G.floaters){const h=f.at(x);if(h!==null&&Math.abs(
 G.spanAt=(x,y)=>{let r=null;for(const [a,b,t] of G.ground)if(x>a-.2&&x<b+.2&&Math.abs(t-y)<.12)r=r?[Math.min(r[0],a),Math.max(r[1],b)]:[a,b];for(const f of G.floaters){const h=f.at(x);if(h!==null&&Math.abs(h-y)<.25)r=f.span();}return r||[0,0];};
 G.block=(x,y,from)=>{const L=G.zone(y);x=G.clamp(x,L.min,L.max);for(const [a,b,lo,hi] of G.rock)if(y<hi&&y+1.4>lo&&x>a&&x<b)x=from<=a+.01||(from<(a+b)/2&&a>-19)?a:b;return x;};
 G.roof=(x,y)=>99;
-G.caved=(x,y)=>G.caves.some(([a,b,t])=>x>a&&x<b&&y<t&&y>t-5);
+G.caved=(x,y)=>G.caves.some(([a,b,t])=>x>a&&x<b&&y<t&&y>t-5)||(G.K.t>=0&&!G.woken&&G.hides.some(h=>x>h.a&&x<h.b&&y>h.y0&&y<h.y1));
 G.zone=y=>y<-20?G.bounds.hollow:G.bounds.top;
 // Lanterns: x, y, length of rope, standing?, reach of the painted light, place.
 G.lampSpots=[
@@ -48,8 +53,8 @@ G.lampSpots=[
  ...[[-12.0,2.52+HY,0,true,2.8],[-4.45,-.04+HY,0,true,2.4],[-.25,2.96+HY,0,true,2.4],[5.4,4.62+HY,0,true,2.6],[9.9,-2.78+HY,0,true,2.6],[15.2,2.84+HY,0,true,2.8]].map(a=>[...a,'ember'])];
 G.start={x:-2.9,y:TOP};
 // ---- What there is to do -------------------------------------------------------------------------------------------
-// The three big kettles. note: how high each one whistles; together they make a chord. wake: how far its warmth reaches.
-G.kettleSpots=[{id:'one',place:'village',x:.35,y:TOP,note:1,wake:15},{id:'two',place:'falls',x:46.6,y:4.78,note:1.2599,wake:15,ice:1},{id:'three',place:'ember',x:18.9,y:2.82+HY,note:1.4983,wake:60}];
+// The three big kettles. note: how high each one whistles; together they make a chord. wake: how far its warmth reaches. guard: he comes for its fire.
+G.kettleSpots=[{id:'one',place:'village',x:.35,y:TOP,note:1,wake:15},{id:'two',place:'falls',x:46.6,y:4.78,note:1.2599,wake:15,ice:1,guard:1},{id:'three',place:'ember',x:18.9,y:2.82+HY,note:1.4983,wake:60}];
 G.windows=[[-12.12,1.50,'village'],[-9.55,1.50,'village'],[52.25,6.45,'falls']];
 G.well={x:-10.45,y:4.42,w:2.5};G.shaft={x:-8.9,y:-32.6};             // the wide chimney on the roof, and where it comes out below
 G.fallsAt={x:34.27,half:1.75,ledge:1.14,a:32.85,b:35.55,x0:31.2,x1:37.4,y0:9,y1:-4.6};    // the big waterfall

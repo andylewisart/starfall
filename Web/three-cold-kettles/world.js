@@ -22,7 +22,7 @@ uniform sampler2D A,Dk,Gl,Mk,Zk,V0,V1,uH;uniform vec3 vk;uniform vec4 wf,wr,ra,w
   // How much of the day is gone at a place: his shadow, the dread he brings, and slow clouds. Light that has been woken holds.
   float woke(vec2 P){return smoothstep(0.,3.5,wk.z-distance(P,wk.xy));}
   float relief(vec2 uv){return textureLod(Zk,uv,0.).r*1.5-1.;}
-  float gone(vec2 P){float cl=smoothstep(.50,.80,soft(P*vec2(.085,.11)+vec2(uT*.035,uT*.008)))*.42;float w=woke(P);if(under>.5)return .84*(1.-w);return (1.-(1.-clamp(uDread*.90,0.,1.))*(1.-.92*kingAt(vec3(P,0.)))*(1.-cl))*(1.-.90*w);}
+  float gone(vec2 P){float cl=smoothstep(.50,.80,soft(P*vec2(.085,.11)+vec2(uT*.035,uT*.008)))*.42;float w=woke(P);if(under>.5)return .84*(1.-w);float ks=kingAt(vec3(P,0.));return (1.-(1.-clamp(uDread*.90,0.,1.))*(1.-.92*ks)*(1.-cl))*(1.-.90*w*(1.-.80*uOpen*ks));}
   vec3 lamps(vec2 P){float g=0.;for(int i=0;i<10;i++){vec2 d=(P-Lp[i].xy)*vec2(1.,1.12);g+=Lp[i].w*exp(-dot(d,d)/(Lp[i].z*Lp[i].z));}return vec3(g);}
   // Two copies of the film take turns, but never all at once: in falling water the change rides down with the water itself,
   // each strand in its own time, and on a pool it spreads in patches. vk: film shown, place in the loop 0..1, length. wf: top of the fall, speed there, pull, foot.
@@ -248,18 +248,4 @@ G.build=async(scene,quality)=>{
   await G.addPlace(G.places[0]);G.enterPlace(G.start.x,G.start.y);
 };
 
-// ---- The king's flight -----------------------------------------------------------------------------
-const K=G.K={t:-1,from:0,every:90,next:95,flap:0};
-G.shade=(x,y)=>{const k=U.uK.value;if(k.w<.05||y<-20)return 0;const w=shared.wk.value;if(Math.hypot(x-w.x,y-w.y)<w.z-1)return 0;const a=(x-k.x)/k.z,b=(y-k.y)/k.z;return Math.abs(a)<.40&&Math.abs(b)<.30?k.w*(1-sstep(.22,.40,Math.abs(a))):0;};
-G.callKing=x=>{if(K.t<0){K.t=0;K.from=x;K.cry=false;}};
-G.kingStep=(dt,camX,camY)=>{const k=U.uK.value;
-  if(camY<-20){K.t=-1;K.next=Math.max(K.next,14);}
-  if(K.t<0){K.next-=dt;if(K.next<=0)G.callKing(camX);k.w=0;U.uDread.value=damp(U.uDread.value,0,.55,dt);U.uGust.value=damp(U.uGust.value,0,.8,dt);G.king.position.x=-99;return;}
-  K.t+=dt;const t=K.t,warn=2.6,cross=8.2,f=clamp((t-warn)/cross,0,1);
-  U.uDread.value=damp(U.uDread.value,t<warn?.55:f<.92?1:.2,t<warn?.9:1.5,dt);U.uGust.value=damp(U.uGust.value,f>.02&&f<.85?1:t<warn?.10:.15,1.6,dt);
-  const e=f<.5?f*.92:.46+(f-.5)*1.08;K.x=camX-19+38*e;K.y=damp(K.y??camY,camY+.2,2,dt);k.set(K.x,K.y+.3,17,t>warn-.4&&f<1?1:0);
-  // Two hard wingbeats, then he holds them still and glides over.
-  K.flap+=dt*(f>.30&&f<.62?0:5.4);let a=K.flap%6;if(f>.30&&f<.62)a=damp(a,a<1?0:a>4?6:2,3,dt),K.flap=a;const i=Math.floor(a)%6;U.uKF.value.set(i,(i+1)%6,sstep(.25,.75,a%1));
-  G.king.position.set(camX-21+42*e,camY+2.9+Math.sin(t*1.3)*.25,-6);G.king.material.uniforms.op.value=1;{const n=G.FK.n;K.beat=((K.beat||0)+dt*(f>.36&&f<.60?9:21))%n;const a=Math.floor(K.beat),u=K.beat-a;G.king.material.uniforms.ka.value.set(a,(a+1)%n,u);G.king.rotation.z=-.05+Math.sin(t*.9)*.03;}
-  if(f>=1){K.t=-1;K.next=K.every;}};
 })(window.W);

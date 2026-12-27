@@ -24,9 +24,9 @@ G.tex=async(id,{linear=false,repeat=0,aniso=8}={})=>{
   const t=new T.Texture(bmp);t.flipY=false;t.colorSpace=linear?T.NoColorSpace:T.SRGBColorSpace;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=aniso;
   if(repeat)t.wrapS=t.wrapT=repeat===2?T.MirroredRepeatWrapping:T.RepeatWrapping;t.needsUpdate=true;t.w=bmp.width;t.h=bmp.height;t.onUpdate=()=>{bmp.close();t.onUpdate=null;};return t;};
 // ---- Shared by every material -------------------------------------------------
-const U=G.U={uT:{value:0},uWind:{value:0},uGust:{value:0},uK:{value:new T.Vector4(-60,3,15,0)},uKT:{value:null},uKF:{value:new T.Vector3(0,1,0)},uGirl:{value:new T.Vector4(0,0,0,0)},uHit:{value:new T.Vector4(0,-99,9,0)},uPip:{value:new T.Vector4(0,0,0,0)},uDread:{value:0},uIn:{value:0},uSky:{value:new T.Color(0x9a90e0)}};
+const U=G.U={uT:{value:0},uWind:{value:0},uGust:{value:0},uK:{value:new T.Vector4(-60,3,15,0)},uKT:{value:null},uKF:{value:new T.Vector3(0,1,0)},uGirl:{value:new T.Vector4(0,0,0,0)},uHit:{value:new T.Vector4(0,-99,9,0)},uPip:{value:new T.Vector4(0,0,0,0)},uDread:{value:0},uOpen:{value:1},uIn:{value:0},uSky:{value:new T.Color(0x9a90e0)}};
 const COMMON=`
-uniform float uT,uWind,uGust,uDread;uniform vec4 uK,uGirl,uPip,uHit;uniform sampler2D uKT;uniform vec3 uKF,uSky;varying vec3 vWp;
+uniform float uT,uWind,uGust,uDread,uOpen;uniform vec4 uK,uGirl,uPip,uHit;uniform sampler2D uKT;uniform vec3 uKF,uSky;varying vec3 vWp;
 float sstep(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
 float kingAt(vec3 p){
   if(uK.w<.001)return 0.;

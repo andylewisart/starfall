@@ -47,12 +47,12 @@ const full=(()=>{const d=document,r=d.documentElement,ask=r.requestFullscreen||r
   const go=async()=>{try{if(at()){await(d.exitFullscreen||d.webkitExitFullscreen).call(d);return;}await ask.call(r,{navigationUI:'hide'});if(touch)await screen.orientation?.lock?.('landscape');}catch{}};
   b.addEventListener('click',()=>{b.blur();go();});return go;})();
 // ---- Controls: keys, or an Xbox controller --------------------------------------------------------------------
-const keys={},hit={},map={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump',KeyX:'cast',KeyJ:'cast',Enter:'cast',KeyK:'king',KeyE:'pip',KeyQ:'next',Tab:'next',Digit1:'d0',Digit2:'d1',Digit3:'d2',Digit4:'d3',Digit5:'d4',KeyH:'help',KeyF:'full',Backquote:'fps'};
+const keys={},hit={},map={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump',KeyX:'cast',KeyJ:'cast',Enter:'cast',KeyE:'pip',KeyQ:'next',Tab:'next',Digit1:'d0',Digit2:'d1',Digit3:'d2',Digit4:'d3',Digit5:'d4',KeyH:'help',KeyF:'full',Backquote:'fps'};
 addEventListener('keydown',e=>{const k=map[e.code];if(!k)return;e.preventDefault();if(k==='full'){if(!e.repeat&&!e.ctrlKey&&!e.metaKey)full();return;}if(!e.repeat){keys[k]=true;hit[k]=true;}document.body.classList.remove('pad');wake();});addEventListener('keyup',e=>{const k=map[e.code];if(k)keys[k]=false;});addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});addEventListener('pointerdown',()=>{wake();G.vidPlay();});const wake=()=>G.wake();
 let was={};const pad={x:0};
 const buzz=(ms,a,b)=>{try{for(const p of navigator.getGamepads?.()||[])p?.vibrationActuator?.playEffect?.('dual-rumble',{duration:ms,strongMagnitude:a,weakMagnitude:b})?.catch?.(()=>{});}catch{}};
 const readPad=()=>{let l=[];try{l=navigator.getGamepads?.()||[];}catch{}const now={};pad.x=0;pad.jump=pad.pip=false;for(const p of l){if(!p?.connected||p.mapping!=='standard')continue;const b=i=>p.buttons[i]?.pressed||p.buttons[i]?.value>.4;const ax=p.axes[0]||0;if(Math.abs(ax)>.28)pad.x=Math.sign(ax)*clamp((Math.abs(ax)-.1)/.5,0,1);if(b(14))pad.x=-1;if(b(15))pad.x=1;
-    now.jump=now.jump||b(0);now.cast=now.cast||b(2)||b(7);now.pip=now.pip||b(1);now.king=now.king||b(3);now.prev=now.prev||b(4);now.next=now.next||b(5);now.help=now.help||b(9)||b(8);}
+    now.jump=now.jump||b(0);now.cast=now.cast||b(2)||b(7);now.pip=now.pip||b(1);now.prev=now.prev||b(4);now.next=now.next||b(5);now.help=now.help||b(9)||b(8);}
   pad.jump=!!now.jump;pad.pip=!!now.pip;for(const k in now)if(now[k]&&!was[k]){hit[k]=true;document.body.classList.add('pad');wake();}if(pad.x){document.body.classList.add('pad');wake();}was=now;};
 
 const play=G.sfx;G.buzz=buzz;
@@ -74,7 +74,7 @@ const stepGirl=dt=>{if(G.trip){girl.py=girl.y;girl.air+=dt;G.enterPlace(girl.x,g
   if(g.buf>0&&g.coyote>0){g.go=false;g.vy=JUMP*(wet?G.poolAt(g.x,g.y,.3)?.cliff?1.04:.88:1);g.ground=false;g.coyote=0;g.buf=0;g.held=true;g.y+=.02;if(wet)splash(1);}
   if(g.held&&!(keys.jump||pad.jump)){g.held=false;if(g.vy>4)g.vy*=.52;}
   // Held in the air, Pip wraps her in a bubble and they drift.
-  if(g.auto>0){g.auto-=dt;g.wantFloat=true;if(g.ground)g.auto=0;}const pipDown=keys.pip||pad.pip||g.auto>0,can=!g.ground&&!wet&&g.air>.10&&g.floatT>0&&pipDown&&(G.who===0||g.auto>0)&&(g.floating||hit.pip||g.wantFloat);if(!pipDown)g.wantFloat=false;else if(hit.pip&&!g.ground)g.wantFloat=true;
+  if(g.auto>0){g.auto-=dt;g.wantFloat=true;if(g.ground)g.auto=0;}const pipDown=keys.pip||pad.pip||g.auto>0,can=!g.ground&&!wet&&g.air>.10&&g.floatT>0&&pipDown&&(G.who===0&&!(G.pip.away>0)||g.auto>0)&&(g.floating||hit.pip||g.wantFloat);if(!pipDown)g.wantFloat=false;else if(hit.pip&&!g.ground)g.wantFloat=true;
   if(can&&!g.floating){play('float',.30,1);play('bubble',.30,1.25);}g.floating=can;if(g.ground)g.floatT=3.6;else if(g.floating)g.floatT-=dt;const lift=g.auto>0?null:G.draft?.(g.x,g.y+.8);if(g.floating&&lift&&lift[1]>0)g.floatT=Math.max(g.floatT,1.2);g.bounced=Math.max(0,(g.bounced||0)-dt);
   const oldY=g.y,ox=g.x;g.x+=g.vx*dt;if(g.floating&&lift)g.x+=lift[0]*dt;const bx=G.block(g.x,g.y,ox);if(bx!==g.x){g.x=bx;g.vx*=.2;}
   if(g.floating){const to=lift&&lift[1]>0?lift[1]:-1.05;g.vy=damp(g.vy,to,g.vy>to?4.2:2.4,dt);}else if(!g.ground){g.vy-=GR*dt*(g.vy<0?1.22:g.vy<1.8&&g.held?.72:1)*(wet?.55:1);if(wet)g.vy*=Math.exp(-3*dt);}if(!g.ground){g.y+=g.vy*dt;const rf=G.roof(g.x,g.y);if(g.y+1.62>rf&&g.vy>0){g.vy=0;g.y=rf-1.62;}g.air+=dt;
@@ -91,7 +91,7 @@ const splash=k=>{G.splash(girl.x,k);play('splash',.30*clamp(k,.3,1.2),.9+G.rnd(0
 const kindOf=g=>{const p=G.poolAt(g.x,g.y);return p&&g.y<p.level?'water':G.kind(g.x,g.y);};
 const v=V(),fwd=V(),q=new T.Quaternion(),UP=V(0,1,0),YA=V(0,1,0);
 let wandF=0;const starS=[[.34,0xffe9b8],[1.7,0xffa648]].map(([z,c])=>{const s=new T.Sprite(new T.SpriteMaterial({map:G.glowTex,color:c,blending:T.AdditiveBlending,depthWrite:false,transparent:true}));s.scale.setScalar(z);s.visible=false;s.renderOrder=4;s.material.depthTest=false;scene.add(s);return s;});
-const stepWand=dt=>{const g=girl,s=G.shade(g.x,g.y+1.1),out=(s>.4&&!g.hid)||(g.hid&&G.K.t>2);if(out&&W.power>.5&&!W.o){W.o=1;G.puff(V(W.x,W.y,W.z));}if(!out)W.o=0;W.power=damp(W.power,out?(g.hid?.22:0):1,out?8:1.6,dt);W.flash=damp(W.flash||0,0,5,dt);
+const stepWand=dt=>{const g=girl,s=G.shade(g.x,g.y+1.1),out=(s>.4&&!g.hid)||(g.hid&&G.K.t>G.K.warn-.6);if(out&&W.power>.5&&!W.o){W.o=1;G.puff(V(W.x,W.y,W.z));}if(!out)W.o=0;W.power=damp(W.power,out?(g.hid?.22:0):1,out?8:1.6,dt);W.flash=damp(W.flash||0,0,5,dt);
   const fm=true;if(FM.star)v.set(FM.star[0],FM.star[1],.22);else v.set(g.x+g.face*.3,g.y+.95,.22);if(fm)W.show=damp(W.show||0,FM.star?1:0,FM.star?26:9,dt);else W.show=1;W.x=v.x;W.y=v.y;W.z=v.z;W.on=W.power*W.show;
   const f=(W.power*(1+.05*Math.sin(time*9)+.04*Math.sin(time*17))+W.flash*1.8)*W.show;wandF=f;if(fm){starS.forEach((s,i)=>{s.position.set(v.x,v.y,v.z+.02);s.material.opacity=Math.min(1,f*(i?.35:.9));s.visible=f>.01;});}
   shots=shots.filter(s=>{s.t+=dt/.42;const k=Math.min(1,s.t),e=s.q.pos;if('r' in s.q)e.set(s.q.x,s.q.y,.1);v.lerpVectors(s.a,e,k*k*(3-2*k));v.y+=Math.sin(k*Math.PI)*.55;s.now=v.clone();for(let i=0;i<3;i++)G.spark(v.x+G.rnd(-.03,.03),v.y+G.rnd(-.03,.03),v.z+.1,G.rnd(-.3,.3),G.rnd(-.3,.3),[2.2,1.5,.6],G.rnd(.2,.5),-.5,2);if(k>=1){s.q.coming=false;if('r' in s.q){if(!s.q.dead){s.q.on=true;s.q.life=Math.max(s.q.life,s.q.t+11);s.q.wob=.7;}}else{G.light(s.q);pp.near=s.q;pp.nearT=3.4;}G.burst(e);play('star',.42,G.rnd(.94,1.04));return false;}return true;});};
@@ -184,9 +184,9 @@ const poseFilm=dt=>{const g=girl,m=FM,sp=Math.abs(g.vx),want=m.want,f=FL.now.c?t
 // The same lanterns, sun and sky as the filmed pair see them; the light in the air is read from the painting round her.
 const LK=G.LK={lamp:4.2,star:.9,sun:3.5,sky:1.04};const pa=[0,0,0],pb=[0,0,0],air=[1,1,1];
 const lightFilm=dt=>{const L=G.filmLight,M=G.mural;const n=G.NL_LAMPS-1,dk=Math.max(U.uDread.value,girl.hid?1:0,U.uIn.value);let li=0;const near=(x,y,k,c,m)=>{if(li<n){L.lp.value[li].set(x,y,.42,k);L.lc.value[li].set(c).multiplyScalar(m);li++;}};for(const q of G.bubbles)if(q.lit>.02)near(q.x,q.y,q.lit,0xffb055,2.6*(.42+.58*dk));for(const q of G.lamps)if(q.lit>.01&&Math.hypot(q.pos.x-girl.x,q.pos.y-girl.y)<8)near(q.pos.x,q.pos.y,q.L.intensity/17,0xff9a45,LK.lamp*(.42+.58*dk));for(const q of G.glows||[])if(q.k>.01)near(q.x,q.y,q.k,q.c,q.m);while(li<n)L.lp.value[li++].set(0,-99,0,0);L.lp.value[n].set(W.x,W.y,.36,wandF);L.lc.value[n].set(0xffd68a).multiplyScalar(LK.star);
-  G.probe.day(girl.x,girl.y+1.0,pa);G.probe.dusk(girl.x,girl.y+1.0,pb);const k=G.here.def.under?1-woke(girl.x,girl.y):U.uDread.value*(1-.9*woke(girl.x,girl.y));for(let i=0;i<3;i++)air[i]=damp(air[i],pa[i]*(1-k)+pb[i]*k,5,dt);const l=air[0]*.3+air[1]*.6+air[2]*.1;
+  G.probe.day(girl.x,girl.y+1.0,pa);G.probe.dusk(girl.x,girl.y+1.0,pb);const k=G.here.def.under?1-woke(girl.x,girl.y):Math.max(U.uDread.value*(1-.9*woke(girl.x,girl.y)),.85*G.shade(girl.x,girl.y+1));for(let i=0;i<3;i++)air[i]=damp(air[i],pa[i]*(1-k)+pb[i]*k,5,dt);const l=air[0]*.3+air[1]*.6+air[2]*.1;
   // Half the colour of the place, and brighter where the place is bright.
-  const b=(.80+Math.min(.65,l*1.7))*(1-.46*k)*(girl.hid?.62:1),c=i=>.5+.5*air[i]/(l+.05);const sky=[1.10,1.02,.98],nt=[.62,.72,1.25];L.amb.value.setRGB(...[0,1,2].map(i=>b*LK.sky*c(i)*(sky[i]*(1-k)+nt[i]*k)));L.low.value.setRGB(...[0,1,2].map(i=>b*LK.sky*c(i)*[.62,.60,.34][i]*(1-.6*k)));
+  const b=(.80+Math.min(.65,l*1.7))*(1-.46*k)*(girl.hid?(G.K.t>=0&&!G.woken?1.18:.62):1),c=i=>.5+.5*air[i]/(l+.05);const sky=[1.10,1.02,.98],nt=[.62,.72,1.25];L.amb.value.setRGB(...[0,1,2].map(i=>b*LK.sky*c(i)*(sky[i]*(1-k)+nt[i]*k)));L.low.value.setRGB(...[0,1,2].map(i=>b*LK.sky*c(i)*[.62,.60,.34][i]*(1-.6*k)));
   L.sunC.value.set(0xffb06a).multiplyScalar(LK.sun*(1-safe));
   M.Fl.value[0].set(W.x,W.y,.34,wandF*(.30+.9*k+(girl.hid?.6:0)));M.Fc.value[0].setRGB(1.,.72,.34);
   const s=shots[0];M.Fl.value[1].set(s?s.now.x:0,s?s.now.y:-99,.34,s?1.6:0);M.Fc.value[1].setRGB(1.,.66,.28);M.Fl.value[2].set(pp.x,pp.y+.1,.5,.10+.5*k);M.Fc.value[2].set(pp.c);for(let i=0;i<2;i++){const q=G.bubbles.filter(q=>q.lit>.02)[i];M.Fl.value[3+i].set(q?q.x:0,q?q.y:-99,.45,q?q.lit*(.8+1.1*Math.max(k,girl.hid?1:0)):0);M.Fc.value[3+i].setRGB(1.,.70,.32);}
@@ -195,8 +195,8 @@ const woke=(x,y)=>{const w=G.mural.wk.value;return sstep(0,3.5,w.z-Math.hypot(x-
 let safe=0,fade=0;
 // ---- Every frame ---------------------------------------------------------------------------------------------------------
 const step=dt=>{time+=dt;U.uT.value=time;readPad();
-  if(hit.king)G.callKing(camX);if(hit.help){help=!help;document.body.classList.toggle('nohelp',!help);}if(hit.fps)document.body.classList.toggle('fps');
-  G.kingStep(dt,camX,camY);if(G.K.t>2.2&&!G.K.cry){G.K.cry=true;play('wings',.75,.52,900);buzz(900,.5,.15);setTimeout(()=>buzz(700,.7,.2),1050);setTimeout(()=>play('wings',.8,.46,800),1050);setTimeout(()=>play('wings',.5,.5,700),5200);}
+  if(hit.help){help=!help;document.body.classList.toggle('nohelp',!help);}if(hit.fps)document.body.classList.toggle('fps');
+  G.kingStep(dt,camX,camY);
   G.glows.length=0;stepGirl(dt);G.bubbleStep(dt,time,girl);G.teamStep(dt,time,girl,hit);pp=G.pip;poseFilm(dt);stepWand(dt);G.levelStep?.(dt,time,girl,pp,W);G.soundStep(dt);G.want=G.tune?.()??'';
   // The grass she stands on closes over her boots; every other blade stays behind her.
   {const s=G.stand.value;if(girl.ground){if(Math.abs(s.x-girl.y)>.06){s.x=girl.y;s.y=0;}s.y=Math.min(1,s.y+dt/.09);}else if(Math.abs(girl.y-s.x)>.22)s.y=0;else s.y=Math.max(0,s.y-dt/.12);}
@@ -204,9 +204,9 @@ const step=dt=>{time+=dt;U.uT.value=time;readPad();
   {const pl=G.poolAt(girl.x,girl.y,.25),inW=!!pl&&girl.y<pl.level,f=G.wetU.feet.value;f.set(girl.x,girl.y,.20+Math.min(.12,Math.abs(girl.vx)*.03),damp(f.w,inW?1:0,inW?14:9,dt));}
   safe=damp(safe,girl.hid?1:0,2.2,dt);G.lampStep(dt,time,girl,pp);lightFilm(dt);G.waterStep(dt,time);G.bladeStep(dt);G.leafStep(dt,time,girl);G.flyStep(dt,time,camX,W,girl.y);G.partStep(dt);
   // The camera leads her a little, sinks into the cave with her and draws back for him.
-  const fear=G.K.t>1?1:0,wide=clamp((13.2/Math.max(.5,cam.aspect)),VH0,11.6),tv=G.zoom||(girl.hid?7.2:fear?Math.max(wide,10.4):G.camUp>0&&girl.y>-20?Math.max(wide,9.8):wide);vh=G.zoom||damp(vh,tv,1.3,dt);const half=Math.min(vh/2*cam.aspect,G.XW/2-.1);
+  const fear=G.K.t>1?1:0,wide=clamp((13.2/Math.max(.5,cam.aspect)),VH0,11.6),tv=G.zoom||(girl.hid?(G.K.t>=0&&!G.woken?Math.min(wide,8.8):7.2):fear?Math.max(wide,10.4):G.camUp>0&&girl.y>-20?Math.max(wide,9.8):wide);vh=G.zoom||damp(vh,tv,1.3,dt);const half=Math.min(vh/2*cam.aspect,G.XW/2-.1);
   camX=G.zoom?girl.x+(G.zx||0):G.trip?.swap&&G.trip.t<.02?girl.x:damp(camX,girl.x+(G.lead=damp(G.lead||0,girl.face*1.0,1.1,dt))+girl.vx*.10,7.5,dt);const Z=G.zone(girl.y);camX=clamp(camX,Z.x0+.12+half,Math.max(Z.x0+.12+half,Z.x1-.12-half));
-  G.camUp=Math.max(0,(G.camUp||0)-dt);const up=G.camUp>0&&girl.y>-20,ty=girl.y+(girl.hid?1.5:up?Math.max(2.15,3.35-girl.y*.7):2.15);girl.kick=damp(girl.kick||0,0,9,dt);camY=G.zoom?girl.y+(G.zy??.85):damp(camY,ty,girl.ground?4.2:2.4,dt);if(!G.zoom)camY=clamp(camY,Z.y0+.10+vh/2,Z.y1-.10-vh/2);
+  G.camUp=Math.max(0,(G.camUp||0)-dt);const up=G.camUp>0&&girl.y>-20,ty=girl.y+(girl.hid?(G.K.t>=0&&!G.woken?1.95:1.5):up?Math.max(2.15,3.35-girl.y*.7):2.15);girl.kick=damp(girl.kick||0,0,9,dt);camY=G.zoom?girl.y+(G.zy??.85):damp(camY,ty,girl.ground?4.2:2.4,dt);if(!G.zoom)camY=clamp(camY,Z.y0+.10+vh/2,Z.y1-.10-vh/2);
   const D=vh/2/Math.tan(cam.fov*Math.PI/360);cam.position.set(camX+(G.zoom?0:Math.sin(time*.23)*.04),camY-girl.kick*.10,D);cam.updateMatrixWorld();G.lens(cam,vh);G.cull(cam,vh);
   mOut.uniforms.dread.value=U.uDread.value*(1-.8*safe);mOut.uniforms.fade.value=(G.hold?1:fade)*(1-(G.veil||0));
   for(const k in hit)hit[k]=false;};

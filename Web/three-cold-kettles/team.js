@@ -11,7 +11,7 @@ G.choose=(i,quiet)=>{i=(i+team.length)%team.length;if(i===G.who)return;const old
 G.teamAt=(x,y)=>team.forEach((p,i)=>{p.x=x-1-i*.4;p.y=y+1.4+.2*(i%2);p.vx=p.vy=0;});
 
 // ---- Her button ------------------------------------------------------------------------------------------------------------
-const up=p=>p.id==='lucky'?1.95:1.72,press=(g,time)=>{const p=lead();
+const up=p=>p.id==='lucky'?1.95:1.72,press=(g,time)=>{const p=lead();if(p.away>0){G.sfx('leap',.10,.8,1800);return;}
   if(p.id==='pip'){if(g.ground&&!p.blow){p.blow={t:0,x:g.x+g.face*(1.35+Math.abs(g.vx)*.14),y:g.y+.82,f:g.face,q:null};p.trick=0;p.nearT=0;}return;}
   if(p.act&&p.act.t<.42){p.again=.3;return;}
   // In the air Lucky's wind gives her one more leap.
@@ -32,9 +32,12 @@ const stepAct=(p,g,dt)=>{const a=p.act;a.t+=dt;if(!a.down&&a.t<.22){a.x=g.x+a.f*
 const miss=(p,a,g)=>{const {x,y}=a.to,f=G.floor(x,g.y+1,g.y+1.4);if(p.id==='frost')for(let i=0;i<8;i++)G.spark(x+rnd(-.8,.8),f+rnd(.05,.3),.2,rnd(-.3,.3),rnd(.1,.7),[.5,.8,1.2],rnd(.6,1.4),-.3,1);if(p.id==='splash')for(let i=0;i<12;i++)G.drop(x+rnd(-.6,.3),y-.2,a.f*rnd(.5,2.5),rnd(-.5,1),rnd(.5,1.1));if(p.id==='blaze'&&f>y-3)for(let i=0;i<4;i++)G.soft(x+rnd(-.6,.6),f+.1,rnd(-.2,.2),rnd(.5,1),.2,.7,1.2,.3,.2,.3);};
 
 // ---- Where they fly --------------------------------------------------------------------------------------------------------------
-const stepLead=(p,g,dt,time,hit)=>{const king=G.K.t>.6;p.fear=damp(p.fear,king?1:0,king?4:.9,dt);p.trick=Math.max(0,p.trick-dt);p.nearT-=dt;p.call=Math.max(0,(p.call||0)-dt*1.6);
+// He has seen her: they fly off in all directions, and come back one by one.
+G.scatter=g=>team.forEach((p,i)=>{const L=p===lead(),d=(i%2?1:-1);if(p.blow?.q)p.blow.q.held=false;p.blow=null;p.act=null;p.trick=0;p.nearT=0;p.away=L?2.7:3.0+i*.42;p.ax=g.x+d*rnd(8,14);p.ay=g.y+rnd(2.5,6.5);p.vx+=d*7;p.vy+=rnd(2,6);});
+const flee=(p,dt)=>{p.away-=dt;p.fear=1;p.mood='away';fly(p,p.x+clamp(p.ax-p.x,-5,5),p.y+clamp(p.ay-p.y,-4,4),14,4.6,dt);if(Math.abs(p.vx)>.75)p.face=Math.sign(p.vx);};
+const stepLead=(p,g,dt,time,hit)=>{if(p.away>0){flee(p,dt);return;}const king=G.K.t>.6;p.fear=damp(p.fear,king?1:0,king?4:.9,dt);p.trick=Math.max(0,p.trick-dt);p.nearT-=dt;p.call=Math.max(0,(p.call||0)-dt*1.6);
   if(p.again>0){p.again-=dt;if(!p.act||p.act.t>=.42){p.again=0;press(g,time);}}
-  if(p.blow){const b=p.blow;b.t+=dt;const mx=p.x+b.f*.34,my=p.y-.02;if(!b.q&&(Math.hypot(p.x-(b.x-b.f*.95),p.y-b.y)<.42||b.t>.42)){b.q=G.blowBubble(mx,my,b.f);b.x=mx+b.f*.62;b.y=Math.max(my,g.y+.6);b.t=0;G.sfx('leap',.16,1.5,2600);p.face=b.f;}if(b.q){const q=b.q,k=clamp(b.t/.42,0,1);q.R=.10+.58*k;q.x=mx+b.f*q.r;q.y=damp(q.y,my,20,dt);if(k>=1){q.held=false;q.R=.68;q.vx=b.f*.9;q.vy=.15;q.wob=.8;p.vx-=b.f*1.6;p.blow=null;G.sfx('bubble',.26,1.3);G.used?.('pip',true);}}if(b.t>1.6)p.blow=null;}
+  if(p.blow){const b=p.blow;b.t+=dt;const mx=p.x+b.f*.34,my=p.y-.02;if(!b.q&&(Math.hypot(p.x-(b.x-b.f*.95),p.y-b.y)<.42||b.t>.42)){b.q=G.blowBubble(mx,my,b.f);b.x=mx+b.f*.62;b.y=Math.max(my,g.y+.6);b.t=0;G.sfx('leap',.16,1.5,2600);p.face=b.f;}if(b.q){const q=b.q,k=clamp(b.t/.42,0,1);q.R=.10+.58*k;q.x=mx+b.f*q.r;q.y=damp(q.y,my,20,dt);if(k>=1){q.held=false;q.R=.68;q.vx=b.f*.9;q.vy=.15;q.wob=.8;p.vx-=b.f*1.6;p.blow=null;G.sendBubble?.(q,b.f);G.sfx('bubble',.26,1.3);G.used?.('pip',true);}}if(b.t>1.6)p.blow=null;}
   if(!king&&g.still>5&&!p.blow&&!p.act&&p.nearT<=0&&(p.idle+=dt)>9){p.idle=0;p.trick=1.15;}
   p.mood=p.act?'act':g.floating&&p.id==='pip'?'ride':p.blow?'blow':king&&!G.caveCalm?'hide':p.trick>0?'play':p.nearT>0&&p.near?'curious':'follow';
   let tx,ty,tz=.35;
@@ -45,9 +48,11 @@ const stepLead=(p,g,dt,time,hit)=>{const king=G.K.t>.6;p.fear=damp(p.fear,king?1
   p.face=m==='act'?p.act.f:m==='blow'?p.blow.f:m==='ride'?g.face:m==='curious'?Math.sign(p.near.pos.x-p.x)||1:Math.abs(p.vx)>.9?Math.sign(p.vx):g.still>2.5&&!king?Math.sign(g.x-p.x)||g.face:g.face;};
 const fly=(p,tx,ty,ks,kd,dt)=>{p.vx+=((tx-p.x)*ks-p.vx*kd)*dt;p.vy+=((ty-p.y)*ks-p.vy*kd)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;const pw=G.poolAt(p.x,p.y,.3),fl=pw&&p.y<pw.top+.3?pw.level+.34:G.floor(p.x,p.y+.1,p.y+.4);if(p.y<fl+.30){p.y=damp(p.y,fl+.31,14,dt);p.vy=Math.max(0,p.vy);}};
 // The flock: each keeps its own distance and its own rhythm. In his shadow they press together behind her.
-const stepRest=(p,j,g,dt,time)=>{const king=G.K.t>.6,s=Math.min(1,g.still/2.5),t=time+p.ph*7;p.fear=damp(p.fear,king?1:0,king?4:.9,dt);p.trick=Math.max(0,p.trick-dt);if(!king&&s>=1&&rnd()<dt*.035)p.trick=1.15;
+const stepRest=(p,j,g,dt,time)=>{if(p.away>0){flee(p,dt);return;}const king=G.K.t>.6,s=Math.min(1,g.still/2.5),t=time+p.ph*7;p.fear=damp(p.fear,king?1:0,king?4:.9,dt);p.trick=Math.max(0,p.trick-dt);if(!king&&s>=1&&rnd()<dt*.035)p.trick=1.15;
   let tx=g.x-g.face*(1.95+j*.60)+Math.sin(t*.52)*(.16+.55*s)+Math.sin(t*1.31)*.10,ty=g.y+1.72+[.55,-.35,.95,.10][j]+Math.sin(t*.71+j)*(.12+.36*s)+Math.sin(t*2.0)*.07;
-  if(king&&!G.woken){tx=g.x-g.face*(.75+j*.33)+Math.sin(t*3)*.03;ty=g.y+.55+[.5,.05,.75,.25][j];}
+  if(king&&!G.woken){const H=G.K.H;if(H&&!g.hid){                         // they know where to hide, and fly ahead to show her
+      tx=p.x+clamp(H.x+(j-1.5)*.62+Math.sin(t*2.6)*.12-p.x,-4.5,4.5);ty=p.y+clamp(H.y-.35+[.55,-.25,.75,.0][j]+Math.sin(t*3.1)*.10-p.y,-3,3);}
+    else{tx=g.x-g.face*(g.hid?[1.15,-1.05,1.75,-1.6][j]:.75+j*.33)+Math.sin(t*3)*.03;ty=g.y+.55+[.5,.05,.75,.25][j];}}
   const Z=G.zone(g.y);if(tx<Z.min+.4)tx=Z.min+.4+(Z.min+.4-tx)*.35;if(tx>Z.max-.2)tx=Z.max-.2-(tx-Z.max+.2)*.35;const far=Math.hypot(tx-p.x,ty-p.y)>5;fly(p,tx,ty,(far?26:10.5)-j*1.1,far?9:5.4,dt);p.face=Math.abs(p.vx)>.75?Math.sign(p.vx):s>=1&&!king?(Math.sign(g.x-p.x)||g.face):p.face===g.face||Math.abs(p.vx)>.3?g.face:p.face;};
 G.teamStep=(dt,time,g,hit)=>{if(hit.next)G.choose(G.who+1);if(hit.prev)G.choose(G.who-1);for(let i=0;i<5;i++)if(hit['d'+i])G.choose(i);if(g.ground)g.spent=false;
   if(hit.pip&&!(g.floating)&&G.live!==false)press(g,time);const L=lead();for(const p of team)if(p.act)stepAct(p,g,dt);stepLead(L,g,dt,time,hit);for(let j=0;j<4;j++)stepRest(team[(G.who+1+j)%5],j,g,dt,time);

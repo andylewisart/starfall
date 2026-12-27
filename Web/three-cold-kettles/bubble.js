@@ -17,13 +17,17 @@ void main(){float ang=atan(v.y,v.x),r=length(v)*(1.+b.y*.05*sin(ang*3.+uT*9.));i
 G.bubbleBuild=scene=>{
   const geo=new T.PlaneGeometry(2,2),mk=order=>{const u={...U,...G.mural,lit:G.lit,scr:G.scr,b:{value:new T.Vector4(0,0,1,0)}};delete u.scr;u.scr=G.scr;const m=new T.Mesh(geo,new T.ShaderMaterial({uniforms:u,transparent:true,depthTest:false,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,vertexShader:'varying vec2 v,vP;varying vec3 vWp;void main(){v=position.xy;vec4 w=modelMatrix*vec4(position,1.);vP=w.xy;vWp=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:FS()}));m.frustumCulled=false;m.renderOrder=order;m.visible=false;scene.add(m);
       const s=new T.Sprite(new T.SpriteMaterial({map:G.glowTex,color:0xffd890,blending:T.AdditiveBlending,transparent:true,depthTest:false,depthWrite:false}));s.renderOrder=order+.05;s.visible=false;scene.add(s);return {m,u,s};};
-  const pool=[0,1,2].map(()=>mk(3.6)),own=mk(5.8);let ownK=0;
+  const pool=[0,1,2].map(()=>mk(3.6)),own=mk(5.8),guards=new Map();let ownK=0;
+  // A burning kettle near this point that has nothing round it yet.
+  const bare=(x,y,rx)=>G.kettles.find(k=>k.fire&&!k.done&&!k.shOn&&Math.abs(k.x-x)<rx&&y>k.y-1&&y<k.y+3.4);G.sendBubble=(q,f)=>{const k=bare(q.x+f*1.5,q.y,2.9);if(k)q.to=k;};
   const pop=(q,quiet)=>{if(q.dead)return;q.dead=true;if(!quiet)G.sfx('pop',.5,G.rnd(.92,1.1));for(let i=0;i<14;i++){const a=i/14*6.28;G.drop(q.x+Math.cos(a)*q.r*.9,q.y+Math.sin(a)*q.r*.9,Math.cos(a)*1.5,Math.sin(a)*1.5+.8,G.rnd(.35,.8));}if(q.lit)G.burst({x:q.x,y:q.y,z:.1},16);};G.popBubble=pop;
   // Pip blows one: it grows at her mouth, then hangs in the air.
   G.blowBubble=(x,y,face)=>{while(G.bubbles.filter(q=>!q.dead).length>=MAX)pop(G.bubbles.find(q=>!q.dead));const q={x,y,r:.05,R:.66,vx:0,vy:0,t:0,life:14,lit:0,on:false,wob:0,squash:0,face,held:true,hops:0,slot:pool.find(s=>!G.bubbles.some(b=>b.slot===s))||pool[0]};G.bubbles.push(q);return q;};
   G.bubbleStep=(dt,time,girl)=>{const g=U.uGust.value;
     for(const q of G.bubbles){q.t+=dt;q.wob=damp(q.wob,0,2.2,dt);if(q.on&&!q.held&&!G.woken&&G.shade(q.x,q.y)>.5&&!G.caved(q.x,q.y)){q.on=false;G.puff?.({x:q.x,y:q.y,z:.1});}q.lit=damp(q.lit,q.on?1:0,5,dt);q.sv=(q.sv||0)-q.squash*260*dt;q.sv*=Math.exp(-7*dt);q.squash+=q.sv*dt;q.r=damp(q.r,q.R,q.held?6:3,dt);
-      if(!q.held){// Warm air inside carries a lit one up, slowly. Moving air pushes them all.
+      if(!q.held&&!q.to&&!q.dead){const k=bare(q.x,q.y,1.5);if(k)q.to=k;}
+      if(q.to&&!q.held){const k=q.to;if(!k.fire||k.done||k.shOn)q.to=null;else{q.x=damp(q.x,k.x,5.5,dt);q.y=damp(q.y,k.y+1.5,5.5,dt);q.R=1.1;if(Math.hypot(q.x-k.x,q.y-k.y-1.5)<.35){q.dead=true;k.shOn=true;k.sh=.45;k.shW=1;G.sfx('bubble',.5,.8);G.sfx('float',.3,.9);G.say('shield');G.hud();}}}
+      else if(!q.held){// Warm air inside carries a lit one up, slowly. Moving air pushes them all.
         let up=q.on?.85:.10*Math.sin(time*1.3+q.x),wx=g*3.2+.10*Math.sin(time*.7+q.y);const d=G.draft?.(q.x,q.y);if(d){up+=d[1]*.42;wx+=d[0];}
         q.vx=damp(q.vx,wx,1.6,dt);q.vy=damp(q.vy,up,1.8,dt);if(!q.stuck){const nx=q.x+q.vx*dt;q.x=G.block(nx,q.y-.4,q.x);if(q.x!==nx)q.vx*=-.4;q.y+=q.vy*dt;const f=G.floor(q.x,q.y,q.y);if(q.y-q.r<f&&q.y>f){q.y=f+q.r;q.vy=Math.max(q.vy,0);}const rf=G.roof(q.x,q.y);if(q.y+q.r>rf){q.y=rf-q.r;}}
         // She lands on it: it gives, then throws her up.
@@ -32,6 +36,9 @@ G.bubbleBuild=scene=>{
         const z=G.zone(q.y);if(q.t>q.life||q.y>z.y1+1||q.x<z.x0-1||q.x>z.x1+1)pop(q);}
       const s=q.slot,k=q.t>q.life-1.2?.75+.25*Math.sin(time*26):1;s.m.visible=!q.dead;s.m.position.set(q.x,q.y,.05);s.m.scale.set(q.r*(1-q.squash*.5),q.r*(1+q.squash),1);s.u.b.value.set(q.lit,q.wob+.12,k,0);s.s.visible=q.lit>.02&&!q.dead;s.s.position.set(q.x,q.y,.06);s.s.scale.setScalar(.42+.04*Math.sin(time*12));s.s.material.opacity=q.lit*.8;}
     G.bubbles=G.bubbles.filter(q=>{if(q.dead){q.slot.m.visible=q.slot.s.visible=false;}return !q.dead;});
+    // The ones around fires: they shiver in his wind, and hold.
+    for(const k of G.kettles){if(!k.shOn&&!(k.sh>.02))continue;let s=guards.get(k);if(!s)guards.set(k,s=mk(3.55));const was=k.sh;k.sh=damp(k.sh,k.shOn?1:0,k.shOn?5:20,dt);k.shW=damp(k.shW||0,G.shade(k.x,k.y+1)>.3?.9:U.uGust.value*.35,3,dt);
+      s.m.visible=k.sh>.03;s.m.position.set(k.x+U.uGust.value*.07*Math.sin(time*13),k.y+1.55,.05);const w=k.shW*.03;s.m.scale.set(1.98*k.sh*(1+w*Math.sin(time*17)),1.80*k.sh*(1-w*Math.sin(time*17)),1);s.u.b.value.set(.42*(k.fire?1:.2),.15+k.shW,1,0);}
     // The one around her.
     ownK=damp(ownK,girl.floating?1:0,girl.floating?9:14,dt);own.m.visible=ownK>.03;if(own.m.visible){const w=1.22*ownK;own.m.position.set(girl.x,girl.y+.92,.08);own.m.scale.set(w*(1+.03*Math.sin(time*5)),w*(1-.03*Math.sin(time*5)),1);own.u.b.value.set(0,.22,Math.min(1,ownK*1.4),0);}
   };
