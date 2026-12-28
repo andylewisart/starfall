@@ -1,0 +1,178 @@
+// The story of Chapter One: what happens when, the films between, what is said, what is remembered, and the menus.
+(function(G){
+'use strict';
+const T=THREE,{U,clamp,sstep,damp}=G,$=id=>document.getElementById(id),PI=Math.PI,rnd=(a,b)=>G.rnd(a,b),tone=(n,v,r,low)=>G.sfx(n,v,r,low),F=G.flood,K=G.K,HY=G.HY,TY=G.TY,TOP=G.TOP,body=document.body.classList;
+const [PIP,BLAZE,SPLASH,LUCKY]=G.team,ID={blaze:BLAZE,splash:SPLASH,lucky:LUCKY},FILM={blaze:'cap',splash:'lily',lucky:'cock'},TREE=['troot','theart','thigh','tcrown'];
+const S=G.story={ph:'title',t:0,seeds:new Set(),quiet:0,films:true};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch{return null;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}},del(k){try{localStorage.removeItem(k);}catch{}}};
+const SAVE='starfall-ch1',SET='starfall-ch1-set',opt=Object.assign({mode:'gentle',music:1,sound:1},store.get(SET)||{});G.mode=G.MODES[opt.mode]?opt.mode:'gentle';
+const setOpt=()=>{G.mode=opt.mode;G.volM=opt.music;G.volS=opt.sound;store.set(SET,opt);};setOpt();
+G.tally=Object.assign(G.tally||{},{hits:0,falls:0,lost:0,t:0});
+
+// ---- What she still has to do, kept between visits -------------------------------------------------------------------------
+const save=()=>{if(S.free||S.test||/^(title|intro)$/.test(S.ph))return;store.set(SAVE,{v:1,ph:S.ph==='end'?'crown':S.ph,found:Object.keys(ID).filter(k=>!ID[k].post),lights:Object.fromEntries(G.lights.map(l=>[l.id,/^(home|homing)$/.test(l.state)?'home':l.state==='carried'||l.state==='away'&&!l.hid?'free':'away'])),cap:G.capNow.open,gate:G.gateNow.open,wheel:G.wheelNow.done,seeds:[...S.seeds],tally:{hits:G.tally.hits,lost:G.tally.lost,t:G.tally.t}});};S.save=save;
+const has=()=>{const d=store.get(SAVE);return d&&d.v===1&&d.ph?d:null;};
+
+// ---- The friends -------------------------------------------------------------------------------------------------------------
+const send=(p,to,lair)=>{p.post=to;p.lair=!!lair;p.away=0;p.act=null;p.trick=0;p.tag=0;if(lair){[p.x,p.y]=to;p.vx=p.vy=0;}G.pickHud();};
+const join=(p,quiet)=>{if(!p.post)return;p.post=null;p.lair=false;p.call=1;if(quiet)return;p.trick=1.15;const c=new T.Color(p.c);for(let k=0;k<26;k++){const a=k/26*6.28,v=rnd(1.5,3.4);G.spark(p.x,p.y,.2,Math.cos(a)*v,Math.sin(a)*v,[c.r*1.8,c.g*1.8,c.b*1.8],rnd(.5,1),0,2);}tone('star',.42,[1,1.122,1.26,1.498][p.i]);tone('bubble',.25,1.4);G.pickHud();const b=document.querySelectorAll('#who button')[p.i];if(b){b.classList.add('back');setTimeout(()=>b.classList.remove('back'),900);}};
+G.who=0;for(const k in ID){const p=ID[k];p.post=G.play[k];[p.x,p.y]=p.post;}
+
+// ---- Loading: the parts of the vale come in while she plays. A phone lets go of the vale before it takes in the tree. ----------------------------
+let chain=Promise.resolve();const got=id=>!!G.placeOf(id)&&S.have.has(id);S.have=new Set(['hub']);
+const bring=ids=>{for(const id of ids)chain=chain.then(async()=>{if(!S.have.has(id)&&await G.bring(id))S.have.add(id);});return chain;};
+const treeIn=()=>TREE.every(got);S.treeIn=treeIn;
+S.rest=()=>{const d=has(),inTree=d&&/^(tree|race|crown|door|wake)$/.test(d.ph)||S.free;
+  // A new adventure opens with a film, so that comes in before the far places do.
+  if(!d&&!S.free&&S.films)chain=chain.then(()=>Promise.race([fetchFilm('open'),wait(25000)])).catch(()=>{});
+  if(G.small){bring(inTree&&!S.free?TREE:['mill','hollow','pool','court']);}else bring(['mill','hollow','pool','court',...TREE]);chain.then(()=>S.all=true);films(d&&!S.free?d.ph:'');};
+// A phone holds only the films that are near; a computer fetches them all, one after the other.
+const NEXT=[['open','tag','hide'],['cap','lily','cock'],['tree','end']];let reel=Promise.resolve();
+const films=ph=>{const i=/^(quest)$/.test(ph)?1:/^(wake|door|tree|race|crown|done)$/.test(ph)?2:0;for(const n of G.small?NEXT[i]:NEXT.slice(i).flat())reel=reel.then(()=>fetchFilm(n)).catch(()=>{});if(!S.free&&i<2&&!ph)fetchFilm('open')?.catch(()=>{});};
+const toTree=()=>{if(!G.small||treeIn())return;chain=chain.then(()=>{const h=G.placeOf('hub');for(const id of ['mill','hollow','pool','court']){const q=G.placeOf(id);if(q&&q!==G.here){G.dropPlace(q);S.have.delete(id);}}G.ownHub(-99,99);const B=G.bounds.top;B.min=-12.55;B.max=22.5;B.x0=-13;B.x1=23;});bring(TREE);};
+S.built=id=>{const p=G.placeOf(id);if(G.woken)for(const q of G.lamps)if(q.post&&q.pl===p&&!p.def.tree)q.on=true;};
+S.wellOpen=()=>/^(quest|free)$/.test(S.ph)&&got('hollow')&&got('pool');
+
+// ---- Films ---------------------------------------------------------------------------------------------------------------------
+const cineE=$('cine'),vid=cineE?.querySelector('video'),capE=$('cap'),skipE=$('skip'),pre={};
+const fetchFilm=n=>{const c=G.CINE?.[n];if(!c||pre[n])return pre[n];return pre[n]=G.raw(c.f).then(b=>URL.createObjectURL(new Blob([b],{type:'video/mp4'})));};
+let now=null;const wait=ms=>new Promise(r=>setTimeout(r,ms));
+// n: which film. then: what has changed when it is over; it happens while the picture is still dark.
+const cine=S.cine=async(n,then)=>{if(now)return;const c=G.CINE?.[n];S.seen=S.seen||[];S.seen.push(n);if(!c||!vid||!S.films){then?.();return;}
+  const me=now={n,skip:false};G.lock=true;body.add('film');cineE.classList.remove('up');void cineE.offsetWidth;cineE.classList.add('dark');G.quiet?.(true);await wait(420);G.hold=true;
+  let url=null;const slow=setTimeout(()=>{if(now===me&&!cineE.classList.contains('up')){capE.innerHTML='One moment…';capE.classList.add('on');}},1400);try{url=await Promise.race([fetchFilm(n),(async()=>{while(!me.skip)await wait(120);return null;})()]);}catch{}clearTimeout(slow);capE.classList.remove('on');
+  if(url&&!me.skip){vid.src=url;vid.volume=clamp(opt.sound,0,1);vid.muted=false;try{await vid.play();}catch{vid.muted=true;try{await vid.play();}catch{me.skip=true;}}
+    cineE.classList.add('up');let stuck=0,last=-1;while(!me.skip&&!vid.ended){const t=vid.currentTime,l=c.cap?.find(q=>t>=q[0]&&t<q[1]);const w=l?l[2]:'';if(capE.dataset.w!==w){capE.dataset.w=w;capE.innerHTML=w;capE.classList.toggle('on',!!w);}stuck=t===last&&!vid.paused&&!document.hidden?stuck+1:0;last=t;if(vid.paused&&!vid.ended&&!document.hidden)vid.play().catch(()=>{});if(stuck>90)break;await wait(66);}}
+  cineE.classList.remove('up');capE.classList.remove('on');capE.dataset.w='';skipE.classList.remove('sure');await wait(me.skip?120:320);vid.pause();vid.removeAttribute('src');vid.load();if(url){URL.revokeObjectURL(url);delete pre[n];}
+  now=null;G.hold=false;G.lock=false;then?.();G.quiet?.(false);await wait(60);cineE.classList.remove('dark');body.remove('film');};
+const skip=S.skip=sure=>{if(!now)return;if(sure||skipE.classList.contains('sure'))now.skip=true;else{skipE.classList.add('sure');clearTimeout(skip.t);skip.t=setTimeout(()=>skipE.classList.remove('sure'),2600);}};
+skipE?.addEventListener('click',e=>{e.stopPropagation();skip(true);});cineE?.addEventListener('pointerdown',()=>skip(false));
+
+// ---- Scenes ---------------------------------------------------------------------------------------------------------------------------
+const go=(ph,o)=>{S.ph=ph;S.t=0;S.k=0;S.quiet=0;ENTER[ph]?.(o);save();if(G.small&&/^(quest|wake)$/.test(ph))films(ph);};S.go=go;
+const put=(x,y,f=1)=>{G.at(x,y+.02);G.girl.face=f;G.girl.ground=true;G.girl.y=y;G.check={x,y};};
+const hideAll=()=>{for(const k in ID)send(ID[k],G.lair[k],true);G.choose(0,true);};
+const ENTER={
+ window(){G.live=true;G.lock=false;put(G.start.x,G.start.y,1);say('start');},
+ tag(){G.live=true;for(const k in ID)if(!ID[k].post||ID[k].lair)send(ID[k],G.play[k]);say('tag');},
+ cheer(){for(const p of G.team)p.trick=1.15;say('tagged');},
+ king(){say('hide');tone('kingcall',.5,1);G.callKing(G.camNow(),'first',6.6);K.stall=()=>!G.girl.hid;K.end=()=>cine('hide',()=>go('quest',true));},
+ quest(first){G.live=true;if(first){hideAll();for(const l of G.lights)if(l.state==='lost'||l.state==='home')G.setLight(l.id,'away');G.thingsSet({dark:true});G.hud();say('lost');}},
+ wake(){G.nightK=0;G.wake3();G.focus={x:-4.2,y:2.6,vh:12.4,t:4};say('all');toTree();},
+ door(){G.doorNow.on=true;tone('float',.6,.8);G.focus={x:-1.5,y:2.4,vh:11.6,t:2.6};say('door');toTree();},
+ tree(){G.live=true;G.floodOff();G.plumesBack();G.check={x:-8.4,y:TY};say('inside');},
+ race(){tone('kingcall',.8,.94);tone('wings',.5,.5,700);G.shake=.8;G.buzz?.(700,.7,.4);G.nightK=.3;G.floodStart(TY-6.6);F.kids=0;F.said=false;say('back');},
+ crown(){G.floodEnd();G.nightK=0;G.check={x:G.girl.x>3?6.2:-6.4,y:TY+44.42};tone('star',.5,.8);say('crown');},
+ end(){G.live=false;cine('end',finish);},
+ free(){S.free=true;G.live=true;}};
+S.did=k=>{S.quiet=0;if(k==='home'){const n=G.homeN();if(n===3){if(S.ph==='quest')go('wake');}else if(S.ph==='quest'){say('home-'+n);if(n===2)S.kingT=G.D.soft?15:10;}}
+  if(k==='down'&&!S.saidDown){S.saidDown=true;say('cave');}save();};
+S.enterTree=()=>{if(!treeIn()){if(sayT<=0)say('wait');return;}tone('float',.6,1);tone('wand',.4,.8);G.trip={k:'go',t:0,to:{x:-8.4,y:TY,face:1},then:()=>go(S.ph==='free'?'free':'tree')};};
+const finish=()=>{S.done=true;const t=store.get(SAVE)||{};store.set(SAVE,{...t,ph:'done',seeds:[...S.seeds],tally:{hits:G.tally.hits,lost:G.tally.lost,t:G.tally.t}});G.hold=true;G.finished=true;fillCard();menu('card');};
+const fillCard=()=>{const q=G.tally,m=Math.floor(q.t/60),s=String(Math.floor(q.t%60)).padStart(2,'0'),set=(n,v)=>{const e=document.querySelector('#card [data-n='+n+']');if(e)e.textContent=v;};set('time',m+':'+s);set('seeds',S.seeds.size+' of '+G.seedSpots.length);set('hits',q.hits+q.lost);};
+// Everything as it was when she last rested.
+const restore=d=>{S.seeds=new Set(d.seeds||[]);for(const s of G.seeds)if(S.seeds.has(s.n)){s.got=1;s.m.visible=s.h.visible=false;}Object.assign(G.tally,d.tally||{});
+  const late=/^(wake|door|tree|race|crown|done|free)$/.test(d.ph);
+  if(d.ph==='window'){go('window');return;}if(/^(tag|cheer|king)$/.test(d.ph)){put(-.9,TOP);go('tag');return;}
+  if(late){for(const k in ID)join(ID[k],true);for(const l of G.lights)G.setLight(l.id,'home');G.thingsSet({cap:1,gate:1,wheel:1,woken:1,door:1});G.pickHud();G.hud();
+    if(/^(wake|door)$/.test(d.ph)||d.ph==='free'||d.ph==='done'){put(-.9,TOP);go(/^(wake|door)$/.test(d.ph)?'door':'free');}else if(d.ph==='crown'){put(-6.4,TY+44.42);go('crown');}else{put(-8.4,TY);go('tree');}return;}
+  hideAll();G.thingsSet({dark:1,cap:d.cap,gate:d.gate,wheel:d.wheel});for(const k of d.found||[])if(ID[k])join(ID[k],true);
+  for(const l of G.lights){const s=d.lights?.[l.id]||'away';if(s==='home')G.setLight(l.id,'home');else if(s==='free'){G.setLight(l.id,'away',true);l.state='carried';l.t=0;l.px=0;l.py=2;}else G.setLight(l.id,'away',l.id==='green'?d.cap:l.id==='gold'?d.wheel:d.gate);}
+  put(4.4,TOP,-1);G.pickHud();G.hud();if(G.homeN()===2)S.kingT=20;go('quest');};S.restore=restore;
+
+// ---- Every moment -----------------------------------------------------------------------------------------------------------------------
+const STEP={
+ title(){G.focus={x:-4.6,y:2.3,vh:12.2,t:.5};},intro(){},
+ window(dt,g){if((g.ground&&g.x>-8.4&&g.y<4.8&&S.t>1)||g.ground&&g.y<4||S.t>60)cine('tag',()=>{go('tag');});},
+ tag(dt,g){let left=0;for(const k in ID){const p=ID[k];if(!p.post)continue;left++;const d=Math.hypot(g.x-p.x,(g.y+1-p.y)*.9);if(d<1.8&&!G.trip){if(!p.tag){p.tag=1;p.post=G.run[k];p.trick=0;S.quiet=0;tone('leap',.35,1.5);tone('bubble',.3,1.6);for(let i=0;i<14;i++)G.spark(p.x,p.y,.2,rnd(-2,2),rnd(-1,2),[1.8,1.4,.7],rnd(.3,.7),-1,2);G.giggle?.(p,.8);p.wait=.8;say('dart-'+k);}else if((p.wait-=dt)<0){join(p);S.quiet=0;G.giggle?.(p,1);say('got-'+k);}}}
+   if(!left)go('cheer');},
+ cheer(){if(S.t>2.6&&!G.trip)go('king');},
+ king(dt,g){const t=K.t-K.warn;if(t>0)G.focus={x:clamp(g.x-2.4,-4.4,-1.5),y:1.75,vh:13.2,t:.4};if(t>3.0)G.blowOut();if(K.t<0&&!now&&S.t>3)cine('hide',()=>go('quest',true));},
+ quest(dt,g){const n=G.homeN();G.nightK=.26-.08*n;
+   if(S.kingT>0&&g.y>-20&&g.y<30&&!G.trip&&!now&&K.t<0){S.kingT-=dt;if(S.kingT<=0&&n<3){G.callKing(G.camNow(),'time',G.D.soft?9.5:7);if(G.D.soft)K.stall=null;}}
+   if(!G.trip&&!now&&G.live&&!g.rib)for(const k in ID){const p=ID[k];if(p.lair&&Math.hypot(g.x-p.x,(g.y+.9-p.y)*.85)<(k==='splash'?3.0:2.35)&&(g.ground||g.air<.1||k==='lucky')){g.vx=0;cine(FILM[k],()=>{join(p);say('found-'+k);save();});break;}}},
+ wake(){if(S.t>3.9)cine('tree',()=>go('door'));},
+ door(){},
+ tree(dt,g){if((S.t>7||g.x>-5.2&&S.t>1.6)&&!G.trip)go('race');},
+ race(dt,g){if(g.y>TY+44.2&&g.ground&&!G.trip)go('crown');},
+ crown(dt,g){if(g.y<TY+42.4&&!G.trip)G.trip={k:'back',t:0,to:{x:G.check.x,y:TY+44.42}};if(g.y>TY+49.2&&g.ground&&!G.trip){g.vx=0;go('end');}if(S.t>9&&!S.k){S.k=1;say('crown2');}},
+ end(){},free(){}};
+
+// ---- Lines ---------------------------------------------------------------------------------------------------------------------------------------
+const SAY={wait:'The next part is still loading. One moment.',
+ 'dart-lucky':'Lucky darts away! Again!','dart-blaze':'Blaze darts away! Again!','dart-splash':'Splash darts away! Again!','got-lucky':'Got you, Lucky!','got-blaze':'Got you, Blaze!','got-splash':'Got you, Splash!',tagged:'All caught! Best tag ever.',
+ wellshut:'A bubble pushes her back out. Not now!',wellfull:'A bubble pushes her back out. The light wants to go home first!',turning:'It moves! Blow again!',warm:'Warm air rises. Jump in, and let Pip’s bubble carry you.',spout:'Whoosh! Up and out!',
+ cover:'Under the roots! The dragons know the way.',caught:'He saw her! The dragons flee, but they will be back.',safe:'He is gone.',last:'All the dragons have fled. Hurry!','lost-dragons':'Back to the last lantern. The dragons are all here again.',
+ owl:'The king’s brass owl! Out of its light, or it dives.',bubfoe:'The owl is stuck in a bubble!',hotowl:'Too hot! It dashes for the water.',wetowl:'Water in its eyes! It can’t see her.','hit-dragons':'That dragon took fright. It will be back soon.',seeds:'You found every wish seed!'};
+// These are Pip's, and she says them aloud.
+const PIPS={start:'Look, a blue moon! Swing on it!',tag:'Tag! Let’s catch all three!',hide:'The king! Quick, under the roots!',lost:'The lantern’s gone dark. And nobody’s coming out. Let’s go and find them!',cave:'Ooh, it’s dark down here. Shh… who’s giggling?',
+ 'found-blaze':'Blaze can make things warm!','found-splash':'Splash can make water jump!','found-lucky':'Lucky can make a wind!','green-out':'It was only cold!','gold-out':'It’s turning! Look, a light!','silver-out':'The door is rolling away!',
+ 'got-light':'We’ve got a light! Let’s take it to the big lantern!','home-1':'One light’s home! Two to go!','home-2':'Two! Only one more!',all:'All three! It’s waking up!',coming:'Wings! Hide!',door:'The tree opened a door! Come on!',inside:'Wow. We’re inside the tree.',back:'He’s coming back! Climb!',
+ moons:'Swing! Swing!',crown:'We made it!',crown2:'Frost isn’t here yet. Let’s go right to the top and call!',wash:'Whoops! Up, up, up!',h_cap:'That mushroom’s shivering. Who could warm it up?',h_mill:'The mill’s stuck. Who could make a wind?',h_gate:'An empty bowl. Who could fill it?',h_ember:'Those stones are cold. Who could warm them up?',
+ h_pool:'It’s so high up. Who could make a fountain?',h_feather:'His feathers are on our moons! Who could blow them off?',h_spring:'It’s too high! Who could make the water jump?',float:'Jump, and hold on to me!'};
+let sayT=0;const ONCE=/^(warm|float|wellshut|spout|turning|owl|bubfoe|hotowl|wetowl|hit-dragons|cover|wash|h_)/,once={};
+const say=G.say=k=>{const e=$('say');if(/^got-(green|gold|silver)$/.test(k))k='got-light';const p=PIPS[k],w=p||SAY[k];if(!e||!w||S.ph==='title')return;if(ONCE.test(k)){if(once[k]&&G.time()-once[k]<(k[1]==='_'?50:9999))return;once[k]=G.time()||1;}e.textContent=w;e.classList.toggle('pip',!!p);e.classList.add('on');body.add('saying');sayT=G.rush?2.8:Math.max(4.2,w.length*.075);S.saidNow=k;(S.log=S.log||[]).push(k);if(p)G.voice?.(k);};S.lines=Object.keys(PIPS);
+
+// ---- Where to go next: shown only when nothing has happened for a while ----------------------------------------------------------------------------
+const down=(x,y,g)=>{const under=y<-20,am=g.y<-20;if(am===under)return [x,y];if(under){const w=x>23?G.wells[1]:G.wells[0];return [w.x,w.y+1];}return !SPLASH.post&&g.x>23?[G.spoutAt.x,-3.4+HY]:[G.wells[0].sx,G.wells[0].up];};
+const goal=S.goal=()=>{const g=G.girl,P=S.ph;if(P==='tag'){let b=null,bd=99;for(const k in ID){const p=ID[k];if(!p.post)continue;const d=Math.hypot(p.x-g.x,p.y-g.y);if(d<bd){bd=d;b=[p.x,p.y];}}return b;}
+  if(P==='door')return down(G.doorAt.x,TOP+1.2,g);if(P==='race')return G.D.soft?G.climb.find(q=>q[1]>g.y+.8)||null:null;if(P==='crown')return [-1,TY+50.2];if(P!=='quest')return null;
+  if(G.lights.some(l=>l.state==='carried'))return down(G.great.x,3,g);
+  let b=null,bd=1e9;for(const l of G.lights){if(l.state!=='away')continue;const k={green:'blaze',gold:'lucky',silver:'splash'}[l.id],p=ID[k];const q=!l.hid?[l.bx,l.by]:p.post?[p.x,p.y]:l.id==='green'?[G.capAt.x,G.capAt.y+1.2]:l.id==='gold'?[G.wheel.x,G.wheel.y]:[G.basinAt.x,G.basinAt.y+.7];const same=(q[1]<-20)===(g.y<-20),d=Math.abs(q[0]-g.x)+(same?0:40);if(d<bd){bd=d;b=q;}}return b&&down(...b,g);};
+const wayE=$('way'),V3=new T.Vector3();const stepWay=dt=>{if(!wayE)return;S.quiet+=dt;const lim={tag:G.D.soft?5:14,door:4,crown:9,race:4}[S.ph]??(G.D.soft?16:50),g=G.girl,q=S.quiet>lim&&G.live&&!G.trip&&!now&&K.t<0?goal():null;let on=false;if(q){V3.set(g.x,g.y+1,0).project(G.cam);const X=(V3.x+1)/2*innerWidth,Y=(1-V3.y)/2*innerHeight,dx=q[0]-g.x,dy=q[1]-g.y-1,d=Math.hypot(dx,dy);if(d>3.4){const a=Math.atan2(-dy,dx),r=Math.min(innerHeight*.23,150);wayE.style.transform=`translate(${(X+Math.cos(a)*r).toFixed(1)}px,${(Y+Math.sin(a)*r).toFixed(1)}px) translate(-50%,-50%) rotate(${a.toFixed(3)}rad)`;on=true;}else S.quiet=Math.min(S.quiet,lim-3);}wayE.classList.toggle('on',on);};
+
+// ---- Which dragon could help here? Never chosen for her: only a glow round its picture, after she has had time to think. --------------------------------------------
+const cold=id=>{const q=G.emberNow.find(q=>q.id===id);return q&&!(q.t>2);};
+G.wantNow=()=>{const g=G.girl,y=g.y,ok=p=>!p.post&&!(p.away>0),C=G.capAt,B=G.basinAt,has=id=>G.lights.find(l=>l.id===id)?.state==='carried';
+  if(S.ph==='quest'||S.ph==='free'){if(y<-20){if(ok(BLAZE)&&!G.capNow.open&&Math.hypot(g.x-C.x,y-C.y)<4.6)return 1;if(ok(SPLASH)&&!G.gateNow.fill&&Math.hypot(g.x-B.x,y-B.y)<5)return 2;
+      if(ok(SPLASH)&&g.x>23.4&&g.x<30&&(has('silver')||G.gateNow.open))return 2;
+      for(const [id,x,h] of [['e3',4.45,3.92],['e2',10.55,-3.4],['e1',.55,-3.4]])if(Math.abs(g.x-x)<3&&Math.abs(y-HY-h)<1.6){if(cold(id)){if(ok(BLAZE)&&(id==='e3'?G.capNow.open:!G.capNow.open))return 1;}else return 0;}return -1;}
+    if(ok(LUCKY)&&!G.wheelNow.done&&g.x>40&&g.x<51.5&&y>-1)return 3;return -1;}
+  if(S.ph==='race'){const h=y-TY;if(h<4&&ok(SPLASH))return 2;if(h>12.6&&h<17&&g.x<-1.5)return cold('e4')?(ok(BLAZE)?1:-1):0;if(h>23.8&&h<31&&!G.plumes.every(p=>p.off))return ok(LUCKY)?3:-1;}return -1;};
+let hintT=0,hinted=-1;const hintStep=dt=>{const w=G.wantNow(),b=document.querySelectorAll('#who button'),off=w<0||G.who===w||G.team[w].away>0||G.team[w].post||G.trip||!G.live;if(off||hinted>=0&&hinted!==w){hintT=0;if(hinted>=0){b[hinted]?.classList.remove('want');hinted=-1;}if(off)return;}
+  hintT+=dt;if(hinted<0&&hintT>(G.rush?1.6:G.chose?6:3.5)*(G.D.soft?.6:1.6)){hinted=w;b[w]?.classList.add('want');G.team[w].trick=1.15;tone('bubble',.16,1.7);}};
+// A word about the riddle in front of her, if she stays with it.
+const near={};const riddle=dt=>{const g=G.girl,y=g.y,at=(k,on)=>{near[k]=on?(near[k]||0)+dt:0;if(near[k]>(G.D.soft?4:12)&&sayT<=0&&!G.trip){say(k);near[k]=-40;}};if(S.ph==='quest'){const C=G.capAt,B=G.basinAt;at('h_cap',!G.capNow.open&&Math.hypot(g.x-C.x,y-C.y)<4);at('h_gate',!G.gateNow.fill&&Math.hypot(g.x-B.x,y-B.y)<4.6);at('h_mill',!G.wheelNow.done&&Math.abs(g.x-G.wheel.x)<6&&y>-1&&!LUCKY.post);at('h_ember',!BLAZE.post&&y<-20&&Math.abs(g.x-4.45)<3&&Math.abs(y-HY-3.92)<1&&cold('e3')&&G.capNow.open);at('h_pool',!SPLASH.post&&y<-20&&g.x>24&&g.x<30&&G.gateNow.open);}
+  at('float',G.live&&G.wantNow()===0&&!g.floating&&/^(quest|race)$/.test(S.ph));
+  if(S.ph==='race'){at('h_spring',y-TY<4&&F.t>5);at('h_feather',y-TY>23.8&&y-TY<30&&!G.plumes.every(p=>p.off));}};
+const tipE=$('tip');let tipK='';const WORD=['Bubble','Fire','Water','Wind'];const tipStep=()=>{if(!tipE)return;const g=G.girl;let k='',x=0,y=0,word='';const w=G.wantNow(),front=w>=0&&G.who===w&&!(G.team[w].away>0)&&!G.team[w].act,q=F.rib;
+  if(G.live&&!G.trip&&!now&&!F.fly&&S.ph!=='title'){
+    if(front&&w===0&&!g.floating){k='e';x=g.x;y=g.y+2.9;word=g.ground?'Jump, then hold':'Hold';}else if(front&&w!==0){k='e';x=g.x;y=g.y+2.9;word=WORD[w];}
+    else if(hinted>=0&&!(G.chose&&!G.D.soft)){k='q';x=g.x;y=g.y+2.9;word=(body.contains('touch')?'Tap ':'Choose ')+G.team[hinted].name;}
+    else if(q){k='x';x=q.pos.x;y=q.pos.y+1.05;word='Swing';}}
+  if(k){V3.set(x,y,0).project(G.cam);const X=clamp((V3.x+1)/2*innerWidth,Math.max(76,innerWidth*.08),innerWidth-Math.max(76,innerWidth*.08));let Y=clamp((1-V3.y)/2,.10,.84)*innerHeight;tipE.style.transform=`translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-50%)`;const id=k+word;if(id!==tipK){tipK=id;tipE.dataset.k=k;tipE.querySelector('b').textContent=word;}tipE.classList.add('on');}else if(tipK){tipK='';tipE.classList.remove('on');}
+  body.toggle('swing',!!q);body.toggle('press',k==='e');};
+
+const lampsStep=g=>{if(!G.live||G.trip||!g.ground)return;const r=G.rush?2.6:.95;for(const q of G.lamps)if(q.post&&Math.abs(q.x-g.x)<r&&Math.abs(q.y-g.y)<.7){if(!q.on&&!q.coming){G.light(q);tone('star',.34,.9);G.burst({x:q.pos.x,y:q.pos.y,z:.1},18);}if(!G.rush||!G.check||q.y>G.check.y-.1)G.check={x:q.x,y:g.y};}};
+let saveT=0;G.levelStep=(dt,time,g)=>{if(!now){S.t+=dt;if(G.live&&S.ph!=='title')G.tally.t+=dt;}if(G.focus&&(G.focus.t-=dt)<=0)G.focus=null;
+  // Whatever happens, she never falls out of the world.
+  if(!G.trip&&G.live&&(g.y<G.zone(g.y).y0-2.2||!isFinite(g.x+g.y))){G.trip={k:'back',t:0};S.saved=(S.saved||0)+1;g.vy=0;if(!isFinite(g.x+g.y)){g.x=G.start.x;g.y=G.start.y;}}
+  G.thingStep(dt,time,g);if(!now)STEP[S.ph]?.(dt,g);lampsStep(g);G.awayHud?.();hintStep(dt);riddle(dt);tipStep();stepWay(dt);
+  if(sayT>0&&(sayT-=dt)<=0){$('say')?.classList.remove('on');body.remove('saying');}
+  if((saveT+=dt)>8){saveT=0;save();}
+  // At the edge of what has arrived so far.
+  if(G.live&&!S.all&&g.y>-20&&g.y<30&&sayT<=0&&(g.x<G.bounds.top.min+.3||g.x>G.bounds.top.max-.3)&&!(got('mill')&&got('court')))say('wait');};
+G.tune=()=>{const p=S.ph,g=G.girl;if(p==='race')return 'chase';if(p==='crown'||p==='wake'||p==='door'||p==='tree')return 'home';if(p==='king'||K.t>1&&K.why!=='last')return 'king';if(p==='quest'||p==='free')return g.y<-20?'deep':g.y>30?'home':g.x>27?'mill':'calm';return 'glade';};
+
+// ---- Menus: title, pause and the card at the end. Arrow keys, a controller, a mouse or a finger. --------------------------------------------------------------------
+let open=null;const btns=()=>open?[...$(open).querySelectorAll('button')].filter(b=>!b.hidden&&b.offsetParent!==null):[];
+const names={gentle:'Gentle',brave:'Brave'},paintOpts=()=>{for(const b of document.querySelectorAll('[data-o]')){const k=b.dataset.o;b.innerHTML=k==='mode'?'<span>Adventure</span><b>'+names[opt.mode]+'</b>':k==='music'?'<span>Music</span><b>'+(opt.music?'On':'Off')+'</b>':'<span>Sounds</span><b>'+(opt.sound?'On':'Off')+'</b>';}for(const e of document.querySelectorAll('.modewhy'))e.textContent=opt.mode==='gentle'?'Extra footholds, slower wings, dragons come back quickly':'Fewer footholds, faster night, dragons stay away longer';};
+const menu=G.menu=n=>{if(open)$(open).classList.remove('on');open=n;body.toggle('menu',!!n);if(n){$(n).classList.add('on');paintOpts();setTimeout(()=>btns()[0]?.focus({preventScroll:true}),40);}};
+const pause=G.pause=()=>{if(now||open||G.live===false||S.ph==='title')return;G.hold=true;G.quiet?.(true);menu('pause');},resume=()=>{menu(null);G.quiet?.(false);G.hold=false;};
+const begin=d=>{G.wake?.();menu(null);S.ph='intro';if(!d){store.del(SAVE);cine('open',()=>go('window'));return;}
+  // Rested in the tree: wait until it is here.
+  const need=/^(tree|race|crown)$/.test(d.ph);const start=()=>{G.lock=false;$('soon').classList.remove('on');restore(d);};if(!need||treeIn()){start();return;}$('soon').classList.add('on');const z=setInterval(()=>{if(treeIn()){clearInterval(z);start();}},200);};
+const ACT={play:()=>begin(null),cont:()=>begin(has()),resume,mode:()=>{opt.mode=opt.mode==='gentle'?'brave':'gentle';setOpt();paintOpts();},music:()=>{opt.music=opt.music?0:1;setOpt();paintOpts();},sound:()=>{opt.sound=opt.sound?0:1;setOpt();paintOpts();},
+ lantern:()=>{resume();if(!G.trip&&!now&&K.t<0)G.trip={k:'lost',t:0};},title:()=>{save();location.reload();},again:()=>{store.del(SAVE);location.reload();},free:()=>{const d=store.get(SAVE)||{};store.set(SAVE,{...d,v:1,ph:'free'});try{sessionStorage.setItem('starfall-go','1');}catch{}location.reload();}};
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-do]');if(!b)return;e.stopPropagation();tone('star',.2,1.2);ACT[b.dataset.do]?.();});
+S.title=()=>{const d=has(),c=document.querySelector('#title [data-do=cont]'),p=document.querySelector('#title [data-do=play]');G.lock=true;S.ph='title';G.live=true;c.hidden=!d;c.textContent=d&&/^(done|free)$/.test(d.ph)?'Explore the vale':'Continue';p.textContent=d?'Start from the beginning':'Play';p.classList.toggle('quiet',!!d);if(d)S.free=/^(done|free)$/.test(d.ph);
+  let quick=false;try{quick=sessionStorage.getItem('starfall-go');sessionStorage.removeItem('starfall-go');}catch{}if(quick&&d){begin(d);return;}menu('title');};
+const move=d=>{const b=btns();if(!b.length)return;const i=b.indexOf(document.activeElement);b[(i+d+b.length)%b.length].focus({preventScroll:true});tone('bubble',.10,1.8);};
+addEventListener('keydown',e=>{const c=e.code;if(now){e.stopImmediatePropagation();e.preventDefault();if(!e.repeat)skip(c==='Escape');return;}
+  if(!open){if((c==='Escape'||c==='KeyP')&&!e.repeat){e.stopImmediatePropagation();e.preventDefault();pause();}return;}
+  if(e.ctrlKey||e.metaKey||c==='KeyF')return;e.stopImmediatePropagation();G.wake?.();const d={ArrowUp:-1,ArrowLeft:-1,KeyW:-1,ArrowDown:1,ArrowRight:1,KeyS:1,Tab:e.shiftKey?-1:1}[c];if(d){e.preventDefault();move(d);}else if(c==='Enter'||c==='Space'||c==='KeyX'){e.preventDefault();if(!e.repeat)document.activeElement?.closest?.('#'+open)&&document.activeElement.click();}else if((c==='Escape'||c==='KeyP')&&open==='pause'){e.preventDefault();resume();}},true);
+let was={};const padMenu=()=>{requestAnimationFrame(padMenu);let l=[];try{l=navigator.getGamepads?.()||[];}catch{}const n={};for(const p of l){if(!p?.connected||p.mapping!=='standard')continue;const b=i=>p.buttons[i]?.pressed,y=p.axes[1]||0;n.up=n.up||b(12)||y<-.6;n.dn=n.dn||b(13)||y>.6;n.a=n.a||b(0)||b(2);n.b=n.b||b(1);n.s=n.s||b(9);}
+  const hit=k=>n[k]&&!was[k];if(now){if(hit('a')||hit('b')||hit('s'))skip(false);}else if(open){if(hit('up'))move(-1);if(hit('dn'))move(1);if(hit('a')||hit('s')&&open!=='pause'){body.add('pad');G.wake?.();document.activeElement?.closest?.('#'+open)&&document.activeElement.click();}else if((hit('b')||hit('s'))&&open==='pause')resume();}else if(hit('s'))pause();was=n;};requestAnimationFrame(padMenu);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!now&&!open&&G.live&&S.ph!=='title'&&!S.test)pause();});
+S.menuOpen=()=>open;S.filming=()=>now?.n;S.reset=()=>store.del(SAVE);
+})(window.W);
