@@ -15,7 +15,7 @@ const loaded=(()=>{const L=G.load,web=L&&G.FIRST,a=$('amt'),t0=performance.now()
   G.firstLoad(small);const mb=n=>(n/1e6).toFixed(0),draw=()=>{if(end)return;const k=Math.min(1,L.got/L.of),s=(performance.now()-t0)/1000;say(2+88*k);a.textContent=k>=1?'Almost ready':L.stuck?'The connection stopped. Trying again…':mb(L.got)+' of '+mb(L.of)+' MB';if(!small&&s>8&&k<1&&s/Math.max(k,.01)*(1-k)>25)$('lighter').hidden=false;};L.tick=draw;const z=setInterval(draw,1000);draw();
   return s=>{if(s>=88&&!end){end=true;a.textContent='Almost ready';$('lighter').hidden=true;clearInterval(z);L.tick=null;}say(Math.max(s,90));};})();
 await G.build(scene,small?.6:1);await G.floodBuild(scene);G.bubbleBuild(scene);await G.thingsBuild(scene,G.places[0].id);
-const FL=await G.filmLoad(R,scene,'lor',film.lor);for(const p of G.team)p.film=await G.filmLoad(R,scene,p.id,film[p.id]);loaded(88);await new Promise(r=>setTimeout(r,40));
+const FL=await G.filmLoad(R,scene,'lor',film.lor,film.lor2);for(const p of G.team)p.film=await G.filmLoad(R,scene,p.id,film[p.id]);loaded(88);await new Promise(r=>setTimeout(r,40));
 const girl=G.girl={x:G.start.x,y:G.start.y,vx:0,vy:0,face:1,ground:true,cast:0,fear:0,still:0,air:0,land:0,wet:0,coyote:0,buf:0,look:0};
 const W={x:0,y:0,z:0,on:1,power:1};
 
@@ -51,27 +51,32 @@ const keys={},hit={},map={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'
 addEventListener('keydown',e=>{const k=map[e.code];if(!k||(e.target?.closest?.('#tally')&&e.code==='Enter'))return;if(!e.ctrlKey&&!e.metaKey)e.preventDefault();if(e.ctrlKey||e.metaKey)return;if(k==='full'){if(!e.repeat)full();return;}if(!e.repeat){keys[k]=true;hit[k]=true;}document.body.classList.remove('pad');wake();});addEventListener('keyup',e=>{const k=map[e.code];if(k)keys[k]=false;});addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});addEventListener('pointerdown',()=>{wake();G.vidPlay();});const wake=()=>G.wake();
 let was={};const pad={x:0};
 const buzz=(ms,a,b)=>{try{for(const p of navigator.getGamepads?.()||[])p?.vibrationActuator?.playEffect?.('dual-rumble',{duration:ms,strongMagnitude:a,weakMagnitude:b})?.catch?.(()=>{});}catch{}};
-const readPad=()=>{let l=[];try{l=navigator.getGamepads?.()||[];}catch{}const now={};pad.x=0;pad.jump=pad.pip=false;for(const p of l){if(!p?.connected||p.mapping!=='standard')continue;const b=i=>p.buttons[i]?.pressed||p.buttons[i]?.value>.4;const ax=p.axes[0]||0;if(Math.abs(ax)>.28)pad.x=Math.sign(ax)*clamp((Math.abs(ax)-.1)/.5,0,1);if(b(14))pad.x=-1;if(b(15))pad.x=1;
+const readPad=()=>{let l=[];try{l=navigator.getGamepads?.()||[];}catch{}const now={};pad.x=0;pad.jump=pad.pip=pad.cast=false;for(const p of l){if(!p?.connected||p.mapping!=='standard')continue;const b=i=>p.buttons[i]?.pressed||p.buttons[i]?.value>.4;const ax=p.axes[0]||0;if(Math.abs(ax)>.28)pad.x=Math.sign(ax)*clamp((Math.abs(ax)-.1)/.5,0,1);if(b(14))pad.x=-1;if(b(15))pad.x=1;
     now.jump=now.jump||b(0);now.cast=now.cast||b(2)||b(7);now.pip=now.pip||b(1);now.prev=now.prev||b(4);now.next=now.next||b(5);now.help=now.help||b(8);}
-  pad.jump=!!now.jump;pad.pip=!!now.pip;for(const k in now)if(now[k]&&!was[k]){hit[k]=true;document.body.classList.add('pad');wake();}if(pad.x){document.body.classList.add('pad');wake();}was=now;};
+  pad.jump=!!now.jump;pad.pip=!!now.pip;pad.cast=!!now.cast;for(const k in now)if(now[k]&&!was[k]){hit[k]=true;document.body.classList.add('pad');wake();}if(pad.x){document.body.classList.add('pad');wake();}was=now;};
 
 const play=G.sfx;G.buzz=buzz;
 
 
 // ---- Lorelei moves ------------------------------------------------------------------------------------------------
 const RUN=5,JUMP=11.1,GR=24;const mode='film';let time=0,camX=girl.x,camY=2.2,vh=VH0,shots=[],fps=60,help=true,slow=0;
-const castNow=()=>{if(girl.cast>0||G.ribbon(girl))return;const o=V(W.x,W.y,W.z);let best=null,bd=6.4;for(const q of G.lamps){if(q.on||q.coming||!q.post)continue;const d=q.pos.distanceTo(o)+(Math.sign(q.pos.x-girl.x)!==girl.face?1.6:0);if(d<bd){bd=d;best=q;}}
+const castNow=()=>{if(girl.cast>0)return;const o=V(W.x,W.y,W.z);let best=null,bd=6.4;for(const q of G.lamps){if(q.on||q.coming||!q.post)continue;const d=q.pos.distanceTo(o)+(Math.sign(q.pos.x-girl.x)!==girl.face?1.6:0);if(d<bd){bd=d;best=q;}}
   for(const q of G.bubbles){if(q.on||q.held||q.dead||q.coming)continue;const d=Math.hypot(q.x-o.x,q.y-o.y)*.8;if(d<bd){bd=d;best=q;q.pos=V(q.x,q.y,.1);}}
+  // With a moon close by but out of reach she is trying to swing: the moon answers, and her hands stay free for the next try.
+  if(!best&&(G.rush||!girl.ground)&&G.nearMoon(girl,G.rush?12:9)){if(!(girl.miss>0)){girl.miss=.3;play('wand',.14,1.3);let m=null,d=99;for(const q of G.lamps)if(!q.post&&!q.shut){const e=Math.hypot(q.pos.x-girl.x,q.pos.y-girl.y);if(e<d){d=e;m=q;}}if(m)m.flash=Math.max(m.flash||0,.6);for(let i=0;i<7;i++)G.spark(girl.x+girl.face*.2,girl.y+1.5,.1,G.rnd(-1,1),G.rnd(.5,2.4),[1.6,1.1,.45],G.rnd(.2,.45),-2,2);}return;}
   girl.cast=.62;girl.target=best?best.pos:V(girl.x+girl.face*3,girl.y+2.6,.2);if(best&&Math.abs(best.pos.x-girl.x)>.4)girl.face=Math.sign(best.pos.x-girl.x);girl.send=best;girl.sent=false;};
 // Bits of grass and dust thrown up from under a boot.
 const kickUp=(x,y,n,dir,up)=>{const kd=G.kind(x,y);if(kd==='cloud'||kd==='ice'||kd==='water')return;if(kd==='stone'||kd==='wood'){for(let i=0;i<n;i+=2)G.soft(x+G.rnd(-.15,.15),y+.06,dir*G.rnd(.2,1.1),G.rnd(.15,.6)*up,.06,G.rnd(.20,.38),G.rnd(.35,.7),.26);return;}if(kd==='snow')for(let i=0;i<n;i+=3)G.soft(x+G.rnd(-.15,.15),y+.06,dir*G.rnd(.2,1.2),G.rnd(.2,.8)*up,.08,G.rnd(.22,.42),G.rnd(.4,.8),.42);for(let i=0;i<n;i++){const g=G.rnd();G.blade(x+G.rnd(-.16,.16),y+.06,.12+G.rnd(-.2,.3),dir*G.rnd(.2,1.5)+G.rnd(-.7,.7),G.rnd(.5,1.7)*up,g);}};
 const stepGirl=dt=>{if(G.trip){girl.py=girl.y;girl.air+=dt;G.enterPlace(girl.x,girl.y);return;}
   const g=girl;g.stun=Math.max(0,(g.stun||0)-dt);const want=g.stun>0?0:clamp((keys.right?1:0)-(keys.left?1:0)+pad.x,-1,1),pl=G.poolAt(g.x,g.y),wet=false,shade=G.shade(g.x,g.y+1),caved=G.caved(g.x,g.y);g.py=g.y;G.enterPlace(g.x,g.y);
   g.hid=caved;g.fear=damp(g.fear,shade>.35&&!caved?1:0,shade>.35?9:1.5,dt);
-  const top=RUN*(G.rush?1.18:1)*(g.ground&&pl&&g.y<pl.level-.25?.72:1)*(1-.72*g.fear)*(g.cast>.25&&g.ground?.45:1)*(g.floating?.74:1);if(g.rib){G.ribbonStep(g,want,dt);G.enterPlace(g.x,g.y);return;}if(mode==='film')moveFilm(g,want,top,wet,dt);else{g.vx=damp(g.vx,want*top,g.ground?(want?11:15):(want?6:2.2),dt);if(want&&g.cast<=0)g.face=Math.sign(want);}
+  const top=RUN*(G.rush?1.18:1)*(g.ground&&pl&&g.y<pl.level-.25?.72:1)*(1-.72*g.fear)*(g.cast>.25&&g.ground?.45:1)*(g.floating?.74:1)*(g.swim>0?.6:1);if(g.rib){G.ribbonStep(g,want,dt);G.enterPlace(g.x,g.y);return;}if(mode==='film')moveFilm(g,want,top,wet,dt);else{g.vx=damp(g.vx,want*top,g.ground?(want?11:15):(want?6:2.2),dt);if(want&&g.cast<=0)g.face=Math.sign(want);}
+  // Swinging forgives: a press that comes a little early still counts, and so does a held button, or a jump in mid-air beside a moon.
+  g.miss=Math.max(0,(g.miss||0)-dt);g.sw=hit.cast?G.D.swing:Math.max(0,(g.sw||0)-dt);g.swim=Math.max(0,(g.swim||0)-dt);if(g.flail>0)g.flail-=dt;
+  {const up=!g.ground,again=up&&hit.jump&&g.coyote<=0&&g.air>.12&&g.y-G.floor(g.x,g.y,g.y)>.8;if(!(g.stun>0)&&(g.sw>0||again||(keys.cast||pad.cast)&&(up||G.rush)&&g.vy<7)&&G.ribbon(g)){g.sw=g.buf=0;return;}}
   if(hit.jump&&!(g.stun>0))g.buf=G.D.buf;g.buf-=dt;g.coyote=g.ground?G.D.coyote:g.coyote-dt;
   if(mode==='film'&&g.buf>0&&g.coyote>0){FM.next=Math.abs(g.vx)>1.6||want&&FM.s==='turn'?'leap':'hop';}
-  if(g.buf>0&&g.coyote>0){g.go=false;g.vy=JUMP*(wet?G.poolAt(g.x,g.y,.3)?.cliff?1.04:.88:1);g.ground=false;g.coyote=0;g.buf=0;g.held=true;g.y+=.02;if(wet)splash(1);}
+  if(g.buf>0&&g.coyote>0){g.go=false;if(g.swim>0){g.inv=Math.max(g.inv,.4);splash(.8);}g.vy=JUMP*(g.swim>0?1.13:wet?G.poolAt(g.x,g.y,.3)?.cliff?1.04:.88:1);g.ground=false;g.swim=g.flail=0;g.coyote=0;g.buf=0;g.held=true;g.y+=.02;if(wet)splash(1);}
   if(g.held&&!(keys.jump||pad.jump)){g.held=false;if(g.vy>4)g.vy*=.52;}
   // Held in the air, Pip wraps her in a bubble and they drift.
   if(g.auto>0){g.auto-=dt;g.wantFloat=true;if(g.ground)g.auto=0;}const pipDown=keys.pip||pad.pip||g.auto>0,can=!g.ground&&!wet&&g.air>.10&&g.floatT>0&&pipDown&&(G.who===0&&!(G.pip.away>0)||g.auto>0)&&(g.floating||hit.pip||g.wantFloat);if(!pipDown)g.wantFloat=false;else if(hit.pip&&!g.ground)g.wantFloat=true;
@@ -79,7 +84,7 @@ const stepGirl=dt=>{if(G.trip){girl.py=girl.y;girl.air+=dt;G.enterPlace(girl.x,g
   const oldY=g.y,ox=g.x;g.x+=g.vx*dt;if(g.floating&&lift)g.x+=lift[0]*dt;const bx=G.block(g.x,g.y,ox);if(bx!==g.x){g.x=bx;g.vx*=.2;}
   if(g.floating){const to=lift&&lift[1]>0?lift[1]:-1.05;g.vy=damp(g.vy,to,g.vy>to?4.2:2.4,dt);}else if(!g.ground){g.vy-=GR*dt*(g.vy<0?1.22:g.vy<1.8&&g.held?.72:1)*(wet?.55:1);if(wet)g.vy*=Math.exp(-3*dt);}if(!g.ground){g.y+=g.vy*dt;const rf=G.roof(g.x,g.y);if(g.y+1.62>rf&&g.vy>0){g.vy=0;g.y=rf-1.62;}g.air+=dt;
     const f=G.floor(g.x,g.y,oldY+(g.vy<1?.24:0));if(g.y<=f&&g.vy<=1){if(g.vy>0)g.vy=0;const hard=-g.vy;g.hit=hard;g.kick=clamp((hard-5)/9,0,1);if(mode==='film'&&!wet&&hard>3){const s=clamp(hard/11,.25,1);U.uHit.value.set(g.x,f,0,s);kickUp(g.x-.2,f,Math.round(5*s),-1,s*1.5);kickUp(g.x+.2,f,Math.round(5*s),1,s*1.5);G.foot(kindOf(g)==='snow'?'landsnow':'land',.55+.5*s,G.rnd(.94,1.05));if(kindOf(g)==='grass')G.foot('stone',.3*s,G.rnd(.8,.9));}g.y=f;g.ground=true;g.vy=0;g.land=clamp(hard/16,0,1);g.air=0;if(!wet&&hard>5)for(let i=0;i<(mode==='film'?14:5);i++)G.spark(g.x+G.rnd(-.25,.25),g.y+.05,.3,G.rnd(-1,1),G.rnd(.2,.8),[.13,.12,.08],.5,-1,2);}}
-  else{const f=G.floor(g.x,g.y,g.y);if(f<g.y-.34){g.ground=false;g.vy=0;}else g.y=damp(g.y,f,Math.abs(f-g.y)>.02?24:60,dt);}
+  else{const f=G.floor(g.x,g.y,g.y);if(g.swim>0){}else if(f<g.y-.34){g.ground=false;g.vy=0;}else g.y=damp(g.y,f,Math.abs(f-g.y)>.02?24:60,dt);}
   // Water: she pushes it, drags it and splashes into it.
   const inW=!!pl&&g.y<pl.level;if(inW&&!g.wasW)splash(clamp(-g.vy/7+Math.abs(g.vx)*.06,.25,1.5));if(!inW&&g.wasW&&pl&&g.y>pl.level-.2)splash(.5);g.wasW=inW;
   if(inW){G.ripple(g.x+Math.sign(g.vx)*.18,.05,Math.abs(g.vx)*18*dt,.22);G.ripple(g.x-Math.sign(g.vx)*.22,.05,-Math.abs(g.vx)*15*dt,.24);if(Math.abs(g.vx)>.6&&G.rnd()<dt*26)G.drop(g.x+Math.sign(g.vx)*.16,pl.level+.03,g.vx*.55+G.rnd(-.6,.6),G.rnd(.8,2.2),G.rnd(.4,1));}
@@ -121,7 +126,14 @@ const moveFilm=(g,want,top,wet,dt)=>{const m=FM,v=g.vx,to=m.s==='cast'&&g.ground
 const poseFilm=dt=>{const g=girl,m=FM,sp=Math.abs(g.vx),want=m.want,f=FL.now.c?take():0,run=sp/BEAT;let end;
   const air=!g.ground;
   if(!FL.now.c)enter('idle','idle',0,0);
-  if(air){
+  // Thrown into the air by the night, or falling a long way: arms and legs fly. In the night itself she treads water.
+  const fly=air&&!g.rib&&!g.floating&&has('fall')&&(g.flail>0||m.s==='fall'?g.vy<14:g.vy<-8.5&&g.air>.62)&&g.y-G.floor(g.x,g.y,g.y)>.5;
+  m.tilt=damp(m.tilt||0,m.s==='fall'?.20*Math.sin(m.ft*5.2)-.10*clamp(g.vy/10,-1,1):m.s==='swim'?.05*Math.sin(m.ft*3.1+.7):0,m.s==='fall'?9:12,dt);
+  if(fly){if(m.s!=='fall'){m.s='fall';m.ft=0;m.spin=false;FL.go('fall',at('fall',film.lor.clips.fall.ids[0]),.10);}m.ft+=dt;m.air='hop';m.af=AIR.hop.top+12;m.rise=false;if(want)g.face=Math.sign(want);FL.run(dt,g.flail>0?44:36);}
+  else if(g.swim>0&&has('swim')){if(m.s!=='swim'){m.s='swim';m.ft=0;m.spin=false;FL.go('swim',at('swim',film.lor.clips.swim.ids[0]),.16);}m.ft+=dt;if(want)g.face=Math.sign(want);FL.run(dt,want?40:30);}
+  else if(m.s==='swim'&&!air)enter(want?'start':'idle',want?'start':'idle',want?S0+3:0,.14);
+  else if(m.s==='fall'&&air){m.s='air';m.air='hop';m.next=null;m.rise=false;m.af=AIR.hop.top+(g.vy<0?10:0);FL.go('hop',at('hop',m.af),.12);}
+  else if(air){
     const lp=m.air||'hop',A=AIR[lp];if(m.s!=='air'){const was=m.s;m.s='air';m.air=m.next||(sp>1.6&&has('leap')?'leap':'hop');m.next=null;const B=AIR[m.air];m.af=g.vy>2?B.dip:B.top;m.rise=g.vy>2;
       // Off the ground in the middle of a turn: the turn goes on in the air. Nearly done, it is done.
       const mid=(was==='turn'&&f>=40&&f<53)||(was==='about'&&f>=32&&f<43),done=(was==='turn'&&f>=53)||(was==='about'&&f>=43),keep=want&&Math.sign(want)===g.face;m.spin=mid&&!keep;m.to2=-g.face;if(done&&!keep)g.face=-g.face;if(!m.spin)FL.go(m.air,at(m.air,m.af),g.vy>2?.04:.055);}
@@ -135,7 +147,7 @@ const poseFilm=dt=>{const g=girl,m=FM,sp=Math.abs(g.vx),want=m.want,f=FL.now.c?t
     if(!m.spin){FL.now.t=at(m.air,m.af);FL.run(0,0);FL.now.r=30;if(FL.k<1)FL.k=Math.min(1,FL.k+dt/FL.fade);}}
   else if(m.s==='air'&&m.spin){                                                // down before the spin is over: it goes on along the ground
     m.spin=false;m.dir=g.face;m.hit=g.hit||0;m.s=FL.now.c;if(!want&&m.s==='turn'){g.face=-m.dir;enter('stop','stop',50,.09);}}
-  else if(m.s==='air'){                                                       // touch-down
+  else if(m.s==='air'||m.s==='fall'){                                         // touch-down
     const B=AIR[m.air];m.hit=g.hit||0;
     if(want&&Math.sign(want)!==g.face&&has('turn')){m.dir=g.face;enter('turn','turn',45.5,.06);}
     else if(want&&sp>1.2){enter('land','leap',m.air==='leap'?Math.max(B.down,m.af-.5):AIR.leap.down,.055);m.to='run';}
@@ -180,7 +192,7 @@ const poseFilm=dt=>{const g=girl,m=FM,sp=Math.abs(g.vx),want=m.want,f=FL.now.c?t
   {const c=FL.now.c,k=take();if(c===m.pc)footfalls(g,m.pf,k,c);m.pc=c;m.pf=k;}
   // The breeze and her own speed stir the loose ends.
   const u=FL.u,gust=U.uGust.value*(g.hid?.1:1);m.vx=damp(m.vx??0,g.vx,7,dt);m.vy=damp(m.vy??0,g.vy,9,dt);const acc=clamp((m.vx-g.vx)*.9,-5,5);u.blow.value=damp(u.blow.value,gust*58+acc*5+Math.sin(time*.7)*2,6,dt);u.sway.value=damp(u.sway.value,clamp((g.vy-m.vy)*1.6,-22,22),9,dt);
-  FL.put(g.x,g.y,.02,g.face,dt);const star=film.lor.clips[FL.now.c]?.star;m.star=null;if(star&&FL.k>.5){const s=star[Math.round(FL.frame(FL.now.c,FL.now.t))];if(s)m.star=[g.x+s[0]*film.lor.unit*g.face,g.y-s[1]*film.lor.unit];}
+  FL.put(g.x,g.y,.02,g.face,dt);{const a=m.tilt*g.face;for(const q of [FL.o,FL.shadow])q.rotation.z=a;if(Math.abs(a)>.001){FL.o.position.x+=Math.sin(a)*.95;FL.o.position.y+=(1-Math.cos(a))*.95;}}const star=film.lor.clips[FL.now.c]?.star;m.star=null;if(star&&FL.k>.5){const s=star[Math.round(FL.frame(FL.now.c,FL.now.t))];if(s)m.star=[g.x+s[0]*film.lor.unit*g.face,g.y-s[1]*film.lor.unit];}
   G.teamPose(dt,girl,time);};
 /*FILMED-END*/
 // The same lanterns, sun and sky as the filmed pair see them; the light in the air is read from the painting round her.
@@ -196,7 +208,7 @@ const lightFilm=dt=>{const L=G.filmLight,M=G.mural;const n=G.NL_LAMPS-1,dk=Math.
 const woke=(x,y)=>{const w=G.mural.wk.value;return sstep(0,3.5,w.z-Math.hypot(x-w.x,y-w.y));};G.wokeAt=woke;
 let safe=0,fade=0;
 // ---- Every frame ---------------------------------------------------------------------------------------------------------
-const step=dt=>{time+=dt;U.uT.value=time;readPad();if(G.lock){for(const k in hit)hit[k]=false;for(const k in keys)keys[k]=false;pad.x=0;pad.jump=pad.pip=false;}G.sailStep(dt);
+const step=dt=>{time+=dt;U.uT.value=time;readPad();if(G.lock){for(const k in hit)hit[k]=false;for(const k in keys)keys[k]=false;pad.x=0;pad.jump=pad.pip=pad.cast=false;}G.sailStep(dt);
   if(hit.help){help=!help;document.body.classList.toggle('nohelp',!help);}if(hit.fps)document.body.classList.toggle('fps');
   G.kingStep(dt,camX,camY);
   // After a hit she flickers, and nothing can touch her.
@@ -208,7 +220,7 @@ const step=dt=>{time+=dt;U.uT.value=time;readPad();if(G.lock){for(const k in hit
   {const pl=G.poolAt(girl.x,girl.y,.25),inW=!!pl&&girl.y<pl.level,f=G.wetU.feet.value;f.set(girl.x,girl.y,.20+Math.min(.12,Math.abs(girl.vx)*.03),damp(f.w,inW?1:0,inW?14:9,dt));}
   safe=damp(safe,girl.hid?1:0,2.2,dt);G.lampStep(dt,time,girl,pp);lightFilm(dt);G.waterStep(dt,time);G.bladeStep(dt);G.leafStep(dt,time,girl);G.flyStep(dt,time,camX,W,girl.y);G.partStep(dt);
   // The camera leads her a little, sinks into the cave with her and draws back for him.
-  const fear=G.K.t>1?1:0,wide=clamp((13.2/Math.max(.5,cam.aspect)),VH0,11.6),tv=G.zoom||(G.focus?.vh?Math.max(wide,G.focus.vh):girl.hid?8.2:fear?Math.max(wide,10.4):G.rush?Math.max(wide,Math.min(12.4,23.6/cam.aspect)):G.frame?Math.max(wide,G.frame.vh):wide);vh=G.zoom||damp(vh,tv,G.focus?1.8:1.3,dt);const Z=G.zone(girl.y),half=Math.min(vh/2*cam.aspect,(Z.x1-Z.x0)/2-.1);
+  const fear=G.K.t>1?1:0,wide=clamp((13.2/Math.max(.5,cam.aspect)),VH0,11.6),tv=G.zoom||(G.focus?.vh?Math.max(wide,G.focus.vh):girl.hid?8.2:fear?Math.max(wide,10.4):G.rush?Math.max(wide,Math.min(12.4,23.6/cam.aspect)):G.frame?Math.max(wide,G.frame.vh):wide);const Z=G.zone(girl.y);vh=G.zoom||damp(vh,Math.min(tv,(Z.x1-Z.x0-.2)/cam.aspect),G.focus?1.8:1.3,dt);const half=Math.min(vh/2*cam.aspect,(Z.x1-Z.x0)/2-.1);
   camX=G.zoom?girl.x+(G.zx||0):G.trip?.swap&&G.trip.t<.02?girl.x:damp(camX,G.focus?.x!==undefined?G.focus.x:girl.x+(G.lead=damp(G.lead||0,girl.face*1.0,1.1,dt))+girl.vx*.10,G.focus?2.2:G.back>0?3:7.5,dt);G.back=G.focus?1.2:Math.max(0,(G.back||0)-dt);const mg=G.rush||G.focus?.30:.12;camX=clamp(camX,Z.x0+mg+half,Math.max(Z.x0+mg+half,Z.x1-mg-half));
   G.camUp=Math.max(0,(G.camUp||0)-dt);const gap=G.rush?girl.y-G.flood.L:99,ty=G.focus?.y!==undefined?G.focus.y:G.frame&&!girl.hid&&!G.rush?Math.max(G.frame.y,girl.y+1.2):girl.y+(girl.hid?(G.K.t>=0&&!G.woken?1.95:1.5):G.rush?2.5-clamp((9.5-gap)/3.5,0,1)*1.75:2.15);girl.kick=damp(girl.kick||0,0,9,dt);camY=G.zoom?girl.y+(G.zy??.85):damp(camY,ty,G.rush?4.6:girl.ground?4.2:2.4,dt);if(!G.zoom)camY=clamp(camY,Z.y0+.10+vh/2,Z.y1-.10-vh/2);
   const D=vh/2/Math.tan(cam.fov*Math.PI/360);G.shake=Math.max(0,(G.shake||0)-dt*1.5);const sk=G.shake*G.shake*.22;cam.position.set(camX+(G.zoom?0:Math.sin(time*.23)*.04)+Math.sin(time*71)*sk,camY-girl.kick*.10+Math.sin(time*83+1)*sk,D);cam.updateMatrixWorld();G.lens(cam,vh);G.cull(cam,vh);
