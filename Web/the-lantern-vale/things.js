@@ -79,12 +79,13 @@ const stepWheel=(dt,time,g)=>{const k=G.wheel,W=wheel;if(!W.s||W.a===undefined)r
   W.decks.forEach((d,i)=>{const c=Math.cos(W.a+i*PI/2);d.ride=g.ground&&!G.trip&&Math.abs(g.y-d.y)<.30&&Math.abs(g.x-d.x)<d.half+.1;if(d.ride)tq-=c*.7;
     for(const q of G.bubbles){if(q.dead||q.held)continue;if(!q.stuck&&q.on&&Math.abs(q.x-d.x)<d.half+.35&&q.y<d.y+.1&&q.y>d.y-1.25){q.stuck=d;q.off=clamp(q.x-d.x,-.5,.5);q.life=Math.max(q.life,q.t+13);tone('bubble',.3,1.5);}
       if(q.stuck===d){tq+=c*1.4*q.lit;q.x=damp(q.x,d.x+q.off,12,dt);q.y=damp(q.y,d.y-.13-q.r*.92,14,dt);q.vx=q.vy=0;if(!q.on)q.stuck=null;}}});
+  if(!W.done&&W.blown<=0&&g.y>-20&&g.y<30&&Math.abs(g.x-k.x)<9&&(W.strain=(W.strain??1.2)-dt)<=0){W.strain=3.6;W.w-=.20;tone('wheel',.16,1.35);}
   W.blown=Math.max(0,W.blown-dt);if(W.blown>0)tq-=1.5;if(W.done)tq-=.22;tq-=.42*Math.sin(4*(W.a-PI/4))*(W.blown>0||W.done?0:1);
   W.w+=tq*.62*dt;W.w*=Math.exp(-.62*dt);W.w=clamp(W.w,-.95,.95);W.a+=W.w*dt;const was=W.turn;if(!W.done&&W.blown>0)W.turn+=Math.abs(W.w)*dt;
   setWheel();W.decks.forEach(d=>{const ax=(d.x-d.px)/Math.max(dt,.001);d.sv+=(-9*Math.sin(d.sw)-(ax-(d.ax||0))*1.4+U.uGust.value*Math.sin(time*2.3+d.x)*.9)*dt;d.ax=ax;d.sv*=Math.exp(-1.6*dt);d.sw=clamp(d.sw+d.sv*dt,-.10,.10);if(d.ride){g.x+=d.x-d.px;g.y=d.y;}});
   if(Math.abs(W.w)>.12&&Math.abs(g.x-k.x)<14&&g.y>-20&&g.y<30){W.ck=(W.ck||0)+Math.abs(W.w)*dt;if(W.ck>.30){W.ck=0;G.foot('wood',.14,.55);}}
   const nd=k.need;for(let i=0;i<3;i++){const need=nd*(i+1)/3;if(was<need&&W.turn>=need){tone('star',.45,.8+i*.18);G.burst({x:k.windows[i][0],y:k.windows[i][1],z:.1},22);}W.lit[i]=damp(W.lit[i],W.done||W.turn>=need?1:0,3,dt);W.wl[i].dark.material.uniforms.o.value=1-W.lit[i];W.wl[i].material.opacity=W.lit[i]*(.6+.08*Math.sin(time*7+i));}
-  if(!W.done&&W.turn>=nd){W.done=true;G.freeLight('gold');say('gold-out');}else if(!W.done&&was===0&&W.turn>0)say('turning');};
+  if(!W.done&&W.turn>=nd){W.done=true;G.freeLight('gold');G.focus={x:47.2,y:5.2,vh:12,t:3.2};say('gold-out');}else if(!W.done&&was===0&&W.turn>0)say('turning');};
 
 // ---- Moonflowers: closed until a light is near ------------------------------------------------------------------------------
 const buds=[];const budBuild=p=>{for(const [x,y,wall] of G.buds){const S=2.95,ms=[0,1,2].map(i=>cut(tx.buds,[i/3+(wall<0?1/3:0),0,i/3+(wall<0?0:1/3),1],S,S*tx.buds.h/(tx.buds.w/3),p,2.2));const b={x,y,wall,ms,open:0,hold:0,near:0,half:1.2,kind:'grass',S};b.gl=spr(0xd6e4ff,2.6,0,2.25);b.gl.position.set(x,y-.1,0);b.at=q=>b.open>.72&&Math.abs(q-b.x)<b.half?b.y:null;b.span=()=>[b.x-b.half,b.x+b.half];buds.push(b);G.floaters.push(b);}};
@@ -143,7 +144,7 @@ G.thingAim=(id,g,C)=>{const near=(x,y,r=5)=>Math.hypot(x-g.x,y-g.y-1)<r;
   if(id==='blaze'){for(const q of embers)if(near(q.x,q.y,5.2))C.push([q.x,q.y+.3,-2.2,()=>heat(q)]);if(!cap.open&&cap.a&&near(G.capAt.x,G.capAt.y+1,5))C.push([G.capAt.x,G.capAt.y+1.1,-2.8,openCap]);}
   if(id==='splash'){if(!gate.fill&&gate.b0&&near(G.basinAt.x,G.basinAt.y+.4,5))C.push([G.basinAt.x,G.basinAt.y+.7,-3,fillBasin]);
     if(g.y<-20&&g.x>23.4&&g.x<30.6&&g.y<-1.2+HY){const p=G.pools.find(p=>p.place==='pool'),s=G.spoutAt;C.push([s.x,p.level+.2,-2.4,()=>{G.addCol(s.x,p,s.H,G.D.soft?8:6);say('spout');done('spout');}]);}}
-  if(id==='lucky'){if(wheel.s&&!wheel.done&&near(clamp(g.x,41.6,46.8),clamp(g.y+1,.6,6),6.4))C.push([clamp(g.x+g.face*2.6,41.8,46.7),clamp(g.y+1.6,1,5.6),-1.7,blowWheel]);
+  if(id==='lucky'){if(wheel.s&&!wheel.done&&near(clamp(g.x,41.6,46.8),clamp(g.y+1,.6,6),6.4))C.push([clamp(clamp(g.x+g.face*2.6,41.8,46.7),g.x-3.8,g.x+3.8),clamp(g.y+1.6,1,5.6),-1.7,blowWheel]);
     for(const s of plumes)if(!s.off&&Math.abs(s.q.pos.y-g.y)<8)C.push([clamp(s.q.pos.x,g.x-4.8,g.x+4.8),clamp(s.q.pos.y,g.y-2,g.y+5),-2,blowPlumes]);}};
 
 // ---- Building: each place brings its own things ---------------------------------------------------------------------------------------------------------------
