@@ -61,4 +61,5 @@ require('./three-cold-kettles/build.cjs')(site);
 require('./three-brass-locks/build.cjs')(site);
 require('./sea-comes-back/build.cjs')(site);
 require('./the-lantern-vale/build.cjs')(site);
+require('./snowbell-mountain/build.cjs')(site);
 require('./family.cjs').publish(site, publishAsset);
