@@ -151,7 +151,7 @@ const tipE=$('tip');let tipK='';const WORD=['Bubble','Freeze','Fire','Water','Wi
   if(k){V3.set(x,y,0).project(G.cam);const X=clamp((V3.x+1)/2*innerWidth,Math.max(76,innerWidth*.08),innerWidth-Math.max(76,innerWidth*.08)-(innerWidth>innerHeight&&(1-V3.y)/2<.2?110:0));let Y=clamp((1-V3.y)/2,.10,.84)*innerHeight;tipE.style.transform=`translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-50%)`;const id=k+word;if(id!==tipK){tipK=id;tipE.dataset.k=k;tipE.querySelector('b').textContent=word;}tipE.classList.add('on');}else if(tipK){tipK='';tipE.classList.remove('on');}
   body.toggle('swing',!!q);body.toggle('press',k==='e');};
 
-const lampsStep=g=>{if(!G.live||G.trip||!g.ground)return;const r=G.rush?2.6:.95;for(const q of G.lamps)if(q.post&&Math.abs(q.x-g.x)<r&&Math.abs(q.y-g.y)<.7){if(!q.on&&!q.coming){G.light(q);tone('star',.34,.9);G.burst({x:q.pos.x,y:q.pos.y,z:.1},18);}if(!G.rush||!G.check||q.y>G.check.y-.1)G.check={x:q.x,y:g.y};}};
+const lampsStep=g=>{if(!G.live||G.trip||!g.ground)return;const r=G.rush?2.6:G.D.soft?1.8:.95;for(const q of G.lamps)if(q.post&&Math.abs(q.x-g.x)<r&&Math.abs(q.y-g.y)<.7){if(!q.on&&!q.coming){G.light(q);tone('star',.34,.9);G.burst({x:q.pos.x,y:q.pos.y,z:.1},18);}if(!G.rush||!G.check||q.y>G.check.y-.1)G.check={x:q.x,y:g.y};}};
 let saveT=0;G.levelStep=(dt,time,g)=>{if(!now){S.t+=dt;if(G.live&&S.ph!=='title')G.tally.t+=dt;}if(G.focus&&(G.focus.t-=dt)<=0)G.focus=null;
   // Whatever happens, she never falls out of the world.
   if(!G.trip&&G.live&&!G.ride?.on&&(g.y<G.zone(g.y).y0-2.2||!isFinite(g.x+g.y))){G.trip={k:'back',t:0};S.saved=(S.saved||0)+1;g.vy=0;if(!isFinite(g.x+g.y)){g.x=G.start.x;g.y=G.start.y;}}

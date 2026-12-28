@@ -189,6 +189,8 @@ G.thingStep=(dt,time,g)=>{trip(dt,g);if(G.unveil>0&&!G.trip){G.unveil-=dt;G.veil
   if(g.y>30&&!G.ride?.on&&!G.trip){const y=g.y-60;if(g.ground)G.stoodY=y;
     // Gentle: whoever misses the basket is carried back to the lantern beside it, and needn't climb again.
     if(G.D.soft&&G.story.ph==='quest'&&!g.ground&&!g.rib&&g.x<-6.3&&y<17.6&&y>13.6&&G.stoodY>20.2&&g.vy<0){G.stoodY=0;G.trip={k:'back',t:0};}
+    // The same from the ledge above the hot stones, once its lantern is lit. Falling again straight away lets her go down, if that is what she wants.
+    else if(G.D.soft&&G.story.ph==='quest'&&!g.ground&&!g.rib&&y<14&&y>12.6&&G.stoodY>16.5&&g.vy<0&&G.check?.y>76&&time-(G.carried??-99)>5){G.stoodY=0;G.carried=time;G.trip={k:'back',t:0};}
     // Gentle: every single step that she has stood on stays.
     if(G.D.soft){const L=G.stepSpots||=[...G.jetSpots.find(j=>j.id==='hole').puffs.map(p=>['clow',p]),['clow',[-6.94,12.72+60]],...[...G.stones.puffs,...G.stones.more].map(p=>['cmid',p])];L.forEach(([pl,p],i)=>{if(g.ground&&Math.abs(g.x-p[0])<.75&&g.y>p[1]-.2&&g.y<p[1]+.55)was['k'+i]=1;if(was['k'+i]&&place(pl))G.keepSteps('k'+i,[p]);});}
     if(g.ground&&y>12.6&&y<30)was.s1=1;if(g.ground&&y>20.4&&y<30)was.s2=1;if(was.s1&&place('clow'))G.keepSteps('s1',[...G.jetSpots.find(j=>j.id==='hole').puffs,[-6.94,12.72+60]]);if(was.s2&&place('cmid'))G.keepSteps('s2',[...G.stones.puffs,...G.stones.more]);}
