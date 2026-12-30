@@ -113,11 +113,11 @@ G.start={x:-66.6,y:2.72};
 G.climb=[[-9.2,1.95],[-4.2,3.86],[2.4,6.28],[-7.4,8.31],[.6,10.38],[7,12.44],[-7.6,21.22],[-7.2,26.73],[-.7,27.12],[-6.4,30.21],[3.6,33.61],[0,41.76]].map(([x,y])=>[x,y+TY]);
 // ---- What there is to find and to work ----------------------------------------------------------------------------
 // The three chains. A chain that glows hot breaks when Frost breathes on it.
-G.chainSpots=[{id:'one',place:'bed',x:18.72,y:TOP,h:2.62},{id:'two',place:'mill',x:50.72,y:1.30,h:2.27,wet:1},{id:'three',place:'kiln',x:16.75,y:2.83+HY,h:3.5,thick:1}];
-G.gateAt={x:5.765,w:4.14,top:4.42,x0:3.74,x1:7.79,y0:-.44};           // the door of the sea tower
+G.chainSpots=[{id:'one',place:'bed',x:18.72,y:TOP,h:3.02},{id:'two',place:'mill',x:50.72,y:1.30,h:2.27,wet:1},{id:'three',place:'kiln',x:16.75,y:2.83+HY,h:3.5,thick:1}];
+G.gateAt={x:5.41,w:4.72,top:4.49,x0:3.02,x1:7.80,y0:-.44};           // the door of the sea tower
 G.crackWall={x:16.05,w:.95,y:TOP,h:2.80};                             // the bricks the beetle can bring down
 G.wheelAt={x:34.13,y:-1.29,r:2.5};G.grateAt={x:42.62,w:.56,y:1.27,h:2.5,top:3.62};
-G.spout={x:50.75,y0:3.16,y1:1.30};                                      // water that runs over the second chain
+G.spout={x:50.75,y0:3.58,y1:1.30};                                      // water that runs over the second chain
 G.pipeAt={x:51.55,y:1.27,w:2.3};G.jetAt={x:-12.35,H:4.95};            // behind the second chain: the king's overflow pipe. It ends by the pump house.
 G.kilnAt={x:19.55,y:2.80+HY,s:4.9,mx:19.72,my:3.88+HY,hx:17.45,hy:4.12+HY};
 G.shelvesAt=[[10.8,-.80+HY],[12.8,1.02+HY],[-7,-1.25+HY],[-2.4,1.30+HY]];                       // up to the furnace, and back to the warm air
@@ -131,13 +131,13 @@ G.burstsAt=[{x:-10.1,y:6.6,d:1,L:4.2},{x:10.1,y:10.9,d:-1,L:4.0},{x:-10.1,y:15.8
 // Where the five are: in the roof-top bath, on the washing line, in the king's scullery under the sand, in the fish, and in the lighthouse.
 G.tubAt={x:-49.0,y:6.88,w:7.6};G.sinkAt={x:-41.1,y:-9.72,w:3.1};G.crateAt={x:11.5,y:.60,w:2.05};G.lensAt={x:75.0,y:15.95,w:1.82};
 // The washing line. It runs from the winch on the first roof up to a post on the ochre roof; Lucky hangs in the middle of it.
-G.lineAt={x0:-61.5,y0:14.75,b0:10.82,x1:-46.25,y1:20.1,b1:14.68,k:.56,k1:.115,w:3.4,sag:.75,w2:2.2,f2:.194};G.winchAt={x:-63.75,y:10.82,w:1.6,d:1.85,ox:0,oy:1.16};G.brakeAt={x:-47.9,y:12.82,w:1.05,dx:-.33,k:1.21};
+G.lineAt={x0:-61.5,y0:14.75,b0:10.82,x1:-46.25,y1:20.1,b1:14.68,k:.56,k1:.115,w:2.24,sag:.75,w2:2.2,f2:.194};G.winchAt={x:-63.75,y:10.82,w:1.6,d:1.85,ox:0,oy:1.16};G.brakeAt={x:-47.9,y:12.82,w:1.05,dx:-.33,k:1.21};
 // The fountain of the town, the crane with the plug, the lock, the lift in the lighthouse, and the cable from there to the sea tower.
 G.founts=[{id:'town',place:'town',x:-58.0,y:2.72,w:3.3,mouth:4.80,top:13.0,rim:3.92}];
 G.craneAt={x:-25.65,y:2.78,w:5.0,py:5.40};G.plugAt={x:-23.62,y:TOP,w:3.0,up:4.0};G.wheelC={x:-26.0,y:3.92,r:1.06};
 G.lockAt={x:-31.4,boat:2.6};
 G.liftAt={x:75.0,y0:5.94,y1:15.95,w:2.05,bx:76.85,bw:.98,b0:6.0,b1:9.5};
-G.cable={x0:71.6,y0:18.72,x1:9.35,y1:18.7,sag:1.5,drop:2.62,v:9.5,w:2.9,cut:.905};
+G.cable={x0:71.6,y0:18.72,x1:9.35,y1:18.7,sag:1.5,drop:2.62,v:9.5,w:2.9,cut:.905};G.cableEnd=[7.62,18.70,.44];
 // The crystals that shine under the sand: x, y, and whether they are the rose ones.
 G.crystals=[[-33.6,-6.6],[-29.4,-7.6],[-20.2,-13.6],[-11,-7.0],[-9.6,-15.2],[-25.2,-15.2],[-17.6,-15.6],[-1.8,-7.2],[-2.6,-14.6],[4.2,-8.0],[7.2,-13.4],[15.2,-9.2,1],[18.6,-11.6,1],[21.2,-8.6,1]];
 // Things that only stand about: picture, x, y, width, order, mirrored.

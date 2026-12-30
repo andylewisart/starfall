@@ -19,7 +19,7 @@ const hands=[];G.handAt=g=>G.live&&!G.trip&&g.ground&&!g.inSea?hands.find(h=>h.o
 // ---- The town fountain: Splash wakes it, and it carries her to the roofs -----------------------------------------------------------
 const fnt=X.fount={col:null};const fountBuild=p=>{const F=G.founts[0];fnt.F=F;prop('fountain',p,F.x,F.y-.05,F.w,2.36);plank(F,F.w*.80,()=>F.rim,'stone');};
 const fountStep=(dt,g)=>{const F=fnt.F;if(!F||!was.fount)return;if(!fnt.col){fnt.col=G.addCol(F.x,{level:F.mouth-.55,a:F.x-3,b:F.x+3,place:F.place},F.top-F.mouth+.40,1e9);fnt.col.keep=true;}
-  if(Math.abs(g.x-F.x)>16)return;if(rnd()<dt*20)G.drop(F.x+rnd(-1.3,1.3),F.rim+.1,rnd(-.8,.8),rnd(.6,1.8),rnd(.4,.9));if(!g.ground||g.y>F.rim-.1)carry(fnt.col,g,dt,F.y-.1);};
+  if(Math.abs(g.x-F.x)>16)return;if(rnd()<dt*34){const a=rnd(-1,1);G.drop(F.x+a*.25,F.mouth-.1,a*rnd(.6,2.0),rnd(2.2,5.5),rnd(.5,1.2));}if(rnd()<dt*30)G.soft(F.x+rnd(-.22,.22),F.mouth-rnd(.05,.35),rnd(-.7,.7),rnd(.3,1.6),.22,.62,rnd(.3,.6),.55);if(rnd()<dt*20)G.drop(F.x+rnd(-1.3,1.3),F.rim+.1,rnd(-.8,.8),rnd(.6,1.8),rnd(.4,.9));if(!g.ground||g.y>F.rim-.1)carry(fnt.col,g,dt,F.y-.1);};
 
 // ---- The washing line --------------------------------------------------------------------------------------------------------------------
 const L=G.lineAt,ln=X.line={k:L.k,v:0,push:0,sag:L.sag,ang:0,sway:0};
@@ -33,7 +33,7 @@ const lineStep=(dt,time,g)=>{if(!ln.rope)return;const far=Math.abs(g.x+54)>32||g
   ln.wheel.rotation.z=ln.ang+(ln.rat>0?Math.sin(time*58)*.02:0);const W=G.winchAt,B=G.brakeAt;ln.rope.put(lineP,16);ln.r2.put(t=>[L.x1+(B.x-.12-L.x1)*t,L.y1+(B.y+(was.brake?.3:.95)-L.y1)*t-(was.brake?.5:0)*4*t*(1-t)],5);ln.r3.put(t=>[W.x+.45+(L.x0-W.x-.45)*t,W.y+W.oy+.35+(L.y0-W.y-W.oy-.35)*t],3);op(ln.on,was.brake?0:1);op(ln.off,was.brake?1:0);
   const [x,y]=lineP(ln.k),[x2,y2]=lineP(ln.k+.03),a=Math.atan2(y2-y,x2-x)*.8,sw=Math.sin(time*1.7)*.05*(.4+ln.sway)+(finds.lucky.s||0)*Math.sin(time*31)*.012;
   // The rope of the picture (a little below its upper edge) lies on the rope of the line.
-  const hang=(m,h,f)=>{const dy=-(.5-f)*h;m.rotation.z=a+sw;m.position.set(x-Math.sin(a+sw)*dy,y+Math.cos(a+sw)*dy,0);};hang(ln.a,ln.ah,.145);hang(ln.b,ln.bh,L.f2);const D=G.lair.lucky;D[0]=ln.lx=x-1.0;D[1]=ln.ly=y-.95;finds.lucky.at.x=x;finds.lucky.at.y=y-1.2;};
+  const hang=(m,h,f)=>{const dy=-(.5-f)*h;m.rotation.z=a+sw;m.position.set(x-Math.sin(a+sw)*dy,y+Math.cos(a+sw)*dy,0);};hang(ln.a,ln.ah,.145);hang(ln.b,ln.bh,L.f2);const D=G.lair.lucky;D[0]=ln.lx=x-.7;D[1]=ln.ly=y-.62;finds.lucky.at.x=x;finds.lucky.at.y=y-1.2;};
 
 // ---- The crane that pulls the king's plug ----------------------------------------------------------------------------------------------
 const cr=X.crane={lift:0,push:0,ang:0,v:0},P=G.plugAt,H=G.hole;
@@ -69,7 +69,7 @@ const liftStep=(dt,time,g)=>{if(!lf.p||Math.abs(g.x-A.x)>30&&!lf.first)return;lf
 
 // ---- The basket on the long rope: from the lighthouse over the whole harbour to the sea tower -------------------------------------
 const C=G.cable,bk=X.basket={u:0,t:0,v:0},CL=Math.hypot(C.x1-C.x0,C.y1-C.y0),cabP=t=>[C.x0+(C.x1-C.x0)*t,C.y0+(C.y1-C.y0)*t-C.sag*4*t*(1-t)];
-const cableBuild=p=>{const t=tx.basket,w=C.w,h=w*t.h/t.w;bk.h=h;bk.a=cut(t,[0,0,1,1],w,h,p,2.45);bk.f=cut(t,[0,C.cut,1,1],w,h*(1-C.cut),p,4.45);bk.rope=rope(40,.10,2.40,[.42,.36,.30]);bk.rope.put(cabP,CL);prop('linepost',p,C.x0+.1,A.y1-.05,(C.y0-A.y1+.1)/6.70,2.33);bk.first=true;
+const cableBuild=p=>{const t=tx.basket,w=C.w,h=w*t.h/t.w;bk.h=h;bk.a=cut(t,[0,0,1,1],w,h,p,2.45);bk.f=cut(t,[0,C.cut,1,1],w,h*(1-C.cut),p,4.45);bk.rope=rope(40,.10,2.40,[.42,.36,.30]);bk.rope.put(cabP,CL);const T0=G.cableEnd;if(T0){rope(6,.10,2.40,[.42,.36,.30]).put(t=>[C.x1+(T0[0]-C.x1)*t,C.y1+(T0[1]-C.y1)*t-.03*4*t*(1-t)],1.8);for(let i=0;i<4;i++)rope(3,.10,2.41,[.46,.39,.32]).put(t=>[T0[0]+.05+(t-.5)*T0[2],T0[1]+.14-i*.09+(t-.5)*.05-.05*4*t*(1-t)],.5);}prop('linepost',p,C.x0+.1,A.y1-.05,(C.y0-A.y1+.1)/6.70,2.33);bk.first=true;
   bk.fl={kind:'wood',at:x=>!G.trip&&bk.v===0&&Math.abs(x-bk.x)<w*.36?bk.y:null,span:()=>[bk.x-w*.36,bk.x+w*.36]};G.floaters.push(bk.fl);hands.push({get x(){return bk.x;},get y(){return bk.y;},r:.95,on:()=>bk.u===0&&bk.v===0,word:'Ride',go:board});};
 const board=g=>{if(G.trip||bk.u>0||!placeIn('bed')||!placeIn('bedup')||!placeIn('mill'))return;G.trip={k:'cable',t:0};g.x=bk.x;g.y=bk.y;g.vx=g.vy=0;g.face=-1;g.ground=true;g.rib=null;bk.v=.6;tone('gears',.5,1.1);tone('wind',.4,.9);done('zip');};
 const cableStep=(dt,time,g)=>{if(!bk.a)return;const t=G.trip,ride=t?.k==='cable';

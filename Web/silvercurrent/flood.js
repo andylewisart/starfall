@@ -49,14 +49,16 @@ const harbourBuild=sc=>{hu={...U,...G.mural,fA:u.fA,fB:u.fB,fk:u.fk,fl:{value:ne
       float al=mix(smoothstep(.20,.55,lum)*smoothstep(-.8,-.05,d),mix(.44,.66,smoothstep(0.,3.2,d))+glint*.30,in1);
       c=lin(c);float k=gone(P);vec3 o=c*mix(vec3(1.08,1.02,.98),vec3(.34,.42,.66),k)+c*vec3(1.5,.80,.34)*lamps(P)*.5;
       // In the caves the water holds the light of the crystals.
+      if(cv<.5)al*=smoothstep(-1.0,.05,P.y-(${G.TOP.toFixed(2)}));
       if(cv>.5){o=dot(c,vec3(.3,.6,.1))*mix(vec3(.10,.95,1.15)*1.25,vec3(.04,.34,.62)*.9,smoothstep(.1,2.8,d))+vec3(.002,.035,.070)*smoothstep(0.,3.,d);o+=vec3(.25,1.1,1.25)*exp(-pow(d*9.,2.))*.35;al=mix(al,mix(.70,.93,smoothstep(0.,2.6,d)),in1);}
       for(int i=0;i<${G.NL};i++){if(Fl[i].w<.004)continue;vec2 e=Fl[i].xy-P;float r=dot(e,e);o+=c*Fc[i]*Fl[i].w*.6/(1.+r*1.6)*smoothstep(16.,4.,r);}
       al*=smoothstep(ab.x,ab.x+.10+.42*cv,P.x)*smoothstep(ab.y,ab.y-.10-.42*cv,P.x);gl_FragColor=vec4(o*al,al);}`}));
-  hm.frustumCulled=false;hm.renderOrder=4.86;hm.visible=false;sc.add(hm);hm.userData={a,b,cave,u:uu};hms.push(hm);};for(const [a,b] of sea.show||sea.parts)piece(a,b);for(const w of G.waters)piece(w.a,w.b,w);};
+  hm.frustumCulled=false;hm.renderOrder=4.86;hm.visible=false;sc.add(hm);hm.userData={a,b,cave,u:uu};hms.push(hm);
+    if(!cave){const bm=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({...over,uniforms:uu,vertexShader:hm.material.vertexShader,fragmentShader:G.LOOK+`uniform vec4 fl;uniform vec2 ab;void main(){vec2 P=vWp.xy;float h=sin(P.x*.55+uT*1.1)*.07+sin(P.x*1.3-uT*1.7)*.04,d=fl.x+h-.16-P.y;float a=smoothstep(0.,.35,d)*smoothstep(-1.2,-.1,P.y-(${G.TOP.toFixed(2)}))*smoothstep(ab.x-.3,ab.x+.3,P.x)*smoothstep(ab.y+.3,ab.y-.3,P.x);vec3 c=mix(vec3(.05,.30,.34),vec3(.012,.085,.13),smoothstep(0.,3.4,d))*(.86+.28*noise(P*vec2(.35,1.1)+vec2(uT*.12,0.)));c+=vec3(.05,.16,.15)*pow(max(0.,noise(vec2(P.x*.9-P.y*.5+uT*.16,2.))-.52)*2.,1.5)*smoothstep(3.2,0.,d);gl_FragColor=vec4(c*a,a);}`}));bm.frustumCulled=false;bm.renderOrder=-.5;bm.visible=false;sc.add(bm);hm.userData.back=bm;}};for(const [a,b] of sea.show||sea.parts)piece(a,b);for(const w of G.waters)piece(w.a,w.b,w);};
 // to: 0 out, 1 in. It takes a few seconds to come and go.
 G.tide=(to,now)=>{sea.to=to;if(now){sea.k=to;}else{sfx('waterrise',to?.7:.4,to?.9:.7);sfx('spray',.4,.8);}};
 const harbourStep=(dt,time,g)=>{const was=sea.k;sea.k=sea.to>sea.k?Math.min(1,sea.k+dt/5.5):Math.max(0,sea.k-dt/5.5);const e=sea.k*sea.k*(3-2*sea.k);sea.L=LOW+(sea.y-LOW)*e;sea.in=sea.k>.5;sea.moving=sea.k!==sea.to;sea.v=(sea.k-was)/Math.max(dt,.001);
-  const on=sea.k>.01&&G.part(g.y,g.x)===1,cx=G.cam.position.x,cy=G.cam.position.y;for(const m of hms){const q=m.userData,near=q.a<cx+13&&q.b>cx-13;if(q.cave){const L=q.cave.L;m.visible=near&&g.y>-20&&g.y<30&&cy-7<L;if(m.visible){const top=L+1,lo=q.cave.lo-.6;m.scale.set(q.b-q.a,top-lo,1);m.position.set((q.a+q.b)/2,(top+lo)/2,0);q.u.fl.value.set(L,0,0,0);}continue;}m.visible=on&&near;if(m.visible){const top=sea.L+1;m.scale.set(q.b-q.a,top+4.5,1);m.position.set((q.a+q.b)/2,(top-4.5)/2,0);}}
+  const on=sea.k>.01&&G.part(g.y,g.x)===1,cx=G.cam.position.x,cy=G.cam.position.y;for(const m of hms){const q=m.userData,near=q.a<cx+13&&q.b>cx-13;if(q.cave){const L=q.cave.L;m.visible=near&&g.y>-20&&g.y<30&&cy-7<L;if(m.visible){const top=L+1,lo=q.cave.lo-.6;m.scale.set(q.b-q.a,top-lo,1);m.position.set((q.a+q.b)/2,(top+lo)/2,0);q.u.fl.value.set(L,0,0,0);}continue;}m.visible=on&&near;if(q.back)q.back.visible=m.visible;if(m.visible){const top=sea.L+1;m.scale.set(q.b-q.a,top+4.5,1);m.position.set((q.a+q.b)/2,(top-4.5)/2,0);if(q.back){q.back.scale.copy(m.scale);q.back.position.copy(m.position);}}}
   if(on){hu.fl.value.set(sea.L,0,0,0);const S=sea.parts.reduce((a,b)=>Math.max(a[0]-g.x,g.x-a[1])<Math.max(b[0]-g.x,g.x-b[1])?a:b);
     const at=clamp(g.x,S[0],S[1]),near=Math.exp(-Math.abs(g.x-at)/6);G.loopVol.sea=.34*near*sea.k;
     // Foam where it meets the quay and the cliff, and a sparkle on the crests.
@@ -92,7 +94,7 @@ const iceStep=(dt,time)=>{const was=F.ice;F.ice=Math.max(0,F.ice-dt);F.fz=damp(F
 
 // ---- How it climbs -----------------------------------------------------------------------------------------------------------------------------------------
 // It never gives up and never quite wins: slow when it is at her heels, quick when she is far ahead. After every wash it takes a breath.
-const pace=()=>{const g=G.girl,y=g.y-TY,gap=g.y-F.L,D=G.D,base=D.pace*(y<14?.9:y<26?1:1.12)*(1-.10*Math.min(4,F.kids));let v=base;if(gap>4.6)v=base*(1+(gap-4.6)*D.far);else if(gap<2.2)v=base*D.near;else if(gap<4)v=base*(D.near+.24);return Math.min(v,6);};
+const pace=()=>{const g=G.girl,y=g.y-TY,gap=g.y-F.L,D=G.D,base=D.pace*(y<14?.9:y<26?1:1.12)*(1-.10*Math.min(4,F.kids));let v=base;if(gap>4.6)v=base*(1+(gap-4.6)*D.far);else if(gap<2.2)v=base*D.near;else if(gap<4)v=base*(D.near+.24);if(gap>5.4)v=Math.max(v,Math.min(6,(gap-5.4)*1.7+Math.max(0,g.vy)*.4));return Math.min(v,6);};
 G.floodStart=y=>{F.fly=null;F.tub=0;F.ph='climb';F.t=0;F.L=y??TY-6;F.v=0;F.step=G.girl.y;};G.floodEnd=()=>{F.ph='fade';};G.floodOff=()=>{F.ph='calm';F.L=OFF;F.k=0;};
 // The sea has her: it throws her up, and one dragon takes fright.
 // In the gentle adventure nobody stays stuck: the second time it catches her at the same foothold, Pip carries her to the next one.

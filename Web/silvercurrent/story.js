@@ -68,7 +68,7 @@ const ENTER={
  free(){S.free=true;G.live=true;G.tide(1,true);body.remove('alone');S.t=0;G.after?.(1.5,()=>say('free'));}};
 S.did=k=>{S.quiet=0;const g=G.girl;
   if(k==='jetride'){say('fountain');return;}if(k==='fountain'){save();return;}
-  if(/^chain-/.test(k)){G.cheer=5;say(k);if(k==='chain-2'){S.kingT=4.2;films('quest');}if(k==='chain-3')toTower();}
+  if(/^chain-/.test(k)){G.cheer=5;say(k);if(k==='chain-1')G.loadKing?.();if(k==='chain-2'){S.kingT=4.2;films('quest');}if(k==='chain-3')toTower();}
   else if(k==='enter'){if(!G.towerIn())say('wait');else if(!G.trip)G.trip={k:'go',t:0,to:{x:CAVE.x,y:CAVE.y,face:1},then:()=>go('tower')};return;}
   else if(k==='climb')go('climb');else if(k==='red'||k==='glows'){if(!S.saidHot||S.t-S.saidHot>40){S.saidHot=S.t;say(k);}}
   else if(k!=='ribbon'&&(PIPS[k]||SAY[k]))say(k);
@@ -94,7 +94,7 @@ const STEP={
  start(dt,g){if(!G.trip&&!now&&hearts('splash',SPLASH,g,1.7)&&(g.ground||g.air<.1)){g.vx=0;cine('tub',()=>{join(SPLASH);G.who=0;G.choose(3,true);G.chose=false;G.check={x:-52.6,y:2.72};go('quest',true);});}},
  quest(dt,g){if(S.tell>0&&(S.tell-=dt)<=0)say('chains');
    // His shadow, far off: no danger, but everybody holds their breath.
-   if(S.kingT>0&&partOf(g.y,g.x)===1&&!G.trip&&!now&&(S.kingT-=dt)<=0){if(sayT>0)S.kingT=.5;else{G.callKing(g.x,'first',2.6);say('king');}}
+   if(S.kingT>0&&partOf(g.y,g.x)===1&&!G.trip&&!now&&(S.kingT-=dt)<=0){if(sayT>0||!G.kingHere){S.kingT=.5;G.loadKing?.();}else{G.callKing(g.x,'first',5.6);G.after?.(1.2,()=>say('king'));}}
    if(!G.trip&&!now&&G.live&&!g.rib&&(g.ground||g.air<.1)){for(const [k,r] of [['frost',1.75],['blaze',1.8],['pip',2.0],['lucky',4.4]])if(ID[k].post&&(k!=='lucky'||G.works.line.homeT>.7)&&Math.hypot(g.x-G.lair[k][0],(g.y+.9-G.lair[k][1])*.85)<r){found(k,g);break;}}},
  tower(){},
  climb(dt,g){if(!now&&!G.trip&&g.y>TY+41.4&&g.ground){G.floodEnd();g.vx=0;cine('sea',()=>go('tide'));}},
@@ -155,7 +155,7 @@ let hintT=0,hinted=-1;const hintStep=dt=>{const w=G.wantNow(),b=document.querySe
 // A word about the riddle in front of her, if she stays with it.
 const near={};const riddle=dt=>{const g=G.girl,at=(k,on,gentle=4,brave=12)=>{near[k]=on?(near[k]||0)+dt:0;if(near[k]>(G.D.soft?gentle:brave)&&sayT<=0&&!G.trip&&!now){say(k);near[k]=-40;return true;}};
   if(S.tellF&&sayT<=0&&!now){say(S.tellF);S.tellF='';}
-  const part=partOf(g.y,g.x),W=G.works;at('h_tub',S.ph==='start'&&g.x>-60.5,1.0,4);
+  const part=partOf(g.y,g.x),W=G.works;at('h_tub',S.ph==='start'&&S.t>1.4,1.0,1.6);
   if(S.ph==='tower'){at('h_valve',near2(G.valveAt,g,5.5),1.5,7);return;}if(S.ph==='tide'){at('h_quay',S.t>14&&g.x>-34,.5,20);return;}if(S.ph!=='quest')return;
   at('h_fount',!was.fount&&near2(G.founts[0],g,4.4),1.0,4);at('h_line',LUCKY.post&&g.y>9.6&&g.x<-40&&part===1,1.4,5);at('h_plug',!was.plug&&part===1&&g.x>-28.5&&g.x<-20&&g.y>1,1.4,6);
   at('h_lock',PIP.post&&!was.lock&&part===3&&g.x<-23,1.6,8);at('h_drain',!PIP.post&&part===3&&g.x>2,1.0,6);at('h_fish',FROST.post&&part===1&&near2(G.crateAt,g,5.2),1.2,5);at('h_light',BLAZE.post&&part===1&&g.x>41&&g.x<62,1.5,6);at('h_lift',BLAZE.post&&W.lift.p&&!(W.lift.full>0)&&near2({x:G.liftAt.x,y:G.liftAt.y0},g,3.4),1.2,6);

@@ -107,7 +107,7 @@ G.build=async(scene,quality)=>{
     // The picture, standing in gentle relief. It holds still: only separate leaves move, below.
     const near=q.near=add(new T.Mesh(new T.PlaneGeometry(XW,YH,quality<1?120:240,quality<1?48:96),new T.ShaderMaterial({...pre,uniforms:uni(m),
       vertexShader:LOOKV+`varying vec2 vUv,vP;void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xy;vWp=w.xyz;w.z=relief(uv);gl_Position=projectionMatrix*viewMatrix*w;}`,
-      fragmentShader:LOOK+`uniform vec2 own,yo;varying vec2 vUv,vP;void main(){vec4 m=texture2D(Mk,vUv);vec4 c=look(vP,vUv,m,-.35);if(vP.x<own.x||vP.x>=own.y||vP.y<yo.x||vP.y>=yo.y||c.a<.004)discard;gl_FragColor=vec4(c.rgb*c.a,c.a);}`})),0,nearS);near.position.set(def.x0+XW/2,def.y1-YH/2,0);
+      fragmentShader:LOOK+`uniform vec2 own,yo;varying vec2 vUv,vP;void main(){const float Q=${def.tower?'.75':'0.'};if(vP.x<own.x||vP.x>=own.y||vP.y<yo.x-Q||vP.y>=yo.y+Q)discard;vec4 m=texture2D(Mk,vUv);vec4 c=look(vP,vUv,m,-.35);if(c.a<.004)discard;float f=Q>0.?smoothstep(-Q*.8,Q*.8,vP.y-yo.x+(noise(vP*vec2(.8,1.6))-.5)*.7):1.;gl_FragColor=vec4(c.rgb,1.)*c.a*f;}`})),0,nearS);near.position.set(def.x0+XW/2,def.y1-YH/2,0);
     // Leaves and blossom: small sprays cut from the picture itself, each swinging stiffly on its own stalk.
     {const w=360,h=144,mk=read(im.Mk,w,h),al=read(im.A,w,h),at=(D,i,j,c)=>i<0||j<0||i>=w||j>=h?0:D[(j*w+i)*4+c]/255,P=[],R=[],st=quality<1?.24:.165;
       for(let y=.1;y<YH-.1;y+=st)for(let x=.1;x<XW-.1;x+=st){const X=x+rnd(-.5,.5)*st,Y=y+rnd(-.5,.5)*st,i=Math.floor(X/XW*w),j=Math.floor(Y/YH*h),s=at(mk,i,j,1);if(at(al,i,j,3)<.5||rnd()>s*1.35-.12)continue;
@@ -227,9 +227,10 @@ G.build=async(scene,quality)=>{
    q.grass.push(add(new T.Mesh(g,m),front?4:2.5));}};
 
   // ---- The king, seen behind the trees -------------------------------------------
-  // The king stays away from the mountain until the last film.
-  const FK={c:1,r:1,w:1,h:1,u:1,clips:{}},fkT=new T.DataTexture(new Uint8Array(4),1,1);fkT.needsUpdate=true;G.FK=FK;
-  const kingM=new T.ShaderMaterial({...over,uniforms:{...U,op:{value:0},fk:{value:fkT},ka:{value:new T.Vector3(0,0,0)},grid:{value:new T.Vector2(FK.c,FK.r)}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  // His sheet arrives after the first gate, well before he does.
+  const FK=JSON.parse(document.getElementById('fking').textContent),fkT=new T.DataTexture(new Uint8Array(4),1,1);fkT.needsUpdate=true;G.FK=FK;G.kingHere=false;
+  G.loadKing=async()=>{if(G.kingHere)return;const t=await G.tex(G.small?'fking-s':'fking',{aniso:4});t.generateMipmaps=false;t.minFilter=T.LinearFilter;G.king.material.uniforms.fk.value=t;G.kingHere=true;};
+  const kingM=new T.ShaderMaterial({...over,side:T.DoubleSide,uniforms:{...U,op:{value:0},fk:{value:fkT},ka:{value:new T.Vector3(0,0,0)},grid:{value:new T.Vector2(FK.c,FK.r)}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:`uniform sampler2D fk;uniform vec3 ka;uniform vec2 grid;uniform float op,uDread;varying vec2 vUv;
     vec4 cell(float i){vec2 u=clamp(vUv,.004,.996);return texture2D(fk,vec2((mod(i,grid.x)+u.x)/grid.x,1.-(floor(i/grid.x+.001)+1.-u.y)/grid.y));}
     void main(){vec4 a=cell(ka.x),b=cell(ka.y);float al=mix(a.a,b.a,ka.z);if(al<.01)discard;vec3 c=mix(a.rgb*a.a,b.rgb*b.a,ka.z)/al;

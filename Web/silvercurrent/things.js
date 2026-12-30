@@ -48,7 +48,7 @@ const wallBuild=pl=>{const W=G.crackWall,h=W.h+.12,w=h*420/1041*.94;wall.m=cut(t
     for(let i=0;i<26;i++){const u=rnd(.04,.72),v=rnd(.03,.92),m=cut(tx.wall,[u,v,u+.24,v+.07],.27*w/1.1,.075*h,pl,3.35);m.position.set(W.x+(u-.4)*w,W.y+(1-v)*h,0);wall.bricks.push({m,x:m.position.x,y:m.position.y,vx:d*rnd(.4,5.5)+rnd(-1,1),vy:rnd(-.5,4.5),r:rnd(-9,9),a:0,t:rnd(1.6,2.8),n:0});}
     for(let i=0;i<22;i++)G.soft(W.x+rnd(-.5,.5),W.y+rnd(0,2.4),d*rnd(-.4,2),rnd(-.2,1.2),.3,1.1,rnd(.9,2),.5);}};G.walls.push(q);if(was.wall){q.on=false;wall.m.visible=false;wall.r.visible=true;}};
 const wallStep=dt=>{if(G.live&&G.girl)cellar(G.girl);for(const b of wall.bricks){if(b.t<=0)continue;b.t-=dt;b.vy-=20*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.a+=b.r*dt;const f=G.crackWall.y+.05;if(b.y<f&&b.vy<0){b.y=f;b.vy*=-.32;b.vx*=.5;b.r*=.4;}b.m.position.set(b.x,b.y,0);b.m.rotation.z=b.a;b.m.material.uniforms.op.value=Math.min(1,b.t*2);if(b.t<=0)b.m.visible=false;}
-  if(wall.m&&wall.w.on){const g=G.girl;if(!wall.said&&G.live&&Math.abs(g.x-G.crackWall.x)<2.3&&g.y<1&&g.y>-20){wall.said=true;done('see-wall');}}};
+  if(wall.m&&wall.w.on){const g=G.girl;if(!wall.said&&G.live&&Math.abs(g.x-G.crackWall.x)<2.3&&g.y<2.2&&g.y>-2&&G.part(g.y,g.x)===1){wall.said=true;done('see-wall');}}};
 
 // ---- Lock two: the wheel lifts the grate, as long as something turns it or holds it -------------------------------------------------------------
 const wheel=G.wheel={lift:0,push:0,ang:0,v:0,ice:0},grate=G.grate={open:false},spout=G.spoutS={ice:0,off:0,k:1};
@@ -101,11 +101,11 @@ const furnaceStep=(dt,time,g)=>{const k=G.kiln,SMO=4.2*G.D.moth;if(!k||!placeIn(
 const furnaceAim=(id,g,C)=>{const k=G.kiln;if(!k||k.done||g.y>-20)return;const K=G.kilnAt;
   if(id==='blaze')C.push([k.x,k.y+.2,k.on?1.2:-1.3,()=>{if(!k.on){k.on=true;k.smo=0;tone('fire',.5,.75);G.burst({x:k.x,y:k.y,z:.1},26);done('lit');}else k.roar=Math.min(1.5,k.roar+.12);}]);
   if(id==='splash'&&k.on)C.push([k.x,k.y+.2,.8,()=>{k.on=false;k.roar=0;tone('steam',.6,.8);puffs(k.x,k.y+.6,12);}]);
-  if(id==='lucky')C.push([K.hx,K.hy,-1.8,d=>{if(g.x>K.hx+.3){tone('clank',.15,1.8);return;}if(!k.on){for(let i=0;i<10;i++)G.soft(k.x+rnd(-.5,.5),k.y+rnd(-.1,.4),rnd(-.6,.6),rnd(.3,1),.2,.7,1,.35);return;}k.roar=G.foes.some(f=>f.on===k)?Math.min(.3,k.roar+.3):Math.min(1.5,k.roar+.62*(G.D.soft?1.25:1));tone('roar',.55,rnd(.95,1.05));G.shake=.18;G.burst({x:k.x,y:k.y+.2,z:.1},20);done('roar');}]);};
+  if(id==='lucky')C.push([K.hx,K.hy,-1.8,d=>{if(g.x>K.hx+.3){tone('clank',.15,1.8);return;}if(!k.on){for(let i=0;i<10;i++)G.soft(k.x+rnd(-.5,.5),k.y+rnd(-.1,.4),rnd(-.6,.6),rnd(.3,1),.2,.7,1,.35);return;}k.roar=G.foes.some(f=>f.kind==='moth'&&!f.lured)?Math.min(.3,k.roar+.3):Math.min(1.5,k.roar+.62*(G.D.soft?1.25:1));tone('roar',.55,rnd(.95,1.05));G.shake=.18;G.burst({x:k.x,y:k.y+.2,z:.1},20);done('roar');}]);};
 
 // ---- The king's door in the sea tower: three round windows, one for each chain -------------------------------------------------------------
-const gate=G.gate={up:0,t:-1,win:[0,0,0],in:0};const GH=5.0;
-const gateBuild=pl=>{const D=G.gateAt;gate.m=cut(tx.gate,[0,0,1,1],D.w,GH,pl,2.28,{win:[D.x0,D.x1,D.y0,D.top],arc:2.03});gate.y=D.y0-.06+GH/2;gate.m.position.set(D.x,gate.y,0);
+const gate=G.gate={up:0,t:-1,win:[0,0,0],in:0};const GH=5.45;
+const gateBuild=pl=>{const D=G.gateAt;gate.m=cut(tx.gate,[0,0,1,1],D.w,GH,pl,2.28,{win:[D.x0,D.x1,D.y0,D.top],arc:(D.x1-D.x0)/2});gate.y=D.y0-.30+GH/2;gate.m.position.set(D.x,gate.y,0);
   gate.lights=[.222,.512,.782].map(f=>{const x=D.x+(f-.5)*D.w,y=gate.y+(.5-.505)*GH;return [spr(0xffc45a,.98,0,2.32),spr(0xff9a3c,2.8,0,2.31)].map((s,i)=>{s.position.set(x,y,0);s.userData={x,y,i};return s;});});if(was.door){gate.t=99;gate.up=GH+.2;gate.m.visible=false;}};
 G.towerIn=()=>['cave','pump','stair','top'].every(placeIn);
 const gateStep=(dt,time,g)=>{if(!gate.m||g.y>30)return;const D=G.gateAt;['one','two','three'].forEach((id,i)=>{const c=chainOf(id),on=was[id]&&(g.y>-20)&&(!c||c.t>1.6||Math.abs(g.x-D.x)<8);gate.win[i]=damp(gate.win[i],on?1:0,1.8,dt);const f=gate.win[i]*(1+.05*Math.sin(time*7+i));gate.lights[i].forEach((s,j)=>{const y=s.userData.y+gate.up;s.position.y=y;s.material.opacity=(j?.30:.95)*f*(1-sstep(D.top-.9,D.top-.3,y));s.visible=s.material.opacity>.01;});if(f>.1&&gate.up<2)G.glows.push({x:gate.lights[i][0].userData.x,y:gate.lights[i][0].userData.y,k:.5*f,c:0xffb050,m:1.6,pr:1});});
@@ -183,11 +183,11 @@ let fnt=null;const fountStep=(dt,g)=>{if(!was.two||!placeIn('pier'))return;const
   lift(fnt,g,dt,TOP-.1);};
 const lift=(c,g,dt,lo)=>{const d=Math.abs(g.x-c.x);if(d<(c.keep?1.12:.80)&&!G.trip&&!g.inSea&&!g.rib&&g.y<c.top-.30&&g.y>lo){if(!c.said&&G.live){c.said=true;done('jetride');}if(g.ground)tone('jet',.3,1);g.ground=false;g.air=Math.max(.2,g.air);g.held=false;g.floating=false;g.vy=damp(g.vy,9.4,8,dt);g.vx*=Math.exp(-1.5*dt);if(c.keep)g.vx=clamp(g.vx,-1.5,1.5);if(rnd()<dt*50)G.drop(g.x+rnd(-.4,.4),g.y,rnd(-2,2),rnd(0,3),rnd(.5,1.1));}};
 G.tk={prop,op,puffs,ring,shards,placeIn,team,done,say,pairBuild,finds,was,lift};
-const pipeS=G.pipeS={};const pipeStep=(dt,g)=>{if(!pipeS.m)return;const P=G.pipeAt;if(!was.two||G.trip||!G.live||Math.abs(g.y-P.y)>1.2||g.x<P.x-1.0||g.x>P.x+1.4||!(g.vx>.3||g.x>P.x-.2)){return;}
-  tone('waterrise',.5,1.2);tone('jet',.5,.8);done('pipe');G.trip={k:'go',t:0,to:{x:G.jetAt.x,y:TOP+1.3,face:1},then(){g.vy=13.6;g.ground=false;g.air=.2;g.vx=0;tone('splash',.5,1);tone('spray',.45,1);for(let i=0;i<40;i++)G.drop(g.x+rnd(-.5,.5),g.y+rnd(-.6,1),rnd(-3,3),rnd(1,7),rnd(.6,1.5));}};};
+const pipeS=G.pipeS={};const pipeStep=(dt,g)=>{if(pipeS.soft>0){pipeS.soft-=dt;g.vx=Math.min(g.vx,.55);if(g.ground&&pipeS.soft<1)pipeS.soft=0;}if(!pipeS.m)return;const P=G.pipeAt;if(!was.two||G.trip||!G.live||Math.abs(g.y-P.y)>1.2||g.x<P.x-1.0||g.x>P.x+1.4||!(g.vx>.3||g.x>P.x-.2)){return;}
+  tone('waterrise',.5,1.2);tone('jet',.5,.8);done('pipe');G.trip={k:'go',t:0,to:{x:G.jetAt.x,y:TOP+1.3,face:1},then(){pipeS.soft=1.9;g.vy=13.6;g.ground=false;g.air=.2;g.vx=0;tone('splash',.5,1);tone('spray',.45,1);for(let i=0;i<40;i++)G.drop(g.x+rnd(-.5,.5),g.y+rnd(-.6,1),rnd(-3,3),rnd(1,7),rnd(.6,1.5));}};};
 
 // ---- Things that lie on the sand and float when the sea is in ----------------------------------------------------------------------------------------------
-const boats=G.boatsS=[];const boatBuild=(pl,ns)=>{for(const b of G.boats.filter(b=>ns.includes(b.n))){const q={...b,cx:b.x,y:TOP,r:0,dip:0,ph:b.x};q.m=prop(b.n,pl,b.x,TOP-.10,b.w,2.36);q.fl={kind:'wood',at:X=>Math.abs(X-q.cx)<q.w*.40?q.y+.52:null,span:()=>[q.cx-q.w*.4,q.cx+q.w*.4]};G.floaters.push(q.fl);boats.push(q);}};
+const boats=G.boatsS=[];const boatBuild=(pl,ns)=>{for(const b of G.boats.filter(b=>ns.includes(b.n))){const q={...b,cx:b.x,y:TOP,r:0,dip:0,ph:b.x};q.m=prop(b.n,pl,b.x,TOP-.10,b.w,2.36);q.m.renderOrder=3.9;q.fl={kind:'wood',at:X=>Math.abs(X-q.cx)<q.w*.40?q.y+.52:null,span:()=>[q.cx-q.w*.4,q.cx+q.w*.4]};G.floaters.push(q.fl);boats.push(q);}};
 const buoys=[];const buoyBuild=(pl,f)=>{for(const b of G.buoys.filter(f))buoys.push({...b,m:prop('buoy',pl,b.x,TOP-.12,b.w,2.37),ph:b.x});};
 // The great yellow duck. In the tower it rides on the flood; afterwards it lives in the harbour. Nobody can sit still on it.
 const duck=G.duck={x:G.duckAt.x,y:G.duckAt.y,vx:0,r:0,sq:0},duckB={x:G.duckSea.x,y:TOP,r:0,sq:0};

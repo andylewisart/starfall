@@ -5,7 +5,7 @@
 const T=THREE,{U,clamp,sstep,damp}=G,PI=Math.PI,rnd=(a,b)=>G.rnd(a,b),CROSS=8.2;
 // next: seconds until he comes by himself. every: rest between visits. off: never by himself (for tests).
 const K=G.K={t:-1,warn:6.5,every:80,next:150,n:0,why:'',flap:0,beat:0,x:0,y:0,dive:0,seen:0,hid:0,got:false,H:null,off:true,stall:null,end:null};
-const calm=()=>G.woken||K.why==='last';
+const calm=()=>G.woken||K.why==='last'||K.why==='first';
 G.shade=(x,y)=>{const k=U.uK.value;if(k.w<.05||y<-20)return 0;if(G.woken){const w=G.mural.wk.value;if(Math.hypot(x-w.x,y-w.y)<w.z-1)return 0;}const a=(x-k.x)/k.z,b=(y-k.y)/k.z;return Math.abs(a)<.40&&Math.abs(b)<.30?k.w*(1-sstep(.22,.40,Math.abs(a))):0;};
 // why: 'time', 'heard' (a kettle sang), 'smoke' (he saw a fire), 'last' (the ending: nothing can happen to her any more).
 G.callKing=(x,why='time',warn=6.5)=>{if(K.t>=0)return false;Object.assign(K,{t:0,warn,why,cry:0,dive:0,seen:0,hid:0,got:false,H:null});K.n++;if(why!=='last'&&why!=='first'&&!G.woken)G.say('coming');return true;};
@@ -39,7 +39,7 @@ G.kingStep=(dt,camX,camY)=>{const k=U.uK.value,g=G.girl,m=G.king,mu=m.material.u
   if(long){if(at(.02))G.sfx('kingcall',.62,1);if(at(1.7))G.sfx('wings',.16,.5,420);if(at(3.3))G.sfx('wings',.26,.5,560);if(at(4.9))G.sfx('wings',.42,.5,720);}
   if(at(W-.4)){G.sfx('wings',.75,.52,900);G.buzz?.(900,.5,.15);}if(at(W+.65)){G.sfx('wings',.8,.46,800);G.buzz?.(700,.7,.2);}if(at(W+4.6))G.sfx('wings',.5,.5,700);
   if(at(3.4)&&!g.hid&&!calm())G.say('cover');
-  U.uDread.value=damp(U.uDread.value,t<W?.35+.35*sstep(0,W,t):f<.92?1:.2,t<W?.9:1.5,dt);U.uGust.value=damp(U.uGust.value,f>.02&&f<.88?1:t<W?.10+.45*sstep(.8,W,t)*(.7+.3*Math.sin(t*2.1)):.15,1.6,dt);
+  U.uDread.value=damp(U.uDread.value,(t<W?.35+.35*sstep(0,W,t):f<.92?1:.2)*(K.why==='first'?.42:1),t<W?.9:1.5,dt);U.uGust.value=damp(U.uGust.value,f>.02&&f<.88?1:t<W?.10+.45*sstep(.8,W,t)*(.7+.3*Math.sin(t*2.1)):.15,1.6,dt);
   // Slower in the middle: he is looking.
   const e=f+.055*Math.sin(2*PI*f);K.x=camX-19+38*e;K.y=damp(K.y||camY,camY+.2,2,dt);k.set(K.x,K.y+.3,17,t>W-.4&&f<1?1:0);
   // Two hard wingbeats, then he holds them still and glides over.
