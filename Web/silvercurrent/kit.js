@@ -6,21 +6,24 @@ const T=THREE;
 // ---- Downloads: eight at a time. One that stops is picked up again from where it stopped, for as long as it takes. ----
 const SZ=G.SIZES||{},jobs=new Map(),line=[],live=new Set(),L=G.load={got:0,of:0,stuck:false,tick:null};let last=performance.now(),gap=9000;
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),moved=(j,n)=>{j.n+=n;if(j.first)L.got+=n;},again=j=>{moved(j,-j.n);j.parts=[];};
-const get=async j=>{const want=SZ[j.f];for(let t=0;;t++){j.stop=new AbortController();j.at=performance.now();try{
+const get=async j=>{const want=SZ[j.f];for(let t=0;;t++){while(L.held&&!j.dead)await wait(120);if(j.dead)throw Object.assign(Error('dropped '+j.f),{end:true});j.stop=new AbortController();j.at=performance.now();try{
   const part=j.n&&/webp$/.test(j.f),q=await fetch((G.AT?.[j.f]||'art/')+j.f,{signal:j.stop.signal,...(j.bad?{cache:'reload'}:{}),headers:part?{Range:'bytes='+j.n+'-'}:{}});
   if(q.status===404&&++j.lost>3)throw Object.assign(Error('missing '+j.f),{end:true});if(!q.ok)throw Error(q.status);if(q.status!==206&&j.n)again(j);
   const rd=q.body.getReader();for(;;){const {done,value}=await rd.read();if(done)break;j.parts.push(value);moved(j,value.length);j.at=last=performance.now();L.stuck=false;gap=9000;L.tick?.();}
   if(want&&j.n!==want&&++j.bad<3)throw Object.assign(Error('wrong size '+j.f),{redo:true});
   const b=new Uint8Array(j.n);let o=0;for(const p of j.parts){b.set(p,o);o+=p.length;}j.parts=null;return b;
  }catch(e){if(e.end)throw e;if(e.redo||(want&&j.n>=want))again(j);await wait(Math.min(5000,300+500*t));}}};
+// While a film runs that has not arrived yet, everything else steps back; what a picture already has of itself, it keeps.
+L.hold=on=>{if(!!L.held===on)return;L.held=on;if(on)for(const j of live)if(/webp$/.test(j.f))j.stop?.abort();};
+G.drop=f=>{const j=jobs.get(f);if(!j)return;jobs.delete(f);j.dead=true;const i=line.indexOf(j);if(i>=0){line.splice(i,1);j.no(Error('dropped'));}else j.stop?.abort();};
 const pump=()=>{while(live.size<8&&line.length){const j=line.shift();live.add(j);get(j).then(j.ok,j.no).finally(()=>{live.delete(j);pump();});}};
 const ask=(f,first)=>{let j=jobs.get(f);if(!j){j={f,first,n:0,parts:[],bad:0,lost:0};j.done=new Promise((ok,no)=>{j.ok=ok;j.no=no;});j.done.catch(()=>{});jobs.set(f,j);line.push(j);pump();}return j;};
 G.firstLoad=small=>{const l=G.FIRST?.[small?'small':'big']||[];for(const f of l)L.of+=SZ[f]||0;for(const f of l)ask(f,true);};
-setInterval(()=>{const t=performance.now();if(!live.size){last=t;return;}if(t-last>gap){last=t;gap=Math.min(30000,gap*1.5);L.stuck=true;L.tick?.();for(const j of live)j.stop?.abort();}else for(const j of live)if(t-j.at>30000){j.at=t;j.stop?.abort();}},1000);
+setInterval(()=>{const t=performance.now();if(!live.size||L.held){last=t;for(const j of live)j.at=t;return;}if(t-last>gap){last=t;gap=Math.min(30000,gap*1.5);L.stuck=true;L.tick?.();for(const j of live)j.stop?.abort();}else for(const j of live)if(t-j.at>30000){j.at=t;j.stop?.abort();}},1000);
 const bytes=async id=>{const e=document.getElementById('a:'+id);if(!e){const f=id+(/\./.test(id)?'':'.webp'),b=await ask(f).done;jobs.delete(f);G.onGot?.(id);return b;}const s=atob(e.textContent.trim()),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);e.remove();G.onGot?.(id);return b;};
 G.raw=bytes;
-G.tex=async(id,{linear=false,repeat=0,aniso=8}={})=>{
-  const bmp=await createImageBitmap(new Blob([await bytes(id)],{type:'image/webp'}),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'});
+G.tex=async(id,{linear=false,repeat=0,aniso=8,src}={})=>{
+  const bmp=await createImageBitmap(new Blob([src||await bytes(id)],{type:'image/webp'}),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'});
   const t=new T.Texture(bmp);t.flipY=false;t.colorSpace=linear?T.NoColorSpace:T.SRGBColorSpace;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=aniso;
   if(repeat)t.wrapS=t.wrapT=repeat===2?T.MirroredRepeatWrapping:T.RepeatWrapping;t.needsUpdate=true;t.w=bmp.width;t.h=bmp.height;t.onUpdate=()=>{bmp.close();t.onUpdate=null;};return t;};
 // ---- Shared by every material -------------------------------------------------

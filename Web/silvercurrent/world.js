@@ -7,7 +7,7 @@ const NL=G.NL=9;                                                    // small lig
 G.scr={value:new T.Vector2(1600,900)};G.lit={value:null};
 // What every painted surface needs. Each place has its own set; the characters use the set of the place they are in.
 const V4=(...a)=>new T.Vector4(...a),shared={uH:{value:null},wk:{value:V4(0,-99,-9,0)},Fl:{value:Array.from({length:NL},()=>V4(0,-99,.4,0))},Fc:{value:Array.from({length:NL},()=>new T.Color(0))}};
-const mural=()=>({A:{value:null},Dk:{value:null},Gl:{value:null},Mk:{value:null},Zk:{value:null},V0:{value:null},V1:{value:null},vk:{value:new T.Vector3(0,0,0)},wr:{value:V4(0,0,1,1)},wf:{value:V4(0,1,1,99)},ra:{value:V4(0,0,1,1)},wq:{value:V4(0,0,0,0)},rb:{value:V4(0,0,1,1)},wet:{value:V4(6.1,-.2,-9,0)},MB:{value:V4(-13,9,XW,YH)},under:{value:0},own:{value:new T.Vector2(-99,99)},yo:{value:new T.Vector2(-99,99)},pool:{value:V4(999,1000,0,-1)},Lp:{value:Array.from({length:10},()=>V4(0,-99,1,0))},...shared});
+const mural=()=>({dz:{value:new T.Vector2(-900,-901)},br:{value:0},A:{value:null},Dk:{value:null},Gl:{value:null},Mk:{value:null},Zk:{value:null},V0:{value:null},V1:{value:null},vk:{value:new T.Vector3(0,0,0)},wr:{value:V4(0,0,1,1)},wf:{value:V4(0,1,1,99)},ra:{value:V4(0,0,1,1)},wq:{value:V4(0,0,0,0)},rb:{value:V4(0,0,1,1)},wet:{value:V4(6.1,-.2,-9,0)},MB:{value:V4(-13,9,XW,YH)},under:{value:0},own:{value:new T.Vector2(-99,99)},yo:{value:new T.Vector2(-99,99)},pool:{value:V4(999,1000,0,-1)},Lp:{value:Array.from({length:10},()=>V4(0,-99,1,0))},...shared});
 const M=G.mural=mural();
 const LOOK=G.LOOK=G.COMMON+G.NOISE+`
 #ifdef VTX
@@ -15,14 +15,14 @@ const LOOK=G.LOOK=G.COMMON+G.NOISE+`
 #else
 #define TX(s,u,b) texture2D(s,u,b)
 #endif
-uniform sampler2D A,Dk,Gl,Mk,Zk,V0,V1,uH;uniform vec3 vk;uniform vec4 wf,wr,ra,wq,rb,wet,pool,MB,wk,Lp[10],Fl[${NL}];uniform vec3 Fc[${NL}];uniform float under;
+uniform sampler2D A,Dk,Gl,Mk,Zk,V0,V1,uH;uniform vec3 vk;uniform vec4 wf,wr,ra,wq,rb,wet,pool,MB,wk,Lp[10],Fl[${NL}];uniform vec3 Fc[${NL}];uniform float under,br;uniform vec2 dz;
   vec2 muv(vec2 P){return vec2((P.x-MB.x)/MB.z,1.-(MB.y-P.y)/MB.w);}
   vec3 lin(vec3 c){return pow(max(c,0.),vec3(2.2));}
   float soft(vec2 p){return noise(p)*.62+noise(p*2.17+4.3)*.38;}
   // How much of the day is gone at a place: his shadow, the dread he brings, and slow clouds. Light that has been woken holds.
   float woke(vec2 P){return smoothstep(0.,3.5,wk.z-distance(P,wk.xy));}
   float relief(vec2 uv){return textureLod(Zk,uv,0.).r*1.5-1.;}
-  float gone(vec2 P){float cl=smoothstep(.50,.80,soft(P*vec2(.085,.11)+vec2(uT*.035,uT*.008)))*.42;float w=woke(P);if(under>.05)return under*(1.-w);float ks=kingAt(vec3(P,0.));return (1.-(1.-clamp(uDread*.90,0.,1.))*(1.-.92*ks)*(1.-cl))*(1.-.90*w*(1.-.80*uOpen*ks));}
+  float gone(vec2 P){float cl=smoothstep(.50,.80,soft(P*vec2(.085,.11)+vec2(uT*.035,uT*.008)))*.42;float w=woke(P);if(under>.05)return under*(1.-w)*(1.-smoothstep(dz.y,dz.x,P.y));float ks=kingAt(vec3(P,0.));return (1.-(1.-clamp(uDread*.90,0.,1.))*(1.-.92*ks)*(1.-cl))*(1.-.90*w*(1.-.80*uOpen*ks));}
   // A lantern's w below nothing is a moon: its light is blue. (What asks for lamps() colours it warm, so blue is made strong here.)
   vec3 lamps(vec2 P){vec3 g=vec3(0.);for(int i=0;i<10;i++){vec2 d=(P-Lp[i].xy)*vec2(1.,1.12);float w=Lp[i].w,e=exp(-dot(d,d)/(Lp[i].z*Lp[i].z));g+=w<0.?vec3(.16,.62,2.7)*(-w*e):vec3(w*e);}return g;}
   // Two copies of the film take turns, but never all at once: in falling water the change rides down with the water itself,
@@ -35,7 +35,9 @@ uniform sampler2D A,Dk,Gl,Mk,Zk,V0,V1,uH;uniform vec3 vk;uniform vec4 wf,wr,ra,w
   vec4 look(vec2 P,vec2 uv,vec4 m,float bias){
     // wet.w 0: there is a second picture, the same place at dusk. 1: there is none, dusk is worked out from the day.
     vec4 a=TX(A,uv,bias);vec3 day=a.rgb,dk,gw;float wm=m.r;
-    if(wet.w<.5){vec3 lo=TX(A,uv,bias+1.7).rgb;dk=TX(Dk,uv,bias).rgb;dk*=clamp((day+.012)/(lo+.012),.55,1.7);gw=TX(Gl,uv,bias).rgb;}
+    if(wet.w<.5){vec3 lo=TX(A,uv,bias+1.7).rgb;dk=TX(Dk,uv,bias).rgb;dk*=clamp((day+.012)/(lo+.012),.55,1.7);gw=TX(Gl,uv,bias).rgb;
+      // What shines by itself in the dark (crystals, coral, coals) breathes a little, each patch in its own time.
+      if(br>0.){vec3 ex=max(dk-day*.62,0.);dk+=ex*br*(.35+.30*sin(uT*1.25+P.x*.9+P.y*.6)+.10*sin(uT*2.9+P.x*2.3));}}
     else{dk=day*vec3(.30,.34,.60);gw=day*vec3(.47,.27,.108);}
     if(wm>.004){vec2 q=(uv-wr.xy)/wr.zw;
       vec2 tk=vec2((P.x-pool.x)/(pool.y-pool.x),clamp((pool.z-P.y)/(pool.z-pool.w),0.,1.));float inP=step(0.,tk.x)*step(tk.x,1.)*smoothstep(.0,.08,tk.y)*smoothstep(1.,.86,tk.y)*step(pool.w,P.y);vec4 H=texture2D(uH,tk)*inP;
@@ -53,30 +55,40 @@ const LOOKV=G.LOOKV='#define VTX\n'+LOOK;
 const uni=(m=M)=>({...U,...m});
 
 G.build=async(scene,quality)=>{
-  const t={},nearS=G.nearScene=new T.Scene();await Promise.all([['far','far-dry'],['far2','far-sea'],['lamps','lamps'],['moon','moon']].map(async([k,n])=>t[k]=await G.tex(n)));U.uKT.value=await G.tex('king',{linear:true});
+  const fs=G.small?'-s':'',t={},nearS=G.nearScene=new T.Scene();await Promise.all([['far','far-d'+fs],['far2','far-e'+fs],['lamps','lamps'],['moon','moon']].map(async([k,n])=>t[k]=await G.tex(n)));U.uKT.value=await G.tex('king',{linear:true});
   const over={blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.OneFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor,transparent:true,depthWrite:false,depthTest:false},pre={...over,blendSrc:T.OneFactor};
   const add=(m,order,to=scene)=>{m.frustumCulled=false;m.renderOrder=order;to.add(m);return m;};
   // ---- The distance ------------------------------------------------------------------------
-  const skyline=[[0,372],[400,372],[425,398],[1150,398],[1180,390],[1330,345],[1600,322]];
-  const sk=(()=>{const c=document.createElement('canvas');c.width=512;c.height=205;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,512,205);x.filter='blur(2.5px)';x.fillStyle='#fff';x.beginPath();x.moveTo(-9,-9);for(const [a,b] of skyline)x.lineTo(a*.32,b*.32-1);x.lineTo(530,20);x.lineTo(530,-9);x.fill();const k=new T.CanvasTexture(c);k.colorSpace=T.NoColorSpace;return k;})();
+  const skyline=[[0,428],[130,418],[230,424],[330,470],[400,482],[520,482],[528,468],[540,482],[820,484],[850,455],[930,455],[965,484],[1010,484],[1018,468],[1036,468],[1048,484],[1210,470],[1270,446],[1350,440],[1420,395],[1500,372],[1600,366]];
+  const sk=(()=>{const c=document.createElement('canvas');c.width=512;c.height=205;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,512,205);x.filter='blur(2.5px)';x.fillStyle='#fff';x.beginPath();x.moveTo(-9,-9);for(const [a,b] of skyline)x.lineTo(a*.32,b*.32-2);x.lineTo(530,20);x.lineTo(530,-9);x.fill();const k=new T.CanvasTexture(c);k.colorSpace=T.NoColorSpace;return k;})();
   const farU={F:{value:t.far},F2:{value:t.far2},Sk:{value:sk},cn:{value:new T.Vector2()},...U,uEve:{value:0}};
   const far=add(new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({uniforms:farU,depthWrite:false,depthTest:false,vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:G.NOISE+`uniform sampler2D F,F2,Sk;uniform vec2 cn;uniform float uT,uDread,uGust,uEve;
     vec3 sky(vec2 p){return mix(texture2D(F,p,.35).rgb,texture2D(F2,p,.35).rgb,uEve);}varying vec2 vUv;
-    void main(){vec2 v=vUv;float s=texture2D(Sk,v).r,land=smoothstep(.72,.0,v.y);v.x+=cn.x*.030*land*land;
-      vec2 sun=mix(vec2(.1791,.7150),vec2(.1909,.7040),uEve);vec3 d=sky(v);
-      // Clouds that travel and change shape: the painted sky carried along twice, each hiding the other's restart.
-      if(s>.01){vec2 w=vec2(-.020,.0);w*=1.-smoothstep(.09,.0,distance(v*vec2(2.5,1.),vec2(sun.x*2.5,sun.y)));float a=fract(uT/46.),b=fract(uT/46.+.5),m=abs(a*2.-1.);vec2 p=v-w*(a-.5),q=v-w*(b-.5);
-        p.y=min(p.y,.999);q.y=min(q.y,.999);d=mix(d,mix(sky(p),sky(q),m),s);}
+    void main(){vec2 v=vUv;float s=texture2D(Sk,v).r;
+      vec2 sun=mix(vec2(-.03,1.02),vec2(-.03,.265),uEve);vec3 d=sky(v);
+      // Clouds that travel slowly and swell a little. One picture only: laid over itself it showed every edge twice.
+      if(s>.01){vec2 p=v+s*vec2(.011*sin(uT*.036+v.y*2.4)+.0035*(noise(v*vec2(13.,8.)+vec2(uT*.035,0.))-.5),.0032*(noise(v*vec2(11.,9.)-vec2(0.,uT*.03))-.5));p=clamp(p,.001,.999);d=sky(p);}
       // The sun itself burns brighter than paint can.
-      vec2 g=(v-sun)*vec2(2.5,1.);float r=length(g);d+=mix(vec3(2.4,2.1,1.7),vec3(2.4,1.55,.75),uEve)*smoothstep(.026,.014,r)+mix(vec3(.55,.55,.50),vec3(1.,.50,.18),uEve)*exp(-r*r*70.)*.5;
+      vec2 g=(v-sun)*vec2(2.5,1.);float r=length(g);d+=mix(vec3(.55,.55,.50),vec3(1.,.50,.18),uEve)*exp(-r*r*9.)*(.42+.05*sin(uT*.6));
       // Haze that wanders along the horizon.
-      float mi=noise(v*vec2(9.,26.)+vec2(uT*.035,0.))*.6+noise(v*vec2(21.,48.)-vec2(uT*.05,2.))*.4;float band=smoothstep(.14,.32,v.y)*smoothstep(.52,.36,v.y);mi=smoothstep(.42,.85,mi)*band;d=mix(d,mix(vec3(.98,.90,.80),vec3(.98,.70,.66),uEve),mi*.24);vec3 k=d*vec3(.20,.24,.46)+vec3(.012,.014,.040);
+      float mi=noise(v*vec2(9.,26.)+vec2(uT*.035,0.))*.6+noise(v*vec2(21.,48.)-vec2(uT*.05,2.))*.4;float band=smoothstep(.16,.24,v.y)*smoothstep(.40,.27,v.y);mi=smoothstep(.42,.85,mi)*band;d=mix(d,mix(vec3(.98,.90,.80),vec3(.98,.70,.66),uEve),mi*.30);vec3 k=d*vec3(.20,.24,.46)+vec3(.012,.014,.040);
       vec3 c=mix(d,k,clamp(uDread,0.,1.));gl_FragColor=vec4(c,1.-s*(1.-uDread));}`})),-10);
-  const DEPTH=30;
-  G.lens=(cam,vh)=>{const B0=G.bounds.far,D=cam.position.z,vw=vh*cam.aspect,R0=Math.max(.01,B0.x1-B0.x0-vw),nx=G.ride?.on?G.ride.k*1.9-.95:clamp((cam.position.x-(B0.x0+vw/2))/R0*2-1,-1,1),Ry=Math.max(.01,14.4-vh),ny=G.ride?.on?1-1.6*G.ride.k:clamp((cam.position.y-(B0.y0+vh/2))/Ry*2-1,-1,1),k=(D+DEPTH)/D;
-    const W=Math.max(vw+Math.min(R0*.46,14),(vh+.9)*2.5),H=W/2.5;farU.cn.value.set(nx,ny);farU.uEve.value=cam.position.y>30?1:U.uEve.value;const fx=cam.position.x-nx*(W-vw)/2*k,fy=cam.position.y-ny*(H-vh)/2*k;far.scale.set(W*k,H*k,1);far.position.set(fx,fy,-DEPTH);
-    {const e=U.uEve.value,sx=.1791+.0118*e,sy=.7150-.0110*e;G.sunXY=[.5+((sx-.5)*W-nx*(W-vw)/2)/vw,.5+((sy-.5)*H-ny*(H-vh)/2)/vh];}
+  const DEPTH=30,HOR=.223;
+  // The middle distance: the town on its hill, the beach with its boats, the cliffs. Cut free of the sky, so that they slide past it.
+  const MID=[['a',-83,.742],['b',-26,.838],['c',31,.7845]],MZ=-10.8,mids=G.mids=[];
+  const midPart=async([n,x0,gl])=>{const [d,e]=await Promise.all(['d','e'].map(k=>G.tex('mid-'+n+'-'+k+fs))),Wd=60,Ht=Wd/2.5,m=add(new T.Mesh(new T.PlaneGeometry(Wd,Ht),new T.ShaderMaterial({...over,uniforms:{F:{value:d},F2:{value:e},...U,edge:{value:new T.Vector2(n==='a'?0:1,0)}},
+    vertexShader:'varying vec2 vUv;varying vec3 vWp;void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vWp=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader:G.COMMON+G.NOISE+`uniform sampler2D F,F2;uniform float uEve;uniform vec2 edge;varying vec2 vUv;void main(){vec4 a=texture2D(F,vUv,.15),b=texture2D(F2,vUv,.15);vec4 c=vec4(mix(a.rgb*a.a,b.rgb*b.a,uEve),mix(a.a,b.a,uEve));if(c.a<.01)discard;c.rgb/=c.a;
+      // The air between: a little of the sky lies over it. Clouds pass, and his shadow too.
+      float cl=smoothstep(.50,.80,noise(vWp.xy*vec2(.06,.10)+vec2(uT*.03,0.)))*.20;vec3 hz=mix(vec3(.80,.86,.96),vec3(.98,.62,.58),uEve);c.rgb=mix(c.rgb*(1.-cl),hz,mix(.13,.10,uEve));c.rgb=mix(c.rgb,c.rgb*vec3(.20,.24,.46)+vec3(.010,.012,.034),clamp(max(uDread,kingAt(vWp)*.8),0.,1.));
+      c.a*=mix(1.,smoothstep(0.,.05,vUv.x),edge.x);gl_FragColor=c;}`})),n==='a'?-8:n==='b'?-7.9:-7.8);m.position.set(x0+Wd/2,-.52-Ht/2+gl*Ht,MZ);m.userData={x0,x1:x0+Wd};mids.push(m);};
+  G.midsRest=async()=>{for(const q of MID.slice(1))await midPart(q);};
+  G.lens=(cam,vh)=>{const B0=G.bounds.far,D=cam.position.z,vw=vh*cam.aspect,cy=cam.position.y,tw=cy>30,R0=Math.max(.01,B0.x1-B0.x0-vw),nx=G.ride?.on?G.ride.k*1.9-.95:tw?.1:clamp((cam.position.x-(B0.x0+vw/2))/R0*2-1,-1,1),up=G.ride?.on?.25*G.ride.k:tw?.35:clamp((cy-4)/14,0,1),k=(D+DEPTH)/D;
+    // Where the horizon stands on the screen, from the bottom: a little lower the higher she climbs.
+    const hs=.37-.09*up,W=Math.max(vw+Math.min(R0*.2,12),vh*hs/HOR*2.5),H=W/2.5;farU.cn.value.set(nx,up);farU.uEve.value=tw?1:U.uEve.value;
+    const fy=cy+((hs-.5)*vh+(.5-HOR)*H)*k,fx=cam.position.x-nx*(W-vw)/2*k;far.scale.set(W*k,H*k,1);far.position.set(fx,fy,-DEPTH);
+    {const e=farU.uEve.value,sx=-.03,sy=1.02-.755*e;G.sunXY=[.5+((sx-.5)*W-nx*(W-vw)/2)/vw,hs+(sy-HOR)*H/vh];}
     // Plants right by the lens stand still in the world, like everything else: only nearer. Each has the height at which it just meets the edge of the picture.
     if(cam.aspect!==foreA){foreA=cam.aspect;const z=4.6,w=clamp(13.2/Math.max(.5,cam.aspect),8.7,11.6),d=w/2/Math.tan(cam.fov*Math.PI/360),q=(d-z)/d;fore.forEach(m=>{const f=m.userData,B=G.bounds.top,c=clamp(f.at+2.15,B.y0+.10+w/2,B.y1-.10-w/2);m.position.set(f.x,c+f.s*(w/2+f.off)*q,z);});}};
   G.sailStep=()=>{};
@@ -86,16 +98,16 @@ G.build=async(scene,quality)=>{
   const sprays=(()=>{const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,512,512);x.fillStyle='#fff';x.filter='blur(1.1px)';let s=11;const r=(a,b)=>{s=(s*16807)%2147483647;return a+(b-a)*s/2147483647;};
     for(let j=0;j<4;j++)for(let i=0;i<4;i++){const n=4+Math.floor(r(0,4)),a0=r(0,6.28);for(let k=0;k<n;k++){const a=a0+k/n*6.28+r(-.3,.3),l=r(30,54),w=l*r(.24,.36);x.save();x.translate(i*128+64+Math.cos(a)*7,j*128+64+Math.sin(a)*7);x.rotate(a);x.beginPath();x.moveTo(0,0);x.bezierCurveTo(l*.25,-w,l*.7,-w*.9,l,0);x.bezierCurveTo(l*.7,w*.9,l*.25,w,0,0);x.fill();x.restore();}}
     const k=new T.CanvasTexture(c);k.colorSpace=T.NoColorSpace;k.anisotropy=4;return k;})();
-  const read=(tx,w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.translate(0,h);x.scale(1,-1);x.drawImage(tx.image,0,0,w,h);return x.getImageData(0,0,w,h).data;};
+  const mk1=midPart(MID[0]);const read=(tx,w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.translate(0,h);x.scale(1,-1);x.drawImage(tx.image,0,0,w,h);return x.getImageData(0,0,w,h).data;};
   const small=G.small,tiles=G.tiles=[];
   G.addPlace=async def=>{
-    const XW=def.w||G.XW,YH=def.h||G.YH,m=mural(),q={def,m,vids:[],grass:[],lc:0,x0:def.x0,x1:def.x0+XW,y1:def.y1,y0:def.y1-YH};m.MB.value.set(def.x0,def.y1,XW,YH);m.under.value=def.dim;m.yo.value.set(...def.yo);m.own.value.set(def.own[0],def.alone||def.own[1]);m.wet.value.w={painted:0,plain:1}[def.light];
-    const im={};await Promise.all([['A',small&&!document.getElementById('a:'+def.art)?def.art+'-s':def.art],...(def.light==='painted'?[['Dk',def.art+'-d'],['Gl',def.art+'-g']]:[])].map(async([k,n])=>im[k]=await G.tex(n)));[im.Mk,im.Zk]=await Promise.all([G.tex(def.art+'-m',{linear:true}),G.tex(def.art+'-z',{linear:true})]);im.Zk.generateMipmaps=false;im.Zk.minFilter=T.LinearFilter;
+    const XW=def.w||G.XW,YH=def.h||G.YH,m=mural(),q={def,m,vids:[],grass:[],lc:0,x0:def.x0,x1:def.x0+XW,y1:def.y1,y0:def.y1-YH};m.MB.value.set(def.x0,def.y1,XW,YH);m.under.value=def.dim;m.yo.value.set(...def.yo);m.own.value.set(def.own[0],def.alone||def.own[1]);m.wet.value.w={painted:0,plain:1}[def.light];if(def.low)m.dz.value.set(-4.4,-6.9);m.br.value=def.low?1:0;
+    const im={},src=q.src={},get=async(k,n,linear)=>{const b=await G.raw(n);src[k]=[n,b,{linear}];return im[k]=await G.tex(n,{linear,src:b});};await Promise.all([['A',small&&!document.getElementById('a:'+def.art)?def.art+'-s':def.art],...(def.light==='painted'?[['Dk',def.art+'-d'],['Gl',def.art+'-g']]:[])].map(([k,n])=>get(k,n,false)));await Promise.all([get('Mk',def.art+'-m',true),get('Zk',def.art+'-z',true)]);im.Zk.generateMipmaps=false;im.Zk.minFilter=T.LinearFilter;
     for(const k in im)m[k].value=im[k];q.im=im;
     // The picture, standing in gentle relief. It holds still: only separate leaves move, below.
     const near=q.near=add(new T.Mesh(new T.PlaneGeometry(XW,YH,quality<1?120:240,quality<1?48:96),new T.ShaderMaterial({...pre,uniforms:uni(m),
       vertexShader:LOOKV+`varying vec2 vUv,vP;void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xy;vWp=w.xyz;w.z=relief(uv);gl_Position=projectionMatrix*viewMatrix*w;}`,
-      fragmentShader:LOOK+`uniform vec2 own,yo;varying vec2 vUv,vP;void main(){if(vP.x<own.x||vP.x>=own.y||vP.y<yo.x||vP.y>=yo.y)discard;vec4 m=texture2D(Mk,vUv);vec4 c=look(vP,vUv,m,-.35);if(c.a<.004)discard;gl_FragColor=vec4(c.rgb*c.a,c.a);}`})),0,nearS);near.position.set(def.x0+XW/2,def.y1-YH/2,0);
+      fragmentShader:LOOK+`uniform vec2 own,yo;varying vec2 vUv,vP;void main(){vec4 m=texture2D(Mk,vUv);vec4 c=look(vP,vUv,m,-.35);if(vP.x<own.x||vP.x>=own.y||vP.y<yo.x||vP.y>=yo.y||c.a<.004)discard;gl_FragColor=vec4(c.rgb*c.a,c.a);}`})),0,nearS);near.position.set(def.x0+XW/2,def.y1-YH/2,0);
     // Leaves and blossom: small sprays cut from the picture itself, each swinging stiffly on its own stalk.
     {const w=360,h=144,mk=read(im.Mk,w,h),al=read(im.A,w,h),at=(D,i,j,c)=>i<0||j<0||i>=w||j>=h?0:D[(j*w+i)*4+c]/255,P=[],R=[],st=quality<1?.24:.165;
       for(let y=.1;y<YH-.1;y+=st)for(let x=.1;x<XW-.1;x+=st){const X=x+rnd(-.5,.5)*st,Y=y+rnd(-.5,.5)*st,i=Math.floor(X/XW*w),j=Math.floor(Y/YH*h),s=at(mk,i,j,1);if(at(al,i,j,3)<.5||rnd()>s*1.35-.12)continue;
@@ -121,6 +133,15 @@ G.build=async(scene,quality)=>{
     grassFor(q);for(const p of G.pools)if(p.place===def.id)waterFor(p,q);
     q.yo=[Math.max(q.y0,def.yo[0]),Math.min(q.y1,def.yo[1])];for(const l of G.lampSpots)if(l[5]===def.id)lamp(q,...l);
     tiles.push(q);for(const l of lamps)for(const p of tiles)if(!l.spots.some(s=>s[0]===p.m)&&l.y>p.y0-l.reach*1.8&&l.y<p.y1+l.reach*1.8&&l.x>Math.max(p.x0,p.def.own[0])-l.reach*1.8&&l.x<Math.min(p.x1,p.def.own[1])+l.reach*1.8&&p.lc<10)l.spots.push([p.m,p.lc++]);return q;};
+  // The map is too big to hold every picture at once. Far ones are let go, and made again from their small files well before she gets there.
+  const away=(q,x,y)=>{const a=Math.max(q.x0,q.def.own[0]),b=Math.min(q.x1,q.def.own[1]);return Math.hypot(Math.max(0,a-x,x-b),Math.max(0,q.yo[0]-y,y-q.yo[1])*1.25);};
+  const again=async q=>{if(!q.away||q.busy||q.gone)return;q.busy=true;const im={};try{for(const k in q.src){const [n,b,o]=q.src[k];im[k]=await G.tex(n,{...o,src:b});if(k==='Zk'){im[k].generateMipmaps=false;im[k].minFilter=T.LinearFilter;}G.R?.initTexture(im[k]);await new Promise(r=>setTimeout(r,G.hold?0:16));}
+    if(q.gone){for(const t of Object.values(im))t.dispose();return;}q.im=im;for(const k in im){q.m[k].value=im[k];if(q===G.here)M[k].value=im[k];}q.away=false;}catch(e){console.error(e);}finally{q.busy=false;}};
+  let strT=0,strOn=Promise.resolve();G.stream=(x,y,dt)=>{if(G.story?.test||(strT-=dt)>0)return;strT=.25;const R1=small?21:27,R2=small?31:42,need=[];for(const q of tiles){const d=away(q,x,y);if(q.away&&!q.busy&&!q.want&&d<R1)need.push([d,q]);else if(!q.away&&!q.busy&&d>R2&&q!==G.here&&!q.near.visible){q.away=true;for(const k in q.im){q.m[k].value=null;q.im[k].dispose();}q.im={};}}
+    need.sort((a,b)=>a[0]-b[0]);for(const [,q] of need){q.want=true;strOn=strOn.then(()=>again(q)).finally(()=>q.want=false);}};
+  // Is everything there that will be seen from this point? If not, it is fetched at once.
+  G.ready=(x,y)=>{if(G.story?.test)return true;let ok=true;for(const q of tiles)if(q.away&&away(q,x,y)<11){ok=false;again(q);}return ok;};
+  G.streamAll=async()=>{for(const q of tiles)await again(q);};
   // The place she is in lends its picture to everything that moves.
   G.enterPlace=(x,y)=>{let best=null,bd=1e9;for(const q of tiles){const a=Math.max(q.x0,q.def.own[0]),b=Math.min(q.x1,q.def.own[1]),d=Math.max(0,q.yo[0]-y-.8,y+.8-q.yo[1])*10+Math.max(0,a-x,x-b)+Math.abs(x-(a+b)/2)*.001-(q===G.here?.25:0);if(d<bd){bd=d;best=q;}}if(!best||best===G.here)return;G.here=best;G.probe=best.probe;for(const k in M)if(!(k in shared)&&k!=='pool')M[k].value=best.m[k].value;const p=G.pools.find(p=>p.place===best.def.id&&p.b-p.a>1);if(p)setPool(p);G.vidPlay?.();};
   G.dropPlace=q=>{const i=tiles.indexOf(q);if(i<0||q===G.here)return;tiles.splice(i,1);const out=[];for(const S of [scene,nearS])S.traverse(o=>{if(o.material?.uniforms?.A===q.m.A)out.push(o);});for(const o of out)o.parent?.remove(o);for(const l of lamps)if(l.pl===q)l.o.visible=false;for(const v of q.vids){v.pause();v.removeAttribute('src');v.load();v.remove();}for(const k of ['V0','V1'])q.m[k].value?.dispose?.();for(const t of Object.values(q.im))t.dispose();q.gone=true;};
@@ -134,7 +155,7 @@ G.build=async(scene,quality)=>{
     if(G.hold||a.paused||b.paused||b.seeking||a.seeking)continue;const e=(((b.currentTime/D-p)%1)+1)%1-.5;if(Math.abs(e)>.05){if(p>.5&&p<.53||!q.met){q.met=true;b.currentTime=((p+.5)%1)*D;}}else{const r=Math.abs(e)<.008?1:Math.round((1-clamp(e*3,-.08,.08))*50)/50;if(b.playbackRate!==r)b.playbackRate=r;}}};
   // For recordings: put the water at an exact moment.
   G.sync=async time=>{for(const q of playing()){const D=q.dur();await Promise.all(q.vids.map((v,i)=>new Promise(r=>{v.pause();const at=(time+i*D/2)%D;const z=setTimeout(r,900);v.onseeked=()=>{clearTimeout(z);r();};v.currentTime=at;})));q.vids.forEach((v,i)=>{q.m['V'+i].value.needsUpdate=true;});}G.vidStep();};
-  G.cull=(cam,vh)=>{const hw=vh*cam.aspect/2+2.5,hh=vh/2+2;for(const q of tiles){const on=Math.max(q.x0,q.def.own[0])<cam.position.x+hw&&Math.min(q.x1,q.def.own[1])>cam.position.x-hw&&q.yo[0]<cam.position.y+hh&&q.yo[1]>cam.position.y-hh;q.near.visible=q.leaves.visible=on;if(!!q.seen!==on){q.seen=on;G.vidPlay();}for(const g of q.grass)g.visible=on;for(const w of q.fronts||[])w.visible=on;}const up=cam.position.y>-20&&cam.position.y<30;far.visible=up||cam.position.y>G.TY+37;fore.forEach(f=>f.visible=up);};
+  G.cull=(cam,vh)=>{const hw=vh*cam.aspect/2+2.5,hh=vh/2+2;for(const q of tiles){const on=Math.max(q.x0,q.def.own[0])<cam.position.x+hw&&Math.min(q.x1,q.def.own[1])>cam.position.x-hw&&q.yo[0]<cam.position.y+hh&&q.yo[1]>cam.position.y-hh&&!q.away;q.near.visible=q.leaves.visible=on;if(!!q.seen!==on){q.seen=on;G.vidPlay();}for(const g of q.grass)g.visible=on;for(const w of q.fronts||[])w.visible=on;}const cy=cam.position.y,up=cy>-20&&cy<30&&cy+vh/2>-.9;far.visible=up||cy>G.TY+37;{const s=(cam.position.z+10.8)/cam.position.z,hw=vh*cam.aspect/2*s+1;for(const m of mids)m.visible=up&&m.userData.x0<cam.position.x+hw&&m.userData.x1>cam.position.x-hw;}fore.forEach(f=>f.visible=up);};
 
   // ---- Lanterns ------------------------------------------------------------------------------------
   const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),q=x.createRadialGradient(64,64,0,64,64,64);for(let i=0;i<=16;i++){const r=i/16;q.addColorStop(r,`rgba(255,255,255,${Math.pow(1-r,2.6).toFixed(4)})`);}x.fillStyle=q;x.fillRect(0,0,128,128);return new T.CanvasTexture(c);})();G.glowTex=glowTex;
@@ -184,7 +205,7 @@ G.build=async(scene,quality)=>{
   // ---- Grass at her feet: every blade takes its colour from the picture behind it ----------------------------
   // All of it stands behind her. Only the tuft of ground she is standing on also closes over her boots.
   const stand=G.stand={value:new T.Vector2(-99,0)};
-  const grassFor=q=>{const def=q.def,spots=[];for(const [a,b,y,kind] of G.ground){if(kind&&kind!=='grass'||y<q.y0||y>q.y1)continue;const x0=Math.max(a,q.x0,def.own[0])+.05,x1=Math.min(b,q.x1,def.own[1])-.05,main=Math.abs(b-a)>5,n=Math.round((x1-x0)*(main?150:130)*quality);for(let i=0;i<n;i++)spots.push([rnd(x0,x1),y,main?1:.85]);}
+  const grassFor=q=>{const def=q.def,spots=[];for(const [a,b,y,kind] of G.ground){if(kind!=='grass'||y<Math.max(q.y0,def.yo[0])||y>Math.min(q.y1,def.yo[1]))continue;const x0=Math.max(a,q.x0,def.own[0])+.05,x1=Math.min(b,q.x1,def.own[1])-.05,main=Math.abs(b-a)>5,n=Math.round((x1-x0)*(main?150:130)*quality);for(let i=0;i<n;i++)spots.push([rnd(x0,x1),y,main?1:.85]);}
    q.grass=[];if(!spots.length)return;const N=spots.length,g=new T.InstancedBufferGeometry(),S=3,p=[],ix=[];for(let i=0;i<=S;i++){const f=i/S,w=(1-f*f)*.5;p.push(-w,f,0,w,f,0);if(i<S)ix.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);}
    g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);const at=new Float32Array(N*4),bt=new Float32Array(N*4);
    spots.forEach(([x,y,h],i)=>{at.set([x,y-rnd(.05,.12),0,rnd(.10,.21)*h*(rnd()<.06?1.35:1)],i*4);bt.set([rnd(.011,.024),rnd(-1.1,1.1),rnd(),rnd()],i*4);});
@@ -255,7 +276,7 @@ G.build=async(scene,quality)=>{
   let foreA=0;const fore=G.fore=[];{const F=JSON.parse(document.getElementById('front').textContent),k=30/(t.front?.w||1);
     for(const [n,x,s,off,sc,at] of F.put){const [x0,y0,x1,y1]=F.box[n],W=(x1-x0)*k*sc,H=(y1-y0)*k*sc,g=new T.PlaneGeometry(W,H*2,1,2),uv=g.attributes.uv,ps=g.attributes.position;for(let i=0;i<uv.count;i++){const row=i>>1,v=s<0?[1,0,1][row]:[0,1,0][row];ps.setY(i,[H,0,-H][row]);uv.setXY(i,(x0+(x1-x0)*uv.getX(i))/t.front.w,1-(y1-1.5+(y0-y1+3)*v)/t.front.h);}const ed=new Float32Array(uv.count*2);for(let i=0;i<uv.count;i++){ed[i*2]=i%2;ed[i*2+1]=s<0?[1,0,1][i>>1]:.5;}g.setAttribute('ed',new T.BufferAttribute(ed,2));
       const m=add(new T.Mesh(g,new T.ShaderMaterial({...over,uniforms:{map:{value:t.front},hh:{value:H*s},...U},vertexShader:'uniform float uT,uGust,hh;attribute vec2 ed;varying vec2 vUv,vE;void main(){vUv=uv;vE=ed;vec3 p=position;float f=max(0.,-p.y/hh);p.x+=(sin(uT*.8+modelMatrix[3].x)*.05+uGust*.5)*f*f*-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',fragmentShader:'uniform sampler2D map;uniform float uDread;varying vec2 vUv,vE;void main(){vec4 c=texture2D(map,vUv,1.5);c.a*=smoothstep(0.,.16,vE.x)*smoothstep(1.,.84,vE.x)*smoothstep(1.,.9,vE.y);gl_FragColor=vec4(c.rgb*mix(vec3(.58,.60,.52),vec3(.07,.08,.18),uDread),c.a*.96);}'})),20);m.userData={x,s,off,at};fore.push(m);}}
-  await G.addPlace(G.places[0]);G.enterPlace(G.start.x,G.start.y);
+  await Promise.all([mk1,...G.places.slice(0,2).map(p=>G.addPlace(p))]);G.enterPlace(G.start.x,G.start.y);
 };
 
 })(window.W);

@@ -27,20 +27,20 @@ G.floodBuild=async sc=>{scene=sc;G.foeScene(sc);
   if(G.hasFlood){const url=URL.createObjectURL(new Blob([await G.raw('tide.mp4')],{type:'video/mp4'}));for(let i=0;i<2;i++){const v=document.createElement('video');v.muted=v.defaultMuted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.src=url;v.style.cssText='position:fixed;width:2px;height:2px;left:0;top:0;visibility:hidden;pointer-events:none';document.body.appendChild(v);
     const x=new T.VideoTexture(v);x.colorSpace=T.NoColorSpace;x.minFilter=x.magFilter=T.LinearFilter;x.generateMipmaps=false;x.wrapS=T.RepeatWrapping;u[i?'fB':'fA'].value=x;vids.push(v);}F.vids=vids;}
   harbourBuild(sc);};
-const film=dt=>{if(!vids.length)return;const [a,b]=vids,on=(mesh.visible&&F.fz<.6||hm.visible)&&!G.hold;if(!on){for(const v of vids)if(!v.paused)v.pause();if(!mesh.visible&&!hm.visible)vf=0;if(!G.hold)return;}
+const film=dt=>{if(!vids.length)return;const [a,b]=vids,on=(mesh.visible&&F.fz<.6||seaSeen())&&!G.hold;if(!on){for(const v of vids)if(!v.paused)v.pause();if(!mesh.visible&&!seaSeen())vf=0;if(!G.hold)return;}
   const D=a.duration||5,p=(a.currentTime/D)%1;if(on&&a.paused){a.play().catch(()=>{});b.currentTime=((p+.5)%1)*D;b.play().catch(()=>{});}
   if(a.readyState>=2&&b.readyState>=2)vf=Math.min(1,vf+dt*4);u.fk.value.x=vf;u.fk.value.y=p;if(G.hold||a.seeking||b.seeking||b.paused)return;const e=(((b.currentTime/D-p)%1)+1)%1-.5;if(Math.abs(e)>.06){if(p>.5&&p<.54)b.currentTime=((p+.5)%1)*D;}else{const r=Math.abs(e)<.01?1:Math.round((1-clamp(e*3,-.08,.08))*50)/50;if(b.playbackRate!==r)b.playbackRate=r;}};
 G.floodSync=async t=>{for(const [i,v] of vids.entries()){v.pause();await new Promise(r=>{const z=setTimeout(r,900);v.onseeked=()=>{clearTimeout(z);r();};v.currentTime=(t+i*(v.duration||5)/2)%(v.duration||5);});u[i?'fB':'fA'].value.needsUpdate=true;}vf=1;};
 
 // ---- The harbour when the sea is in ---------------------------------------------------------------------------------------------------------------------
 // The same film, laid side by side from the quay to the cliff. Each piece is hidden near its edges by another one, so no seam is ever seen.
-const sea=G.sea,LOW=G.TOP-1.6;sea.L=LOW;sea.to=0;let hm,hu;const swell=(x,t)=>Math.sin(x*.55+t*1.1)*.07+Math.sin(x*1.3-t*1.7)*.04;
-G.seaAt=(x,y)=>sea.k>.5&&y>-20&&y<30&&x>sea.a&&x<sea.b?sea.L:null;
+const sea=G.sea,LOW=G.TOP-1.6;sea.L=LOW;sea.to=0;let hms=[],hu;const seaSeen=()=>hms.some(m=>m.visible);const swell=(x,t)=>Math.sin(x*.55+t*1.1)*.07+Math.sin(x*1.3-t*1.7)*.04;
+G.waterOf=(x,y)=>y<-4.2&&y>-20?G.waters.find(w=>x>w.a&&x<w.b&&y<w.L+1.6):undefined;G.seaAt=(x,y)=>{const w=G.waterOf(x,y);if(w)return w.L;return sea.k>.5&&y>-4.2&&y<30&&sea.at(x)?sea.L:null;};
 const harbourBuild=sc=>{hu={...U,...G.mural,fA:u.fA,fB:u.fB,fk:u.fk,fl:{value:new T.Vector4(LOW,0,0,0)}};
-  hm=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({...over,uniforms:hu,vertexShader:'varying vec3 vWp;void main(){vWp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vWp,1.);}',
-    fragmentShader:G.LOOK+`uniform sampler2D fA,fB;uniform vec4 fk,fl;
-    void main(){vec2 P=vWp.xy;float h=sin(P.x*.55+uT*1.1)*.07+sin(P.x*1.3-uT*1.7)*.04,d=fl.x+h-P.y;if(d<-.9)discard;
-      float v=clamp((${(TH-TU).toFixed(3)}-d)/${TH.toFixed(3)},.012,.99),x=P.x/${TW.toFixed(1)};vec3 c=vec3(.05,.52,.50);
+  const piece=(a,b,cave)=>{const uu={...hu,ab:{value:new T.Vector2(a,b)},cv:{value:cave?1:0},...(cave?{fl:{value:new T.Vector4(-99,0,0,0)}}:{})},hm=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({...over,uniforms:uu,vertexShader:'varying vec3 vWp;void main(){vWp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vWp,1.);}',
+    fragmentShader:G.LOOK+`uniform sampler2D fA,fB;uniform vec4 fk,fl;uniform vec2 ab;uniform float cv;
+    void main(){vec2 P=vWp.xy;float h=(sin(P.x*.55+uT*1.1)*.07+sin(P.x*1.3-uT*1.7)*.04)*(1.-.68*cv),d=fl.x+h-P.y;if(d<-.9)discard;
+      float v=clamp((${(TH-TU).toFixed(3)}-d)/${TH.toFixed(3)},.012,.99),x=P.x/${TW.toFixed(1)}*(1.+.5*cv);vec3 c=vec3(.05,.52,.50);
       if(fk.x>.01){float t=fk.y,n=noise(P*vec2(.7,.9)+3.)*.24,w=clamp(1.-smoothstep(n+.01,n+.15,t)+smoothstep(n+.51,n+.65,t),0.,1.);
         float e=fract(x),s=smoothstep(.06,.30,min(e,1.-e)+(noise(P*vec2(.9,.8)+9.)-.5)*.10);vec2 q=vec2(x,v),r=vec2(-x*1.0+.37,v);
         vec3 a=mix(texture2D(fA,q).rgb,texture2D(fB,q).rgb,w),b=mix(texture2D(fB,r).rgb,texture2D(fA,r).rgb,w);c=mix(c,mix(b,a,s),fk.x);}
@@ -48,27 +48,30 @@ const harbourBuild=sc=>{hu={...U,...G.mural,fA:u.fA,fB:u.fB,fk:u.fk,fl:{value:ne
       // Clear water: what lies in it is seen through it, greener the deeper it is.
       float al=mix(smoothstep(.20,.55,lum)*smoothstep(-.8,-.05,d),mix(.44,.66,smoothstep(0.,3.2,d))+glint*.30,in1);
       c=lin(c);float k=gone(P);vec3 o=c*mix(vec3(1.08,1.02,.98),vec3(.34,.42,.66),k)+c*vec3(1.5,.80,.34)*lamps(P)*.5;
+      // In the caves the water holds the light of the crystals.
+      if(cv>.5){o=dot(c,vec3(.3,.6,.1))*mix(vec3(.10,.95,1.15)*1.25,vec3(.04,.34,.62)*.9,smoothstep(.1,2.8,d))+vec3(.002,.035,.070)*smoothstep(0.,3.,d);o+=vec3(.25,1.1,1.25)*exp(-pow(d*9.,2.))*.35;al=mix(al,mix(.70,.93,smoothstep(0.,2.6,d)),in1);}
       for(int i=0;i<${G.NL};i++){if(Fl[i].w<.004)continue;vec2 e=Fl[i].xy-P;float r=dot(e,e);o+=c*Fc[i]*Fl[i].w*.6/(1.+r*1.6)*smoothstep(16.,4.,r);}
-      al*=smoothstep(${sea.a.toFixed(2)},${(sea.a+.10).toFixed(2)},P.x)*smoothstep(${sea.b.toFixed(2)},${(sea.b-.10).toFixed(2)},P.x);gl_FragColor=vec4(o*al,al);}`}));
-  hm.frustumCulled=false;hm.renderOrder=4.86;hm.visible=false;sc.add(hm);};
+      al*=smoothstep(ab.x,ab.x+.10+.42*cv,P.x)*smoothstep(ab.y,ab.y-.10-.42*cv,P.x);gl_FragColor=vec4(o*al,al);}`}));
+  hm.frustumCulled=false;hm.renderOrder=4.86;hm.visible=false;sc.add(hm);hm.userData={a,b,cave,u:uu};hms.push(hm);};for(const [a,b] of sea.show||sea.parts)piece(a,b);for(const w of G.waters)piece(w.a,w.b,w);};
 // to: 0 out, 1 in. It takes a few seconds to come and go.
 G.tide=(to,now)=>{sea.to=to;if(now){sea.k=to;}else{sfx('waterrise',to?.7:.4,to?.9:.7);sfx('spray',.4,.8);}};
 const harbourStep=(dt,time,g)=>{const was=sea.k;sea.k=sea.to>sea.k?Math.min(1,sea.k+dt/5.5):Math.max(0,sea.k-dt/5.5);const e=sea.k*sea.k*(3-2*sea.k);sea.L=LOW+(sea.y-LOW)*e;sea.in=sea.k>.5;sea.moving=sea.k!==sea.to;sea.v=(sea.k-was)/Math.max(dt,.001);
-  const on=sea.k>.01&&g.y>-20&&g.y<30;hm.visible=on;if(on){const top=sea.L+1;hm.scale.set(sea.b-sea.a,top+6,1);hm.position.set((sea.a+sea.b)/2,(top-6)/2,0);hu.fl.value.set(sea.L,0,0,0);
-    const at=clamp(g.x,sea.a,sea.b),near=Math.exp(-Math.abs(g.x-at)/6);G.loopVol.sea=.34*near*sea.k;
+  const on=sea.k>.01&&G.part(g.y,g.x)===1,cx=G.cam.position.x,cy=G.cam.position.y;for(const m of hms){const q=m.userData,near=q.a<cx+13&&q.b>cx-13;if(q.cave){const L=q.cave.L;m.visible=near&&g.y>-20&&g.y<30&&cy-7<L;if(m.visible){const top=L+1,lo=q.cave.lo-.6;m.scale.set(q.b-q.a,top-lo,1);m.position.set((q.a+q.b)/2,(top+lo)/2,0);q.u.fl.value.set(L,0,0,0);}continue;}m.visible=on&&near;if(m.visible){const top=sea.L+1;m.scale.set(q.b-q.a,top+4.5,1);m.position.set((q.a+q.b)/2,(top-4.5)/2,0);}}
+  if(on){hu.fl.value.set(sea.L,0,0,0);const S=sea.parts.reduce((a,b)=>Math.max(a[0]-g.x,g.x-a[1])<Math.max(b[0]-g.x,g.x-b[1])?a:b);
+    const at=clamp(g.x,S[0],S[1]),near=Math.exp(-Math.abs(g.x-at)/6);G.loopVol.sea=.34*near*sea.k;
     // Foam where it meets the quay and the cliff, and a sparkle on the crests.
-    if(rnd()<dt*(sea.moving?26:5)){const x=rnd()<.5?sea.a+rnd(.05,.5):sea.b-rnd(.05,.5);G.drop(x,sea.L+.05,rnd(-.6,.6),rnd(.6,2.1),rnd(.4,.9));}if(rnd()<dt*6){const x=clamp(g.x+rnd(-9,9),sea.a,sea.b);G.spark(x,sea.L+swell(x,time)+.05,.1,0,rnd(.05,.2),[1.5,1.35,1.0],rnd(.3,.7),0,1);}}
+    if(rnd()<dt*(sea.moving?26:5)){const x=rnd()<.5?S[0]+rnd(.05,.5):S[1]-rnd(.05,.5);G.drop(x,sea.L+.05,rnd(-.6,.6),rnd(.6,2.1),rnd(.4,.9));}if(rnd()<dt*6){const x=clamp(g.x+rnd(-9,9),S[0],S[1]);G.spark(x,sea.L+swell(x,time)+.05,.1,0,rnd(.05,.2),[1.5,1.35,1.0],rnd(.3,.7),0,1);}}
   else G.loopVol.sea=0;};
 G.swell=swell;
 // She swims. Left and right as always; down and she dives, up or the jump button and she rises; at the surface a jump takes her right out of the water.
 const blub=(x,y,n)=>{for(let i=0;i<n;i++)G.spark(x+rnd(-.12,.12),y+rnd(-.1,.1),.1,rnd(-.2,.2),rnd(.7,1.6),[.75,1.05,1.05],rnd(.5,1.2),1.2,.6);};
-G.swimSea=(g,want,dt,c)=>{const s=G.seaAt(g.x,g.y);if(s===null||g.y>s-.45&&!g.inSea||g.rib){if(g.inSea){g.inSea=false;g.lean=0;}return false;}
-  const time=G.time?.()??0,top=s+swell(g.x,time)-1.02,f0=G.floor(g.x,g.y,g.y+.02);
+G.swimSea=(g,want,dt,c)=>{const s=G.seaAt(g.x,g.y);if(s===null||!g.inSea&&(g.y>s-.45||g.vy>3)||g.rib){if(g.inSea){g.inSea=false;g.lean=0;}return false;}
+  const time=G.time?.()??0,cv=g.y<-4.2,top=s+swell(g.x,time)*(cv?.32:1)-1.02,f0=G.floor(g.x,g.y,g.y+.02);
   if(!g.inSea){g.inSea=true;const v=Math.max(0,-g.vy);g.vy*=.45;g.floating=false;g.flail=0;if(v>1.5){const k=clamp(v/10,.25,1);sfx('splash',.42*k,rnd(.9,1.05));sfx('spray',.25*k,1);for(let i=0;i<30*k;i++){const a=rnd(-1,1);G.drop(g.x+a*.5,s+.05,a*rnd(1,3.4),rnd(1.5,5)*(1-.4*Math.abs(a)),rnd(.5,1.3));}blub(g.x,g.y+.6,Math.round(14*k));}}
   // Shallow enough to stand in.
   if(f0>s-.62&&g.y<=f0+.06&&g.vy<=.5&&!c.down){g.inSea=false;g.lean=0;g.y=f0;g.ground=true;g.vy=0;return false;}
   const under=g.y<top-.35;g.dive=under;if(c.cast&&!under&&G.ribbon(g)){g.inSea=false;g.lean=0;return true;}
-  if(c.jump&&!under){g.inSea=false;g.lean=0;g.swim=0;g.vy=12.1;g.ground=false;g.air=.12;g.held=true;g.spent=false;g.bounced=.25;if(G.FM){G.FM.next=Math.abs(g.vx)>1.6?'leap':'hop';G.FM.s='idle';}sfx('splash',.34,1.1);for(let i=0;i<16;i++){const a=rnd(-1,1);G.drop(g.x+a*.4,s+.05,a*2.4,rnd(1,4),rnd(.5,1.2));}g.y=Math.max(g.y,top)+.02;return true;}
+  if(c.jump&&!under){g.inSea=false;g.lean=0;g.swim=0;g.vy=cv?13.4:12.1;g.ground=false;g.air=.12;g.held=true;g.spent=false;g.bounced=.25;if(G.FM){G.FM.next=Math.abs(g.vx)>1.6?'leap':'hop';G.FM.s='idle';}sfx('splash',.34,1.1);for(let i=0;i<16;i++){const a=rnd(-1,1);G.drop(g.x+a*.4,s+.05,a*2.4,rnd(1,4),rnd(.5,1.2));}g.y=Math.max(g.y,top)+.02;return true;}
   const sp=under?4.7:4.0;g.vx=damp(g.vx,want*sp,4.2,dt);if(want)g.face=Math.sign(want);
   let to;if(c.down)to=-4.2;else if(c.up)to=under?4.8:(top-g.y)*6;else to=under?.85:(top-g.y)*6;g.vy=damp(g.vy,to,c.down||c.up?4.6:under?2.2:9,dt);
   const ox=g.x,oy=g.y;g.x=G.block(g.x+g.vx*dt,g.y,g.x);if(Math.abs(g.x-ox)<Math.abs(g.vx*dt)*.5)g.vx*=.4;g.y+=g.vy*dt;const rf=G.roof(g.x,g.y);if(g.y+1.5>rf&&g.vy>0){g.y=Math.min(oy,rf-1.5);g.vy=0;}

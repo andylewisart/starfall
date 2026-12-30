@@ -10,45 +10,45 @@ const setOpt=()=>{G.mode=opt.mode;G.volM=opt.music;G.volS=opt.sound;store.set(SE
 G.tally=Object.assign(G.tally||{},{hits:0,falls:0,lost:0,t:0});
 
 // ---- What she still has to do, kept between visits -------------------------------------------------------------------------
-const save=()=>{if(S.free||S.test||/^(title|intro)$/.test(S.ph))return;store.set(SAVE,{v:1,ph:S.ph==='climb'?'tower':S.ph==='end'?'tide':S.ph,found:Object.keys(ID).filter(k=>!ID[k].post),was:{...was},at:G.check?[G.check.x,G.check.y]:null,seeds:[...S.seeds],tally:{hits:G.tally.hits,lost:G.tally.lost,t:G.tally.t}});};S.save=save;
-const has=()=>{const d=store.get(SAVE);return d&&d.v===1&&d.ph?d:null;};
+const save=()=>{if(S.free||S.test||/^(title|intro)$/.test(S.ph))return;store.set(SAVE,{v:2,ph:S.ph==='climb'?'tower':S.ph==='end'?'tide':S.ph,found:Object.keys(ID).filter(k=>!ID[k].post),was:{...was},at:G.check?[G.check.x,G.check.y]:null,seeds:[...S.seeds],tally:{hits:G.tally.hits,lost:G.tally.lost,t:G.tally.t}});};S.save=save;
+const has=()=>{const d=store.get(SAVE);return d&&d.v===2&&d.ph?d:null;};
 
 // ---- The friends -------------------------------------------------------------------------------------------------------------
 const send=(p,to,lair)=>{p.post=to;p.lair=!!lair;p.away=0;p.act=null;p.trick=0;p.tag=0;if(lair){[p.x,p.y]=to;p.vx=p.vy=0;}G.pickHud();};
 const join=(p,quiet)=>{if(!p.post)return;p.post=null;p.lair=false;p.gone=false;p.order=0;p.call=1;body.remove('alone');if(quiet)return;p.trick=1.15;const c=new T.Color(p.c);for(let k=0;k<26;k++){const a=k/26*6.28,v=rnd(1.5,3.4);G.spark(p.x,p.y,.2,Math.cos(a)*v,Math.sin(a)*v,[c.r*1.8,c.g*1.8,c.b*1.8],rnd(.5,1),0,2);}tone('star',.42,[1,1.335,1.122,1.26,1.498][p.i]);tone('bubble',.25,1.4);G.pickHud();const b=document.querySelectorAll('#who button')[p.i];if(b){b.classList.add('back');setTimeout(()=>b.classList.remove('back'),900);}};
 K.off=true;G.who=3;body.add('alone');for(const k in ID){const p=ID[k];p.post=G.lair[k];p.lair=true;[p.x,p.y]=p.post;}S.after=()=>/^(tide|end|done|free)$/.test(S.ph);
 
-// ---- Loading: the parts of the harbour come in while she plays. A phone lets go of the mill and the furnace before it takes in the tower. ----------------------------
-let chain=Promise.resolve();const got=id=>!!G.placeOf(id)&&S.have.has(id);S.have=new Set(['pier']);
+// ---- Loading: the parts of the harbour come in while she plays, each a little before she can get there. ----------------------------
+let chain=Promise.resolve();const got=id=>!!G.placeOf(id)&&S.have.has(id);S.have=new Set(['town','hill']);
 const bring=ids=>{for(const id of ids)chain=chain.then(async()=>{if(!S.have.has(id)&&await G.bring(id))S.have.add(id);});return chain;};
 S.rest=()=>{const d=has(),ph=d?.ph;
   // A new adventure opens with a film, so that comes in before the far places do.
   if(!d&&!S.free&&S.films)chain=chain.then(()=>Promise.race([fetchFilm('open'),wait(25000)])).catch(()=>{});
-  const up=ph==='tower'||ph==='quest'&&d.was?.one&&d.was?.two&&d.was?.three;
-  if(up)bring(G.small?(ph==='tower'?[...TOWER,'bed']:['bed',...TOWER]):[...(ph==='tower'?TOWER:[]),'bed','mill','kiln',...TOWER]);
-  else bring(G.small?(ph==='tide'?['bed']:['bed','mill','kiln']):['bed','mill','kiln',...TOWER]);chain.then(()=>S.all=true);films(d&&!S.free?ph:'');};
+  const L=['pier','bed','bedup','reef','deep','mill','millup','rock','light','kiln'],up=ph==='quest'&&d.was?.one&&d.was?.two&&d.was?.three;
+  bring(ph==='tower'?[...TOWER,...L]:up?['pier','bed',...TOWER,...L]:[...L,...TOWER]);chain.then(()=>S.all=true);films(d&&!S.free?ph:'');};
 // A phone holds only the films that are near; a computer fetches them all, one after the other.
-const NEXT=[['open','tub'],['fish','lucky','blaze','pip'],['sea','king','scope']];let reel=Promise.resolve();
+const NEXT=[['open','tub'],['fish','lucky','blaze','pip'],['sea','king']];let reel=Promise.resolve();
 const films=ph=>{const i=ph==='quest'?(G.doneN()>1?2:1):/^(tower|climb|tide|done)$/.test(ph)?2:0;for(const n of G.small?NEXT[i]:NEXT.slice(i).flat())reel=reel.then(()=>fetchFilm(n)).catch(()=>{});};
-const letGo=q=>{const id=q.def.id;G.dropPlace(q);S.have.delete(id);for(const L of [G.foes,G.shells])for(let i=L.length-1;i>=0;i--)if((L[i].place?.def?.id||L[i].place||L[i].pl?.def?.id)===id)L.splice(i,1);G.thingsDrop(id);};
-const drop=ids=>chain=chain.then(async()=>{for(const id of ids){while(G.here?.def.id===id)await wait(500);const q=G.placeOf(id);if(q)letGo(q);}});
-// All three chains are broken: on a phone the mill and the furnace go, and the tower comes.
-const toTower=S.toTower=()=>{if(!G.small||TOWER.every(got)||S.moving)return;S.moving=true;films('tower');drop(['mill','kiln']).then(()=>{const v=G.placeOf('bed');if(v){v.def.own[1]=99;v.m.own.value.set(...v.def.own);}G.bounds.top.max=22.4;G.bounds.top.x1=23;});bring(TOWER);chain.then(()=>S.moving=false);};
-// And back again, when she wants to go there after all.
-const toWarm=S.toWarm=()=>{if(!G.small||['mill','kiln'].every(got)||S.moving)return;S.moving=true;drop(TOWER);bring(['mill','kiln']);chain.then(()=>S.moving=false);};
+const toTower=S.toTower=()=>films('tower');
 S.built=()=>{};
 
 // ---- Films ---------------------------------------------------------------------------------------------------------------------
 const cineE=$('cine'),vid=cineE?.querySelector('video'),capE=$('cap'),skipE=$('skip'),pre={};
-const fetchFilm=n=>{const c=G.CINE?.[n];if(!c||pre[n])return pre[n];return pre[n]=G.raw(c.f).then(b=>URL.createObjectURL(new Blob([b],{type:'video/mp4'})));};
+const have={},fetchFilm=n=>{const c=G.CINE?.[n];if(!c||pre[n])return pre[n];const p=pre[n]=G.raw(c.f).then(b=>have[n]=URL.createObjectURL(new Blob([b],{type:'video/mp4'})));p.catch(()=>{if(pre[n]===p)delete pre[n];});return p;};
+// How many seconds of the running film have already arrived, and whether all of it has.
+const ahead=()=>{const b=vid.buffered,t=vid.currentTime;let e=t;for(let i=0;i<b.length;i++)if(b.start(i)<=t+.3&&b.end(i)>e)e=b.end(i);return e>=(vid.duration||1e9)-.4?99:e-t;};
 let now=null;const wait=ms=>new Promise(r=>setTimeout(r,ms));
 // n: which film. then: what has changed when it is over; it happens while the picture is still dark.
 const cine=S.cine=async(n,then)=>{if(now)return;const c=G.CINE?.[n];S.seen=S.seen||[];S.seen.push(n);if(!c||!vid||!S.films){then?.();return;}
   const me=now={n,skip:false};G.lock=true;body.add('film');cineE.classList.remove('up');void cineE.offsetWidth;cineE.classList.add('dark');G.quiet?.(true);await wait(420);G.hold=true;
-  let url=null;const slow=setTimeout(()=>{if(now===me&&!cineE.classList.contains('up')){capE.innerHTML='One moment…';capE.classList.add('on');}},1400);try{url=await Promise.race([fetchFilm(n),(async()=>{while(!me.skip)await wait(120);return null;})()]);}catch{}clearTimeout(slow);capE.classList.remove('on');
-  if(url&&!me.skip){vid.src=url;vid.volume=clamp(opt.sound,0,1);vid.muted=false;try{await vid.play();}catch{vid.muted=true;try{await vid.play();}catch{me.skip=true;}}
-    cineE.classList.add('up');let stuck=0,last=-1;while(!me.skip&&!vid.ended){const t=vid.currentTime,l=c.cap?.find(q=>t>=q[0]&&t<q[1]);const w=l?l[2]:'';if(capE.dataset.w!==w){capE.dataset.w=w;capE.innerHTML=w;capE.classList.toggle('on',!!w);}stuck=t===last&&!vid.paused&&!document.hidden?stuck+1:0;last=t;if(vid.paused&&!vid.ended&&!document.hidden)vid.play().catch(()=>{});if(stuck>90)break;await wait(66);}}
-  cineE.classList.remove('up');capE.classList.remove('on');capE.dataset.w='';skipE.classList.remove('sure');await wait(me.skip?120:320);vid.pause();vid.removeAttribute('src');vid.load();if(url){URL.revokeObjectURL(url);delete pre[n];}
+  // A film that is here plays from memory. One that is not runs while it arrives, and the pictures of far places wait for it.
+  let url=have[n];const flow=!url;if(flow){G.drop?.(c.f);delete pre[n];url=(G.AT?.[c.f]||'art/')+c.f;G.load?.hold(true);}
+  if(url&&!me.skip){vid.src=url;vid.volume=clamp(opt.sound,0,1);vid.muted=false;
+    // Pressing skip must work even while the first pictures are still on their way.
+    const roll=()=>Promise.race([vid.play(),(async()=>{while(!me.skip)await wait(100);})()]),slow=setTimeout(()=>{if(now===me&&!cineE.classList.contains('up')){capE.innerHTML='One moment…';capE.classList.add('on');}},1400);
+    try{await roll();}catch{vid.muted=true;try{await roll();}catch{me.skip=true;}}clearTimeout(slow);capE.classList.remove('on');capE.dataset.w='';
+    cineE.classList.add('up');let stuck=0,last=-1;while(!me.skip&&!vid.ended){if(flow){const q=ahead();if(q>14)G.load?.hold(false);else if(q<5)G.load?.hold(true);}const t=vid.currentTime,l=c.cap?.find(q=>t>=q[0]&&t<q[1]);const w=stuck>14?'One moment…':l?l[2]:'';if(capE.dataset.w!==w){capE.dataset.w=w;if(w)capE.innerHTML=w;capE.classList.toggle('on',!!w);}stuck=t===last&&!vid.paused&&!document.hidden?stuck+1:0;last=t;if(vid.paused&&!vid.ended&&!document.hidden)vid.play().catch(()=>{});if(stuck>(flow?300:90))break;await wait(66);}}
+  cineE.classList.remove('up');capE.classList.remove('on');capE.dataset.w='';skipE.classList.remove('sure');await wait(me.skip?120:320);vid.pause();vid.removeAttribute('src');vid.load();if(have[n]){URL.revokeObjectURL(have[n]);delete have[n];delete pre[n];}G.load?.hold(false);
   now=null;G.hold=false;G.lock=false;then?.();if(now)return;G.quiet?.(false);await wait(60);if(now)return;cineE.classList.remove('dark');body.remove('film');};
 const skip=S.skip=sure=>{if(!now)return;if(sure||skipE.classList.contains('sure'))now.skip=true;else{skipE.classList.add('sure');clearTimeout(skip.t);skip.t=setTimeout(()=>skipE.classList.remove('sure'),2600);}};
 skipE?.addEventListener('click',e=>{e.stopPropagation();skip(true);});cineE?.addEventListener('pointerdown',()=>skip(false));
@@ -58,44 +58,44 @@ const go=(ph,o)=>{S.ph=ph;S.t=0;S.k=0;S.quiet=0;ENTER[ph]?.(o);save();if(G.small
 const put=(x,y,f=1)=>{G.at(x,y+.02);G.girl.face=f;G.girl.ground=true;G.girl.y=y;G.check={x,y};};
 const CAVE={x:-9.2,y:TY};
 const ENTER={
- start(){G.live=true;G.lock=false;put(G.start.x,G.start.y,1);G.after?.(.8,()=>say('start'));},
+ start(){G.live=true;G.lock=false;put(G.start.x,G.start.y,1);},
  quest(first){G.live=true;if(first){say('found-splash');S.tell=5.6;}},
  // In the dry cave at the foot of the tower. Nothing hurries her yet.
  tower(){G.live=true;G.trip=null;G.towerReset();put(CAVE.x,CAVE.y,1);G.after?.(1.2,()=>S.ph==='tower'&&say('tower'));if(G.small)films('tower');},
  climb(){say('climb');},
- tide(quick){G.live=true;G.trip=null;G.focus=null;G.towerReset();G.tide(1,true);G.foesHome();G.nightK=0;put(17.2,3.68,-1);G.unveil=.6;G.after?.(1,()=>S.ph==='tide'&&say('tide'));S.tellT=7;if(G.small&&!S.test)G.after(1.5,()=>drop(TOWER));},
- end(){G.live=false;cine('king',()=>{cine('scope',finish);});},
+ tide(quick){G.live=true;G.trip=null;G.focus=null;G.towerReset();G.tide(1,true);G.foesHome();G.nightK=0;put(17.2,3.68,-1);G.unveil=.6;G.after?.(1,()=>S.ph==='tide'&&say('tide'));S.tellT=7;},
+ end(){G.live=false;cine('king',finish);},
  free(){S.free=true;G.live=true;G.tide(1,true);body.remove('alone');S.t=0;G.after?.(1.5,()=>say('free'));}};
 S.did=k=>{S.quiet=0;const g=G.girl;
-  if(k==='rinse-lucky'){if(LUCKY.post&&!now)G.after(.45,()=>found('lucky',g));return;}if(k==='rinse-pip'){if(PIP.post&&!now)G.after(.45,()=>found('pip',g));return;}
+  if(k==='jetride'){say('fountain');return;}if(k==='fountain'){save();return;}
   if(/^chain-/.test(k)){G.cheer=5;say(k);if(k==='chain-2'){S.kingT=4.2;films('quest');}if(k==='chain-3')toTower();}
   else if(k==='enter'){if(!G.towerIn())say('wait');else if(!G.trip)G.trip={k:'go',t:0,to:{x:CAVE.x,y:CAVE.y,face:1},then:()=>go('tower')};return;}
   else if(k==='climb')go('climb');else if(k==='red'||k==='glows'){if(!S.saidHot||S.t-S.saidHot>40){S.saidHot=S.t;say(k);}}
   else if(k!=='ribbon'&&(PIPS[k]||SAY[k]))say(k);
-  if(/^(chain|door-open|wall|tide)/.test(k))save();};
+  if(/^(chain|door-open|wall|tide|brake$|plug|lock)/.test(k))save();};
 const finish=()=>{S.done=true;const t=store.get(SAVE)||{};store.set(SAVE,{...t,ph:'done',seeds:[...S.seeds],tally:{hits:G.tally.hits,lost:G.tally.lost,t:G.tally.t}});G.hold=true;G.finished=true;fillCard();menu('card');};
 const fillCard=()=>{const q=G.tally,m=Math.floor(q.t/60),s=String(Math.floor(q.t%60)).padStart(2,'0'),set=(n,v)=>{const e=document.querySelector('#card [data-n='+n+']');if(e)e.textContent=v;};set('time',m+':'+s);set('seeds',S.seeds.size+' of '+G.seedSpots.length);set('hits',q.hits+q.lost);};
 // Everything as it was when she last rested.
-const partOf=y=>y<-20?0:y<30?1:2,placeFor=([x,y])=>G.places.find(p=>y>=p.yo[0]&&y<p.yo[1]&&x>=Math.max(p.x0,p.own[0])&&x<p.own[1])?.id;
-const needs=d=>d.ph==='tower'?TOWER:d.ph==='tide'?['bed']:d.ph==='quest'&&d.at?[placeFor(d.at)]:[];
-const there=d=>needs(d).every(id=>id==='pier'||got(id));
+const partOf=(y,x)=>G.part(y,x),placeFor=([x,y])=>G.places.find(p=>y>=p.yo[0]&&y<p.yo[1]&&x>=Math.max(p.x0,p.own[0])&&x<p.own[1])?.id;
+const needs=d=>d.ph==='tower'?TOWER:d.ph==='tide'?['pier','bed']:d.ph==='quest'&&d.at?[placeFor(d.at)]:[];
+const there=d=>needs(d).every(got);
 const restore=d=>{S.seeds=new Set(d.seeds||[]);for(const s of G.seeds)if(S.seeds.has(s.n)){s.got=1;s.m.visible=s.h.visible=false;}Object.assign(G.tally,d.tally||{});
   if(d.ph==='start'){go('start');return;}
   const all=/^(tower|tide|done|free)$/.test(d.ph);for(const k in ID)if(all||d.found?.includes(k))join(ID[k],true);
-  G.thingsSet(all?{one:1,two:1,three:1,wall:1,door:1}:{...d.was});
+  G.thingsSet(all?{one:1,two:1,three:1,wall:1,door:1,fount:1,brake:1,plug:1,lock:1}:{...d.was});
   G.pickHud();G.hud();let i=3;if(SPLASH.post)i=Math.max(0,Object.values(ID).findIndex(p=>!p.post));G.who=-1;G.who=i;G.pickHud();
-  if(d.ph==='tower'||d.ph==='tide'){go(d.ph);return;}if(all){put(-37.4,2.72);go('free');return;}
-  const a=d.at||[-36.9,2.72];put(a[0],a[1],1);go('quest');};S.restore=restore;
+  if(d.ph==='tower'||d.ph==='tide'){go(d.ph);return;}if(all){put(-60.2,2.72);go('free');return;}
+  const a=d.at||[-52.6,2.72];put(a[0],a[1],1);go('quest');};S.restore=restore;
 
 // ---- Every moment -----------------------------------------------------------------------------------------------------------------------
 const hearts=(k,p,g,r)=>Math.hypot(g.x-p.x,(g.y+.9-p.y)*.85)<r;
 const STEP={
- title(){G.focus={x:-38.2,y:4.3,vh:11.4,t:.5};},intro(){},
- start(dt,g){if(!G.trip&&!now&&hearts('splash',SPLASH,g,1.7)&&(g.ground||g.air<.1)){g.vx=0;cine('tub',()=>{join(SPLASH);G.who=0;G.choose(3,true);G.chose=false;G.check={x:-37.4,y:2.72};go('quest',true);});}},
+ title(){G.focus={x:-56.4,y:8.6,vh:14.2,t:.5};},intro(){},
+ start(dt,g){if(!G.trip&&!now&&hearts('splash',SPLASH,g,1.7)&&(g.ground||g.air<.1)){g.vx=0;cine('tub',()=>{join(SPLASH);G.who=0;G.choose(3,true);G.chose=false;G.check={x:-52.6,y:2.72};go('quest',true);});}},
  quest(dt,g){if(S.tell>0&&(S.tell-=dt)<=0)say('chains');
    // His shadow, far off: no danger, but everybody holds their breath.
-   if(S.kingT>0&&g.y>-20&&!G.trip&&!now&&(S.kingT-=dt)<=0){if(sayT>0)S.kingT=.5;else{G.callKing(g.x,'first',2.6);say('king');}}
-   if(!G.trip&&!now&&G.live&&!g.rib&&(g.ground||g.air<.1)){if(FROST.post&&hearts('frost',FROST,g,1.75))found('frost',g);else if(BLAZE.post&&hearts('blaze',BLAZE,g,1.7))found('blaze',g);}},
+   if(S.kingT>0&&partOf(g.y,g.x)===1&&!G.trip&&!now&&(S.kingT-=dt)<=0){if(sayT>0)S.kingT=.5;else{G.callKing(g.x,'first',2.6);say('king');}}
+   if(!G.trip&&!now&&G.live&&!g.rib&&(g.ground||g.air<.1)){for(const [k,r] of [['frost',1.75],['blaze',1.8],['pip',2.0],['lucky',4.4]])if(ID[k].post&&(k!=='lucky'||G.works.line.homeT>.7)&&Math.hypot(g.x-G.lair[k][0],(g.y+.9-G.lair[k][1])*.85)<r){found(k,g);break;}}},
  tower(){},
  climb(dt,g){if(!now&&!G.trip&&g.y>TY+41.4&&g.ground){G.floodEnd();g.vx=0;cine('sea',()=>go('tide'));}},
  tide(dt,g){if(S.tellT>0&&(S.tellT-=dt)<=0)say('dive');if(!now&&!g.inSea&&g.x<sea.a-.2&&g.y>2.2){S.home=(S.home||0)+dt;G.cheer=3;if(S.home>.4)G.focus={x:-38.6,y:4.2,vh:9.6,t:.4};if(S.home>2.6&&g.ground){S.home=0;g.vx=0;go('end');}}else S.home=0;},
@@ -105,48 +105,47 @@ const found=(k,g)=>{g.vx=0;const p=ID[k];if(!p.post||now)return;cine(FILM[k],()=
 G.onLost=s=>{if(S.ph==='climb'&&s.y>30){F.L=Math.min(F.L,s.y-5.6);F.back=0;F.step=s.y;F.push=1.6;F.ice=0;F.kids++;F.fly=null;}};
 
 // ---- Lines ---------------------------------------------------------------------------------------------------------------------------------------
-const SAY={coal:'Ow! Hot, hot, hot!',wait:'The next part is still loading. One moment.',seeds:'You found every wish seed!',lever:'The tide lever. It is locked for now.',warmup:'Warm air! Jump in, it carries her up.',free:'Pull the lever on the quay to change the tide.','tide-in':'Here comes the sea!','tide-out':'Out goes the sea!',
+const SAY={coal:'Ow! Hot, hot, hot!',wait:'The next part is still loading. One moment.',seeds:'You found every wish seed!',lever:'The tide lever. It is locked for now.',warmup:'Warm air! Jump in, it carries her up.',free:'Pull the lever on the quay to change the tide.',brake:'Clank! Now the wheel is free to turn.',fewer:'Whoosh! The draught blows her out again. Down there it takes all five dragons.',brakeon:'The wheel is stuck. The brake over on the other roof is holding the line.',draught:'A warm draught! Stand still and it carries her up.','tide-in':'Here comes the sea!','tide-out':'Out goes the sea!',
  owl:'The king’s brass owl! Out of its light, or it dives.',bubfoe:'The owl is stuck in a bubble!',iceowl:'Its gears are frozen!',hotowl:'Too hot! It flies off to cool down.',wetowl:'Water in its eyes! It can’t see her.',steamcin:'Psst! Out goes the little cinder.',balloon:'Up it goes!',
  heavy:'Much too heavy for a bubble.',iceram:'Slippery! It can’t stop.',hotram:'Now it’s cross.',wetram:'Water in the works!',icemoth:'Too cold to flap.',blowmoth:'Off they flutter. They will be back.',
  'hit-dragons':'That dragon took fright. It will be back soon.','lost-dragons':'Back to the last lantern. The dragons are all here again.',last:'All the dragons have fled. Hurry!',rest:'That dragon needs a breath first.',
  holdsea:'Frozen! It won’t hold for long.',stairs:'Stairs of ice!',boiler:'Hot! Stand on the lid.',boilsea:'Hiss! That pushed it back.',spout:'Up!',horn:'Bubbles! Jump on one.',wash:'Whoosh! It throws her up again.',
  dive:()=>body.contains('touch')?'Pull the stick down to dive. Jump to leap out of the water.':body.contains('pad')?'Stick down to dive. A to leap out of the water.':'↓ to dive. Space to leap out of the water.'};
 // These are said aloud: her own words, Splash's and Pip's.
-const HERS={start:'Hello? Where has all the water gone?',h_tub:'Is somebody singing up there? In a bathtub?',h_stiff:'Lucky? You’re stiff as a board! We need some water.',king:'Shh! Nobody move.',tide:'The sea! It really came back!',tower:'It’s so quiet in here. And so dry.'};
-const PIPS={...HERS,'found-splash':'All right, all right. The water was getting cold anyway.',chains:'Three big chains keep the king’s sea tower shut. Break them, and we get our sea back!',
- 'found-lucky':'Ahh! Fresh as a daisy. Now blow us along!','found-frost':'Phew! You smell of herring. Lovely.','found-blaze':'A dragon in a lamp! And I thought I had it cosy.','found-pip':'I washed four hundred cups! Can I please pop something now?','all-five':'All of us! And not one single job left to do.',
- h_salt:'That’s salt. It’s set hard. One good rinse, and it’s off!',h_foam:'Somebody’s under all that foam. Shall I rinse?',h_fish:'That’s the coldest box in town. Guess who’s inside.',h_lamp:'The harbour light is on. In the middle of the day?',
- h_chain:'There’s one of the chains. Fire makes iron soft, doesn’t it?',glows:'It’s glowing! Now something really cold. Quick!',cold:'Cold on cold does nothing. It has to be hot first.',wetchain:'Water’s running all over it. It’ll never get hot like that.',thick:'That chain’s much too thick for one little breath.',red:'Red hot! Now, the cold!',
- 'see-wall':'Those bricks are cracked. Something big and heavy could knock them down.',ram:'It runs at anything it sees! I wouldn’t stand there. Or would I?',flip:'Ha! On its back like a turtle.',wall:'Crash! Thank you very much, beetle!',
- h_wheel:'A water wheel! Now that is my kind of toy.',h_hold:'It turns, and the gate goes up. But it won’t stay up. Who could hold it still?',held:'Stuck fast! Quick, go through!',h_pour:'All that water on the chain. Who could stop it for a moment?',
- h_coals:'Hot coals. I could cool them down a bit. Just a bit.',h_furnace:'A furnace, stone cold. And a very, very thick chain.',lit:'It burns! But so small. It wants a lot more air.',roar:'Listen to it roar!',moths:'The moths are sitting on the fire! They love a light. Could we give them another one?',smother:'Out again. Those moths!',
- 'chain-1':'One down! Two to go!','chain-2':'That’s two! Only one left!','chain-3':'All three! Now to the sea tower!','see-door':'Shut tight. Three windows, and three chains.','door-open':'It’s open! In we go.',pipe:'It’s a slide! Wheee!',fountain:'Now that is what I call a way up.',
- h_valve:'That wheel lets the water in. Can I? Please?',shut:'It’s shut, up there. That wheel must open it.',hear:'Do you hear that?',climb:'It’s the sea! All of it! Up, up, up!',h_quay:'Look at them wave! Let’s swim home to the quay.'};
+const HERS={king:'Shh! Nobody move.',tide:'The sea! It really came back!',tower:'It’s so quiet in here. And so dry.',coal:'Ow! Hot, hot, hot!',h_tub:'Is somebody humming up there?'};
+const PIPS={...HERS,'found-splash':'Okay, okay, I’m up. Water was getting cold anyway, dude.',chains:'So, dude. Three big chains keep the king’s sea tower shut. Snap those, and we get our sea back.',h_fount:'The old town fountain. Bone dry. Give me a second, dude.',fountain:'Whoa. Now that is what I call an elevator.',h_line:'Dude. Lucky’s on the laundry. That wheel hauls the line in.','found-lucky':'Nice socks, bro. Now blow us somewhere good.',h_plug:'That’s the plug, dude. The plug. And that crane runs on water.',plug:'Whoooa. Where does that go?',h_lock:'Boat down there, door up there. Just add water, dude.','found-pip':'Nobody ever says the word cup to me again. Ever.',h_drain:'Smells like fish up there. That’s our way out, dude.',h_fish:'Coldest box in town, dude. Three guesses who’s in there.','found-frost':'Whoa. Dude. You smell like herring. I’m into it.',h_light:'Lighthouse is on. In the middle of the day. Somebody’s bored up there.',h_lift:'Bucket goes down, lift goes up. Guess what goes in the bucket.','found-blaze':'A dragon in a lamp. And I thought I had it cozy.',zip:'A basket on a rope! Dude. Dibs on the front.','all-five':'All of us. And not one single job left to do. Perfect.',h_chain:'There’s one of the chains. Fire makes iron go soft, right?',glows:'It’s glowing! Now something cold, dude. Really cold!',cold:'Cold on cold, dude? Nothing. It has to get hot first.',wetchain:'Water’s all over it. It’s never getting hot like that.',thick:'Whoa. Way too thick for one little breath.',red:'Red hot! Now hit it with the cold!','see-wall':'Those bricks are cracked. Something big and heavy could knock ’em down.',ram:'It charges at anything it sees. I wouldn’t stand there, dude. Or would I?',flip:'Ha! Wipeout!',wall:'Crash! Thanks, beetle dude.',h_wheel:'A water wheel. Now that is my kind of toy.',h_hold:'It turns, the gate goes up. But it won’t stay up. Somebody should, like, freeze this moment.',held:'Stuck solid! Go, go, go!',h_pour:'All that water on the chain. Somebody tell it to chill.',h_coals:'Hot coals. No way, dude. But I can cool down a patch.',h_furnace:'A furnace, stone cold. And one seriously thick chain.',lit:'It’s burning. But, like, tiny. It wants a lot more air.',roar:'Whoa, listen to it roar!',moths:'Dude, the moths are sitting on the fire. They love a light. Let’s give them a better one.',smother:'Aw, out again. Moths, man.','chain-1':'One down! Two to go, dude!','chain-2':'That’s two! I can almost smell the salt.','chain-3':'That’s all three! Surf’s up, dude! To the tower!','see-door':'Shut tight. Three windows, three chains. I’m sensing a pattern.','door-open':'It’s open! In we go.',pipe:'Wooohooo! It’s a sliiide!',h_valve:'That wheel lets the whole ocean in. Can I? Dude. Can I, please?',shut:'It’s shut up there. Got to be that wheel.',hear:'Dude. Do you hear that?',climb:'That’s not a wave, dude, that’s all of them! Up, up, up!',h_quay:'Look at them all wave. Let’s ride in.'};
 const BY=k=>HERS[k]?'lor':k==='found-pip'?'pip':'spl';
-let sayT=0;const ONCE=/^(owl|bubfoe|iceowl|hotowl|wetowl|steamcin|balloon|heavy|iceram|hotram|wetram|icemoth|blowmoth|hit-dragons|wash|h_|see-|ram|flip|cold|wetchain|thick|roar|lit|moths|smother|held|pipe|fountain|shut|holdsea|stairs|boiler|boilsea|spout|horn|rest|king|lever)/,once={};
+let sayT=0;const ONCE=/^(owl|bubfoe|iceowl|hotowl|wetowl|steamcin|balloon|heavy|iceram|hotram|wetram|icemoth|blowmoth|hit-dragons|wash|h_|see-|ram|flip|cold|wetchain|thick|roar|lit|moths|smother|held|pipe|fountain|shut|holdsea|stairs|boiler|boilsea|spout|horn|rest|king|lever|brakeon|draught|zip)/,once={};
 const say=G.say=k=>{const e=$('say');if(PIPS[k]&&BY(k)==='spl'&&SPLASH.post)return;const p=PIPS[k],w=p||(typeof SAY[k]==='function'?SAY[k]():SAY[k]);if(!e||!w||S.ph==='title')return;if(!p&&k!=='wait'&&sayT>.8&&PIPS[S.saidNow])return;if(ONCE.test(k)){if(once[k]&&G.time()-once[k]<(k[1]==='_'?50:9999))return;once[k]=G.time()||1;}e.textContent=w;e.classList.toggle('pip',!!p&&BY(k)==='pip');e.classList.toggle('spl',!!p&&BY(k)==='spl');e.classList.toggle('lor',!!HERS[k]);e.classList.add('on');body.add('saying');sayT=G.rush?2.8:Math.max(4.2,w.length*.075);S.saidNow=k;(S.log=S.log||[]).push(k);if(p)G.voice?.(k);};S.lines=Object.keys(PIPS);
 
 // ---- Where to go next: shown only when nothing has happened for a while ----------------------------------------------------------------------------
 // From one part to another: down the chimney of the pump house, and up again with the warm air.
-const down=(x,y,g)=>{const a=partOf(g.y),b=partOf(y);if(a===b)return [x,y];if(a===0)return G.was.three&&g.x>1?[G.wayUp,2.4+HY,1]:[G.shaft.x,3.4+HY];return b===0?[G.well.x,7.0]:[x,y];};
+// And from the sand to the caves: down the great plughole, and out again through the drain by the fish stall.
+const down=(x,y,g)=>{const a=partOf(g.y,g.x),b=partOf(y,x);if(a===b)return [x,y];if(a===0)return G.was.three&&g.x>1?[G.wayUp,2.4+HY,1]:[G.shaft.x,3.4+HY];if(a===3)return [G.drain.x,-13.6,1];if(b===3)return was.plug?[G.plugAt.x,-.2]:SPLASH.post?[G.plugAt.x,1.4]:[G.wheelC.x-.4,3.9];return b===0?[G.well.x,7.0]:[x,y];};
+// Over the roofs, ledge by ledge.
+const ROOFL=[[-63,10.82]],ROOFR=[[-51.8,10.98],[-48.1,12.82]],step=(L,g)=>{const q=L.find(q=>q[1]>g.y+.5);return q&&[q[0],q[1]+.6,1];};
+const roofs=(q,g)=>{if(!(q[0]<-40&&q[1]>9.5)||partOf(g.y,g.x)!==1)return q;const F0=G.founts[0];if(g.y<9.6)return [F0.x,was.fount?6.2:4.6,1];const L=q[0]<F0.x;if(L?g.x>-54.8:g.x<-61)return [F0.x,F0.top+.6,1];return step(L?ROOFL:ROOFR,g)||q;};
 // The next ledge on the way, where the way is not plain: up to the furnace, back up to the warm air, and out of the roof of the reservoir.
-const via=(q,g)=>{if(!q)return q;const y=g.y-HY;if(g.y<-20){if(q[0]>12&&q[1]-HY>2&&g.x>8.6&&y<2.4)return y<-1.2?[10.8,-.2+HY,1]:y<.6?[12.9,1.7+HY,1]:q;if(q[0]<-6&&g.x<-3&&y<2.2)return y<-1.8?[-7,-.5+HY,1]:y<-.4?[-4.65,.8+HY,1]:y<.7?[-2.4,2.0+HY,1]:[-7.2,3.2+HY,1];return q;}if(q[0]>40.5&&q[0]<53&&g.x>39.6&&g.y>3.9&&g.y<30)return [39.8,3.0,1];return q;};
-const goal=S.goal=()=>via(goal0(),G.girl);const goal0=()=>{const g=G.girl;if(S.ph==='start')return g.y<3.4?[-36.9,4.4]:[SPLASH.x,SPLASH.y];if(S.ph==='tide')return [-38,3.6];if(S.ph==='tower')return [G.valveAt.x,G.valveAt.y];if(S.ph==='climb'){const q=G.climb.find(q=>q[1]>g.y+.9);return q?[q[0],q[1]+.8]:null;}
+const via=(q,g)=>{if(!q)return q;q=roofs(q,g);const y=g.y-HY;if(g.y<-20){if(q[0]>12&&q[1]-HY>2&&g.x>8.6&&y<2.4)return y<-1.2?[10.8,-.2+HY,1]:y<.6?[12.9,1.7+HY,1]:q;if(q[0]<-6&&g.x<-3&&y<2.2)return y<-1.8?[-7,-.5+HY,1]:y<-.4?[-4.65,.8+HY,1]:y<.7?[-2.4,2.0+HY,1]:[-7.2,3.2+HY,1];return q;}if(q[0]>40.5&&q[0]<53&&g.x>39.6&&g.y>3.9&&g.y<30)return [39.8,3.0,1];return q;};
+const goal=S.goal=()=>via(goal0(),G.girl);const goal0=()=>{const g=G.girl;if(S.ph==='start')return g.y<4.4?[-55,5.5,1]:[...G.lair.splash];if(S.ph==='tide')return [-38,3.6];if(S.ph==='tower')return [G.valveAt.x,G.valveAt.y];if(S.ph==='climb'){const q=G.climb.find(q=>q[1]>g.y+.9);return q?[q[0],q[1]+.8]:null;}
   if(S.ph!=='quest')return null;if(G.doneN()===3)return down(G.gateAt.x,1.4,g);const L=[],hot=!BLAZE.post&&!FROST.post;
-  if(LUCKY.post)L.push([G.lineAt.x,3.9]);if(PIP.post)L.push([G.foamAt.x,.5]);if(FROST.post)L.push([G.crateAt.x-.4,1.4]);if(BLAZE.post)L.push([G.lampAt.x,7.1]);
+  if(LUCKY.post)L.push(G.works.line.home?[...G.lair.lucky]:was.brake?[G.winchAt.x+1.4,G.winchAt.y+1]:[G.brakeAt.x,G.brakeAt.y+.9]);
+  if(PIP.post)L.push(was.lock||g.x<-35?[...G.lair.pip]:partOf(g.y,g.x)===3?[-29.4,-9.2]:[-31,-9]);if(FROST.post)L.push([G.crateAt.x-.4,1.4]);if(BLAZE.post)L.push(g.y>14&&g.x>60?[...G.lair.blaze]:[G.liftAt.x,G.liftAt.y0+1.2]);
   if(hot&&!was.one)L.push(was.wall?[18.4,.8]:[14.4,.7]);if(hot&&!was.two&&!SPLASH.post)L.push(g.x>42.9?[50.2,2.2]:G.wheel.ice>0?[43.9,1.9]:[33.2,2.2]);if(hot&&!was.three&&!LUCKY.post&&!PIP.post)L.push([16.6,3.9+HY]);
-  let b=null,bd=1e9;for(const q of L){const same=partOf(q[1])===partOf(g.y),d=Math.abs(q[0]-g.x)+(same?0:partOf(g.y)===0?26:Math.abs(g.x+10.4)+Math.abs(q[0]+9)-Math.abs(q[0]-g.x)+12);if(d<bd){bd=d;b=q;}}return b&&down(...b,g);};
+  let b=null,bd=1e9;for(const q of L){const A=partOf(g.y,g.x),B=partOf(q[1],q[0]),same=A===B,d=same?Math.abs(q[0]-g.x)+Math.abs(q[1]-g.y)*.6:A===0?34:A===3?30+Math.abs(q[0]-G.drain.x):B===3?Math.abs(g.x-G.plugAt.x)+10:Math.abs(g.x-G.well.x)+20;if(d<bd){bd=d;b=q;}}return b&&down(...b,g);};
 const wayE=$('way'),V3=new T.Vector3();const stepWay=dt=>{if(!wayE)return;S.quiet+=dt;const lim={start:G.D.soft?9:24,climb:G.D.soft?4:9,tide:G.D.soft?9:20}[S.ph]??(G.D.soft?16:50),g=G.girl,q=S.quiet>lim&&G.live&&!G.trip&&!now&&K.t<0?goal():null;let on=false;if(q){V3.set(g.x,g.y+1,0).project(G.cam);const X=(V3.x+1)/2*innerWidth,Y=(1-V3.y)/2*innerHeight,dx=q[0]-g.x,dy=q[1]-g.y-1,d=Math.hypot(dx,dy);if(d>(q[2]?1.5:3.4)){const a=Math.atan2(-dy,dx),r=Math.min(innerHeight*.23,150);wayE.style.transform=`translate(${(X+Math.cos(a)*r).toFixed(1)}px,${(Y+Math.sin(a)*r).toFixed(1)}px) translate(-50%,-50%) rotate(${a.toFixed(3)}rad)`;on=true;}else S.quiet=Math.min(S.quiet,lim-3);}wayE.classList.toggle('on',on);};
 
 // ---- Which dragon could help here? Never chosen for her: only a glow round its picture, after she has had time to think. --------------------------------------------
 const near2=(q,g,r)=>Math.hypot(g.x-q.x,(g.y-q.y)*.9)<r,pour2=()=>G.spoutS.m&&!(G.spoutS.ice>0)&&!(G.spoutS.off>0);
-G.wantNow=()=>{const g=G.girl,ok=p=>!p.post&&!(p.away>0),y=g.y-TY;if(sea.in&&g.y<30&&g.y>-20)return -1;
+G.wantNow=()=>{const g=G.girl,ok=p=>!p.post&&!(p.away>0),y=g.y-TY;const part=partOf(g.y,g.x);if(sea.in&&part===1)return -1;
   if(S.ph==='tower')return ok(SPLASH)&&!G.valve.n&&near2(G.valveAt,g,6)?3:-1;
   if(S.ph==='climb'){if(ok(BLAZE)&&Math.abs(y-21.3)<1.6&&g.x<-3.4)return 2;if(ok(FROST)&&y>9.8&&y<17.6&&(g.x>-3||y>14)&&G.poursS.some(q=>!(q.ice>1.5)))return 1;if(ok(PIP)&&y>33.2&&y<36.6&&!G.horn.on&&!G.bubbles.some(b=>b.up&&b.y>g.y-1))return 0;return ok(LUCKY)&&y>26.3&&y<33.2?4:-1;}
   if(S.ph!=='quest'&&S.ph!=='free')return -1;
-  if(LUCKY.post&&near2({x:G.lineAt.x,y:3.2},g,3)&&ok(SPLASH))return 3;if(PIP.post&&near2(G.foamAt,g,3)&&ok(SPLASH))return 3;
+  // The great machines that run on water.
+  if(ok(SPLASH)){if(part===1){if(!was.fount&&near2(G.founts[0],g,3.4))return 3;if(was.brake&&LUCKY.post&&!G.works.line.home&&near2(G.winchAt,g,3))return 3;if(!was.plug&&near2(G.wheelC,g,3.4)&&G.works.crane.lift<.95)return 3;if(!(G.works.lift.full>0)&&G.works.lift.p&&near2({x:G.liftAt.x,y:G.liftAt.y0+.5},g,3.2))return 3;}
+   else if(part===3&&!was.lock&&G.works.lock.m&&g.x<-23&&g.x>-34.9)return 3;}
   for(const c of G.chains){if(c.done||!G.chainReach(c,g)||!near2({x:c.x,y:c.y+.6},g,c.thick?4.2:3.6))continue;if(c.hot>0)return ok(FROST)?1:-1;if(c.thick)continue;if(c.id==='two'&&pour2()&&!c.sl?.shOn)return ok(FROST)?1:ok(LUCKY)?4:-1;return ok(BLAZE)&&ok(FROST)?2:-1;}
-  if(!was.two&&G.wheel.m&&g.x>27&&g.x<41&&g.y>-20&&g.y<30&&!(G.wheel.ice>0)){if(G.wheel.lift>.3)return ok(FROST)?1:-1;return ok(SPLASH)?3:-1;}
+  if(!was.two&&G.wheel.m&&g.x>27&&g.x<41&&part===1&&g.y<8&&!(G.wheel.ice>0)){if(G.wheel.lift>.3)return ok(FROST)?1:-1;return ok(SPLASH)?3:-1;}
   const k=G.kiln;if(k&&!k.done&&g.y<-20){if(near2({x:16.6,y:2.83+HY},g,4)){if(!k.on)return ok(BLAZE)?2:-1;const cb=G.bubbles.filter(b=>!b.dead&&!b.held&&Math.hypot(b.x-k.x,b.y-k.y)<8),lit=cb.some(b=>b.on||b.lit>.4);if(k.smo>.5&&!lit&&G.foes.some(f=>f.kind==='moth'&&f.on===k))return cb.length&&ok(BLAZE)?2:ok(PIP)?0:ok(LUCKY)?4:-1;return k.roar<.5&&ok(LUCKY)?4:-1;}}
   if(g.y<-20&&g.ground&&(Math.abs(g.x-G.coals.a)<2&&g.x<G.coals.a||Math.abs(g.x-G.coals.b)<2&&g.x>G.coals.b)&&g.y<-1.6+HY&&!G.floaters.some(f=>f.half===1.38&&!f.gone&&f.at(clamp(g.x,G.coals.a+1.2,G.coals.b-1.2))!=null))return ok(SPLASH)?3:-1;
   // Out on the coals: the next step.
@@ -156,15 +155,17 @@ let hintT=0,hinted=-1;const hintStep=dt=>{const w=G.wantNow(),b=document.querySe
 // A word about the riddle in front of her, if she stays with it.
 const near={};const riddle=dt=>{const g=G.girl,at=(k,on,gentle=4,brave=12)=>{near[k]=on?(near[k]||0)+dt:0;if(near[k]>(G.D.soft?gentle:brave)&&sayT<=0&&!G.trip&&!now){say(k);near[k]=-40;return true;}};
   if(S.tellF&&sayT<=0&&!now){say(S.tellF);S.tellF='';}
-  at('h_tub',S.ph==='start'&&g.x>-43&&Math.abs(g.x+40)<6,1.6,5);at('h_stiff',SPLASH.post&&S.ph==='start'&&near2({x:G.lineAt.x,y:3.2},g,3.4),.6,.8);
+  const part=partOf(g.y,g.x),W=G.works;at('h_tub',S.ph==='start'&&g.x>-60.5,1.0,4);
   if(S.ph==='tower'){at('h_valve',near2(G.valveAt,g,5.5),1.5,7);return;}if(S.ph==='tide'){at('h_quay',S.t>14&&g.x>-34,.5,20);return;}if(S.ph!=='quest')return;
-  at('h_salt',LUCKY.post&&near2({x:G.lineAt.x,y:3.2},g,3.4),1,5);at('h_foam',PIP.post&&near2(G.foamAt,g,3.6),1.2,6);at('h_fish',FROST.post&&near2(G.crateAt,g,5.2),1.2,5);at('h_lamp',BLAZE.post&&g.x>-24&&g.x<-13&&g.y>1&&g.y<6,1.5,6);
+  at('h_fount',!was.fount&&near2(G.founts[0],g,4.4),1.0,4);at('h_line',LUCKY.post&&g.y>9.6&&g.x<-40&&part===1,1.4,5);at('h_plug',!was.plug&&part===1&&g.x>-28.5&&g.x<-20&&g.y>1,1.4,6);
+  at('h_lock',PIP.post&&!was.lock&&part===3&&g.x<-23,1.6,8);at('h_drain',!PIP.post&&part===3&&g.x>2,1.0,6);at('h_fish',FROST.post&&part===1&&near2(G.crateAt,g,5.2),1.2,5);at('h_light',BLAZE.post&&part===1&&g.x>41&&g.x<62,1.5,6);at('h_lift',BLAZE.post&&W.lift.p&&!(W.lift.full>0)&&near2({x:G.liftAt.x,y:G.liftAt.y0},g,3.4),1.2,6);
   for(const c of G.chains)if(!c.done&&G.chainReach(c,g)&&near2({x:c.x,y:c.y+.6},g,4)){at('h_chain',!c.thick&&!(c.hot>0)&&!c.wet,2.5,8);at('h_pour',c.id==='two'&&c.wet,3,10);}
-  const mill=!was.two&&g.x>27&&g.x<41&&g.y>-20&&g.y<30;at('h_wheel',mill&&G.wheel.lift<.05&&!S.turned,1.5,7);if(mill&&G.wheel.lift>.6)S.turned=(S.turned||0)+dt;at('h_hold',mill&&S.turned>1&&!(G.wheel.ice>0),3,10);
+  const mill=!was.two&&g.x>27&&g.x<41&&part===1&&g.y<8;at('h_wheel',mill&&G.wheel.lift<.05&&!S.turned,1.5,7);if(mill&&G.wheel.lift>.6)S.turned=(S.turned||0)+dt;at('h_hold',mill&&S.turned>1&&!(G.wheel.ice>0),3,10);
   at('h_coals',g.y<-20&&g.y<-1.6+HY&&(Math.abs(g.x-G.coals.a)<2.4||Math.abs(g.x-G.coals.b)<2.4),1.5,6);at('h_furnace',g.y<-20&&!was.three&&g.x>13.6&&g.x<19&&G.kiln&&!G.kiln.on,1.5,6);};
 const tipE=$('tip');let tipK='';const WORD=['Bubble','Freeze','Fire','Water','Wind'];const tipStep=()=>{if(!tipE)return;const g=G.girl;let k='',x=0,y=0,word='';const w=G.wantNow(),front=w>=0&&G.who===w&&!(G.team[w].away>0)&&!G.team[w].act,q=G.girl.rib?null:G.flood?.rib;
   if(G.live&&!G.trip&&!now&&S.ph!=='title'){
-    if(G.leverNear?.(g)&&S.free&&!sea.moving){k='x';x=G.leverAt.x+.4;y=G.leverAt.y+2.5;word='Tide';}
+    const h=G.handAt(g);if(h){k='x';x=h.x;y=h.y+2.5;word=h.word;}
+    else if(G.leverNear?.(g)&&S.free&&!sea.moving){k='x';x=G.leverAt.x+.4;y=G.leverAt.y+2.5;word='Tide';}
     else if(front&&(w!==1||G.aim('frost',g))){k='e';x=g.x;y=g.y+2.9;word=WORD[w];}
     else if(hinted>=0&&!(G.chose&&!G.D.soft)){k='q';x=g.x;y=g.y+2.9;word=(body.contains('touch')?'Tap ':'Choose ')+G.team[hinted].name;}
     else if(q){k='x';x=q.pos.x;y=q.pos.y+1.05;word='Swing';}}
@@ -174,13 +175,13 @@ const tipE=$('tip');let tipK='';const WORD=['Bubble','Freeze','Fire','Water','Wi
 const lampsStep=g=>{if(!G.live||G.trip||!g.ground)return;const r=G.rush?2.6:G.D.soft?1.8:.95;for(const q of G.lamps)if(q.post&&Math.abs(q.x-g.x)<r&&Math.abs(q.y-g.y)<.7){if(!q.on&&!q.coming){G.light(q);tone('star',.34,.9);G.burst({x:q.pos.x,y:q.pos.y,z:.1},18);}if(!G.rush||!G.check||q.y>G.check.y-.1)G.check={x:q.x,y:g.y};}};
 let saveT=0;G.levelStep=(dt,time,g)=>{if(!now){S.t+=dt;if(G.live&&S.ph!=='title')G.tally.t+=dt;}if(G.focus&&(G.focus.t-=dt)<=0)G.focus=null;
   // Whatever happens, she never falls out of the world.
-  if(!G.trip&&G.live&&(g.y<G.zone(g.y).y0-2.2||!isFinite(g.x+g.y))){G.trip={k:'back',t:0};S.saved=(S.saved||0)+1;g.vy=0;if(!isFinite(g.x+g.y)){g.x=G.start.x;g.y=G.start.y;}}
+  if(!G.trip&&G.live&&(g.y<G.zone(g.y,g.x).y0-2.2||!isFinite(g.x+g.y))){G.trip={k:'back',t:0};S.saved=(S.saved||0)+1;g.vy=0;if(!isFinite(g.x+g.y)){g.x=G.start.x;g.y=G.start.y;}}
   G.frame=null;if(G.cheer>0)G.cheer-=dt;G.thingStep(dt,time,g);if(!now)STEP[S.ph]?.(dt,g);lampsStep(g);G.awayHud?.();hintStep(dt);riddle(dt);tipStep();stepWay(dt);
   if(sayT>0&&(sayT-=dt)<=0){$('say')?.classList.remove('on');body.remove('saying');}
   if((saveT+=dt)>8){saveT=0;save();}
   // At the edge of what has arrived so far.
-  if(G.live&&!sea.in&&g.y>-20&&g.y<30&&sayT<=0&&g.x>G.bounds.top.max-.3&&!got(g.x<0?'bed':'mill')){say('wait');if(g.x>0&&S.all)toWarm();}};
-G.tune=()=>{const p=S.ph,g=G.girl;if(p==='climb')return F.ph==='climb'?'climb':'';if(p==='tower')return G.valve.n?'':'deep';if(p==='tide'||p==='end')return 'home';if(p==='title'||p==='intro')return 'quay';return g.y<-20?'deep':sea.in?'home':g.x>21?'mill':'quay';};
+  if(G.live&&!S.all&&partOf(g.y,g.x)===1&&sayT<=0&&g.x>G.bounds.top.max-.3)say('wait');};
+G.tune=()=>{const p=S.ph,g=G.girl;if(p==='climb')return F.ph==='climb'?'climb':'';if(p==='tower')return G.valve.n?'':'deep';if(p==='tide'||p==='end')return 'home';if(p==='title'||p==='intro')return 'quay';return g.y<-4.4&&G.part(g.y,g.x)!==1?'deep':sea.in?'home':g.x>21?'mill':'quay';};
 
 // ---- Menus: title, pause and the card at the end. Arrow keys, a controller, a mouse or a finger. --------------------------------------------------------------------
 let open=null;const btns=()=>open?[...$(open).querySelectorAll('button')].filter(b=>!b.hidden&&b.offsetParent!==null):[];
@@ -191,7 +192,7 @@ const begin=d=>{G.wake?.();menu(null);S.ph='intro';if(!d){store.del(SAVE);cine('
   // Wait until the place where she rested is here.
   const start=()=>{G.lock=false;$('soon').classList.remove('on');restore(d);};if(there(d)){start();return;}$('soon').classList.add('on');const z=setInterval(()=>{if(there(d)){clearInterval(z);start();}},200);};
 const ACT={play:()=>begin(null),cont:()=>begin(has()),resume,mode:()=>{opt.mode=opt.mode==='gentle'?'brave':'gentle';setOpt();paintOpts();},music:()=>{opt.music=opt.music?0:1;setOpt();paintOpts();},sound:()=>{opt.sound=opt.sound?0:1;setOpt();paintOpts();},
- lantern:()=>{resume();if(!G.trip&&!now)G.trip={k:'lost',t:0};},title:()=>{save();location.reload();},again:()=>{store.del(SAVE);location.reload();},ride:()=>{const d=store.get(SAVE)||{};store.set(SAVE,{...d,v:1,ph:'tower'});try{sessionStorage.setItem('starfall-go','1');}catch{}location.reload();},free:()=>{const d=store.get(SAVE)||{};store.set(SAVE,{...d,v:1,ph:'free'});try{sessionStorage.setItem('starfall-go','1');}catch{}location.reload();}};
+ lantern:()=>{resume();if(!G.trip&&!now)G.trip={k:'lost',t:0};},title:()=>{save();location.reload();},again:()=>{store.del(SAVE);location.reload();},ride:()=>{const d=store.get(SAVE)||{};store.set(SAVE,{...d,v:2,ph:'tower'});try{sessionStorage.setItem('starfall-go','1');}catch{}location.reload();},free:()=>{const d=store.get(SAVE)||{};store.set(SAVE,{...d,v:2,ph:'free'});try{sessionStorage.setItem('starfall-go','1');}catch{}location.reload();}};
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-do]');if(!b)return;e.stopPropagation();tone('star',.2,1.2);ACT[b.dataset.do]?.();});
 S.title=()=>{const d=has(),c=document.querySelector('#title [data-do=cont]'),p=document.querySelector('#title [data-do=play]');G.lock=true;S.ph='title';G.live=true;c.hidden=!d;c.textContent=d&&/^(done|free)$/.test(d.ph)?'Explore the harbour':'Continue';p.textContent=d?'Start from the beginning':'Play';p.classList.toggle('quiet',!!d);if(d)S.free=/^(done|free)$/.test(d.ph);
   let quick=false;try{quick=sessionStorage.getItem('starfall-go');sessionStorage.removeItem('starfall-go');}catch{}if(quick&&d){begin(d);return;}menu('title');};

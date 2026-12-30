@@ -7,12 +7,14 @@ const T=THREE,{U,clamp,sstep,damp}=G,PI=Math.PI,rnd=(a,b)=>G.rnd(a,b),sfx=(n,v,r
 const foes=G.foes=[];let scene;G.foeScene=s=>scene=s;
 const over={blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,transparent:true,depthWrite:false,depthTest:false,side:T.DoubleSide};
 // ---- Filmed creatures, kept as sheets of cut-out frames ---------------------------------------------------------------------
-const actor=G.actor=(name,pl,order)=>{const M=G.FOE[name],u={...U,...pl.m,map:{value:tx['foe-'+name]},ka:{value:new T.Vector3()},grid:{value:new T.Vector2(M.c,M.r)},fx:{value:new T.Vector4(0,0,0,1)},emi:{value:M.emi||0}};
+const actor=G.actor=(name,pl,order)=>{const M=G.FOE[name],u={...U,...pl.m,map:{value:tx['foe-'+name]},mot:{value:tx['foe-'+name+'-m']||null},ka:{value:new T.Vector3()},grid:{value:new T.Vector2(M.c,M.r)},cwh:{value:new T.Vector2(M.w,M.h)},fx:{value:new T.Vector4(0,0,0,1)},emi:{value:M.emi||0}};
   const m=new T.Mesh(new T.PlaneGeometry(M.w*M.u,M.h*M.u),new T.ShaderMaterial({...over,uniforms:u,vertexShader:'varying vec2 vUv;varying vec3 vWp;void main(){vUv=uv;vWp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vWp,1.);}',
     // fx: hot, icy, dark, how solid
-    fragmentShader:G.LOOK+`uniform sampler2D map;uniform vec3 ka;uniform vec2 grid;uniform vec4 fx;uniform float emi;varying vec2 vUv;
-    vec4 cell(float i){vec2 u=clamp(vUv,.004,.996);vec4 c=texture2D(map,vec2((mod(i,grid.x)+u.x)/grid.x,1.-(floor(i/grid.x+.001)+1.-u.y)/grid.y),-.4);return vec4(c.rgb*c.a,c.a);}
-    void main(){vec4 c=mix(cell(ka.x),cell(ka.y),ka.z);if(c.a<.012)discard;vec3 a=c.rgb/c.a;float l=dot(a,vec3(.3,.6,.1)),k=gone(vWp.xy);
+    fragmentShader:G.LOOK+`uniform sampler2D map,mot;uniform vec3 ka;uniform vec2 grid,cwh;uniform vec4 fx;uniform float emi;varying vec2 vUv;
+    vec4 cell(float i,vec2 u){float in1=step(0.,u.x)*step(u.x,1.)*step(0.,u.y)*step(u.y,1.);u=clamp(u,.004,.996);vec4 c=texture2D(map,vec2((mod(i,grid.x)+u.x)/grid.x,1.-(floor(i/grid.x+.001)+1.-u.y)/grid.y),-.4);return vec4(c.rgb*c.a,c.a)*in1;}
+    // Between two frames every point is on its way: both frames are moved along the motion between them and meet in the middle.
+    vec2 way(){vec2 u=clamp(vUv,.02,.98);vec2 m=texture2D(mot,vec2((mod(ka.x,grid.x)+u.x)/grid.x,1.-(floor(ka.x/grid.x+.001)+1.-u.y)/grid.y)).xy;m=(m*255.-128.)/127.;m=sign(m)*m*m*60.;return abs(m.x)+abs(m.y)<.05?vec2(0.):vec2(m.x,-m.y)/cwh;}
+    void main(){vec2 mv=ka.z>0.?way():vec2(0.);vec4 c=mix(cell(ka.x,vUv-mv*ka.z),cell(ka.y,vUv+mv*(1.-ka.z)),ka.z);if(c.a<.012)discard;vec3 a=c.rgb/c.a;float l=dot(a,vec3(.3,.6,.1)),k=gone(vWp.xy);
       vec3 o=a*mix(vec3(1.10,1.0,.93),vec3(.24,.29,.52),k);o+=a*vec3(1.5,.74,.26)*lamps(vWp.xy).r*.8;
       for(int i=0;i<${G.NL};i++){if(Fl[i].w<.004)continue;vec2 d=Fl[i].xy-vWp.xy;float d2=dot(d,d);o+=a*Fc[i]*Fl[i].w*1.25/(1.+d2*2.2)*smoothstep(16.,4.,d2);}
       float fire=smoothstep(.12,.55,a.r-a.b*1.2)*emi;o=mix(o,a*vec3(1.9,1.55,1.3),fire);
@@ -20,7 +22,7 @@ const actor=G.actor=(name,pl,order)=>{const M=G.FOE[name],u={...U,...pl.m,map:{v
   const s=new T.Sprite(new T.SpriteMaterial({map:G.glowTex,color:0x05060a,transparent:true,depthTest:false,depthWrite:false,opacity:0}));s.renderOrder=order-.3;scene.add(s);
   return {m,u,M,s,clip:'',t:0,go(c,t=0){if(this.clip!==c){this.clip=c;this.t=t;}},
     // Time runs in frames of the film; the moment between two frames is a blend.
-    pose(x,y,face,rot,dt,rate=1){const q=M.clips[this.clip];this.t+=dt*q.fps*rate;let f=this.t;if(q.loop)f=((f%q.n)+q.n)%q.n;else f=clamp(f,0,q.n-1);this.end=!q.loop&&this.t>=q.n-1;const i=Math.floor(f)%q.n,j=q.loop?(i+1)%q.n:Math.min(q.n-1,i+1);u.ka.value.set(q.a+i,q.a+j,sstep(.15,.85,f-Math.floor(f)));
+    pose(x,y,face,rot,dt,rate=1){const q=M.clips[this.clip];this.t+=dt*q.fps*rate;let f=this.t;if(q.loop)f=((f%q.n)+q.n)%q.n;else f=clamp(f,0,q.n-1);this.end=!q.loop&&this.t>=q.n-1;const i=Math.floor(f)%q.n,j=q.loop?(i+1)%q.n:Math.min(q.n-1,i+1);u.ka.value.set(q.a+i,q.a+j,u.mot.value?f-Math.floor(f):sstep(.15,.85,f-Math.floor(f)));
       const ox=(M.w/2-q.ax)*M.u*face,oy=(q.ay-M.h/2)*M.u,c=Math.cos(rot),n=Math.sin(rot);m.position.set(x+ox*c-oy*n,y+ox*n+oy*c,.02);m.rotation.z=rot;m.scale.set(face,this.flip?-1:1,1);m.visible=u.fx.value.w>.01;},
     shade(x,y,g,w){const hi=Math.max(0,y-g);s.position.set(x,g+.02,0);s.scale.set(w*(1+hi*.3),w*.20,1);s.material.opacity=.62*Math.exp(-hi*.6)*u.fx.value.w;s.visible=s.material.opacity>.02;}};};
 // A block of ice round a creature: something to stand on for a while.
@@ -143,7 +145,7 @@ K.moth={make(f){f.act=actor('moth',G.placeOf(f.place),3.5);f.s='fly';f.face=-1;f
   splash:f=>f.s!=='ice'&&[f.x,f.y,1.2,()=>{f.scare=1.6;f.sx=Math.sign(f.x-G.girl.x)||1;f.vy=-3;}]}};
 
 // ---- All of them ------------------------------------------------------------------------------------------------------------------------------
-G.foesBuild=async(sc,id)=>{scene=sc;const L=G.foeSpots.filter(s=>s.place===id);if(!L.length)return;await G.loadTx(['iceblock',...new Set(L.map(s=>'foe-'+s.kind))]);for(const s of L){const f={...s,y0:s.y,t:0,ice:0,v:0};K[s.kind].make(f);foes.push(f);if(G.girl)K[s.kind].step(f,1/60,G.girl,0);}};
+G.foesBuild=async(sc,id)=>{scene=sc;const L=G.foeSpots.filter(s=>s.place===id);if(!L.length)return;await G.loadTx(['iceblock',...new Set(L.flatMap(s=>['foe-'+s.kind,'foe-'+s.kind+'-m']))]);for(const s of L){const f={...s,y0:s.y,t:0,ice:0,v:0};K[s.kind].make(f);foes.push(f);if(G.girl)K[s.kind].step(f,1/60,G.girl,0);}};
 G.foeStep=(dt,time,g)=>{g.inv=G.live?Math.max(0,(g.inv||0)-dt):1;const here=G.here?.def.id;for(const f of foes){const on=f.place===here||Math.abs(f.y-g.y)<14&&Math.abs(f.x-g.x)<13;if(on!==f.seen){f.seen=on;for(const m of [f.act.m,f.act.s,f.im,f.beam,f.eye,f.g])if(m&&!on)m.visible=false;}if(on)K[f.kind].step(f,dt,g,time);}};
 G.foeAim=(id,g,C)=>{for(const f of foes){if(!f.seen)continue;const a=K[f.kind].aim[id]?.(f);if(a)C.push(a);}};
 G.foesHome=()=>{for(const f of foes){if(f.q){f.q.foe=null;f.q=null;}if(f.kind==='beetle'){f.s='walk';f.x=f.a+1;f.y=f.y0;f.v=0;f.rest=2;f.mad=f.slow=0;}else if(f.kind==='owl'){f.s='fly';f.wait=3;f.see=0;f.y=f.home;}else if(f.kind==='cinder'){f.s='hide';f.t=-2;}}};

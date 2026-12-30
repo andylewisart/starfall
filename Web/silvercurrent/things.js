@@ -42,11 +42,12 @@ const chainAim=(id,g,C)=>{for(const c of chains){if(c.done||!reach(c,g))continue
 
 // ---- Lock one: old bricks, and something heavy enough to bring them down ------------------------------------------------------------------
 const wall=G.walls1={bricks:[]};
+const cellar=g=>{if(wall.w?.on&&g.x>16.6&&g.x<19.9&&g.y<2.3&&g.y>-2&&!G.trip){g.y=3.7;g.vy=0;}};
 const wallBuild=pl=>{const W=G.crackWall,h=W.h+.12,w=h*420/1041*.94;wall.m=cut(tx.wall,[0,0,1,1],w,h,pl,2.6);wall.m.position.set(W.x,W.y+h/2-.08,0);wall.r=cut(tx.rubble,[0,0,1,1],2.3,2.3*143/620,pl,3.3);wall.r.position.set(W.x+.1,W.y+.17,0);wall.r.visible=false;
   const q=wall.w={a:W.x-W.w/2,b:W.x+W.w/2,lo:()=>W.y-.3,hi:()=>W.y+W.h,on:true,hit(f){if(!q.on)return;q.on=false;wall.t=0;G.shake=.9;tone('ram',.8,.8);G.buzz?.(500,1,.8);G.hud();was.wall=1;done('wall');wall.m.visible=false;wall.r.visible=true;const d=f.face||1;
     for(let i=0;i<26;i++){const u=rnd(.04,.72),v=rnd(.03,.92),m=cut(tx.wall,[u,v,u+.24,v+.07],.27*w/1.1,.075*h,pl,3.35);m.position.set(W.x+(u-.4)*w,W.y+(1-v)*h,0);wall.bricks.push({m,x:m.position.x,y:m.position.y,vx:d*rnd(.4,5.5)+rnd(-1,1),vy:rnd(-.5,4.5),r:rnd(-9,9),a:0,t:rnd(1.6,2.8),n:0});}
     for(let i=0;i<22;i++)G.soft(W.x+rnd(-.5,.5),W.y+rnd(0,2.4),d*rnd(-.4,2),rnd(-.2,1.2),.3,1.1,rnd(.9,2),.5);}};G.walls.push(q);if(was.wall){q.on=false;wall.m.visible=false;wall.r.visible=true;}};
-const wallStep=dt=>{for(const b of wall.bricks){if(b.t<=0)continue;b.t-=dt;b.vy-=20*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.a+=b.r*dt;const f=G.crackWall.y+.05;if(b.y<f&&b.vy<0){b.y=f;b.vy*=-.32;b.vx*=.5;b.r*=.4;}b.m.position.set(b.x,b.y,0);b.m.rotation.z=b.a;b.m.material.uniforms.op.value=Math.min(1,b.t*2);if(b.t<=0)b.m.visible=false;}
+const wallStep=dt=>{if(G.live&&G.girl)cellar(G.girl);for(const b of wall.bricks){if(b.t<=0)continue;b.t-=dt;b.vy-=20*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.a+=b.r*dt;const f=G.crackWall.y+.05;if(b.y<f&&b.vy<0){b.y=f;b.vy*=-.32;b.vx*=.5;b.r*=.4;}b.m.position.set(b.x,b.y,0);b.m.rotation.z=b.a;b.m.material.uniforms.op.value=Math.min(1,b.t*2);if(b.t<=0)b.m.visible=false;}
   if(wall.m&&wall.w.on){const g=G.girl;if(!wall.said&&G.live&&Math.abs(g.x-G.crackWall.x)<2.3&&g.y<1&&g.y>-20){wall.said=true;done('see-wall');}}};
 
 // ---- Lock two: the wheel lifts the grate, as long as something turns it or holds it -------------------------------------------------------------
@@ -108,8 +109,8 @@ const gateBuild=pl=>{const D=G.gateAt;gate.m=cut(tx.gate,[0,0,1,1],D.w,GH,pl,2.2
   gate.lights=[.222,.512,.782].map(f=>{const x=D.x+(f-.5)*D.w,y=gate.y+(.5-.505)*GH;return [spr(0xffc45a,.98,0,2.32),spr(0xff9a3c,2.8,0,2.31)].map((s,i)=>{s.position.set(x,y,0);s.userData={x,y,i};return s;});});if(was.door){gate.t=99;gate.up=GH+.2;gate.m.visible=false;}};
 G.towerIn=()=>['cave','pump','stair','top'].every(placeIn);
 const gateStep=(dt,time,g)=>{if(!gate.m||g.y>30)return;const D=G.gateAt;['one','two','three'].forEach((id,i)=>{const c=chainOf(id),on=was[id]&&(g.y>-20)&&(!c||c.t>1.6||Math.abs(g.x-D.x)<8);gate.win[i]=damp(gate.win[i],on?1:0,1.8,dt);const f=gate.win[i]*(1+.05*Math.sin(time*7+i));gate.lights[i].forEach((s,j)=>{const y=s.userData.y+gate.up;s.position.y=y;s.material.opacity=(j?.30:.95)*f*(1-sstep(D.top-.9,D.top-.3,y));s.visible=s.material.opacity>.01;});if(f>.1&&gate.up<2)G.glows.push({x:gate.lights[i][0].userData.x,y:gate.lights[i][0].userData.y,k:.5*f,c:0xffb050,m:1.6,pr:1});});
-  if(!gate.said&&G.live&&Math.abs(g.x-D.x)<2.4&&g.y>-20&&g.y<3&&chainN()<3&&!sea.in){gate.said=true;done('see-door');}
-  if(gate.t<0){if(chainN()===3&&g.y>-20&&!G.trip&&G.live&&(chainOf('one')?.t??9)>2.6&&Math.abs(g.x-D.x)<17&&g.ground){if(!G.towerIn()){if(!gate.wait){gate.wait=true;G.after(6,()=>say('wait'));}}gate.t=0;G.foesHome();}return;}
+  if(!gate.said&&G.live&&Math.abs(g.x-D.x)<2.4&&g.y>-2&&g.y<3&&chainN()<3&&!sea.in){gate.said=true;done('see-door');}
+  if(gate.t<0){if(chainN()===3&&G.part(g.y,g.x)===1&&!G.trip&&G.live&&(chainOf('one')?.t??9)>2.6&&Math.abs(g.x-D.x)<17&&g.ground){if(!G.towerIn()){if(!gate.wait){gate.wait=true;G.after(6,()=>say('wait'));}}gate.t=0;G.foesHome();}return;}
   const t0=gate.t;gate.t+=dt;const t=gate.t,at=s=>t0<=s&&t>s;if(at(.05)){done('opens');G.focus={x:clamp((g.x+D.x)/2,D.x-7,D.x+7),y:2.8,vh:11.6,t:6.2};}
   if(at(.9)){tone('gate',.75,1);G.buzz?.(1500,.4,.7);}if(t>.9&&t<5.4){G.shake=Math.max(G.shake||0,.16);if(rnd()<dt*26)G.soft(D.x+rnd(-1.9,1.9),rnd()<.4?D.top-.1:D.y0+.1,rnd(-.4,.4),rnd(-.5,.3),.2,.7,rnd(.6,1.2),.35);}
   if(t<9){gate.up=(GH+.2)*sstep(1.0,5.2,t);gate.m.position.set(D.x+(t<5.2&&t>.9?Math.sin(time*57)*.012:0),gate.y+gate.up,0);gate.m.visible=t<5.4;}if(at(5.3)){was.door=1;for(const p of G.team)p.trick=1.15;done('door-open');for(const q of G.lamps)if(q.y>-20&&q.y<30&&Math.abs(q.x-D.x)<9)G.after(Math.abs(q.x-D.x)*.10,()=>G.light(q));}
@@ -172,20 +173,17 @@ const towerAim=(id,g,C)=>{if(g.y<30)return;const V=G.valveAt,B=G.boilerAt;
 // ---- Five lonely jobs ----------------------------------------------------------------------------------------------------------------------------
 // Each one is two pictures: with its dragon, and without.
 const finds=G.finds={};const pairBuild=(k,pl,a,b,at,o={})=>{const y=at.y-(o.sink??.08);finds[k]={k,at,a:prop(a,pl,at.x,y,at.w,o.order||2.34),b:prop(b,pl,at.x+(o.dx||0),y+(o.dy||0),at.w*(o.bw||1),o.order||2.34),v:0,s:0};};
-const findStep=(dt,time,g)=>{for(const k in finds){const q=finds[k],p=team(k);p.gone=!!p.post;op(q.a,p.post?1:0);op(q.b,p.post?0:1);if(!p.post)continue;
+const findStep=(dt,time,g)=>{for(const k in finds){const q=finds[k],p=team(k);p.gone=!!p.post;op(q.a,p.post?1:0);op(q.b,p.post?0:1);if(!p.post)continue;const near=Math.abs(q.at.x-g.x)<16&&Math.abs(q.at.y-g.y)<14;
     // It wobbles a little while somebody in there giggles.
-    q.s=damp(q.s,p.gig<.45?1:0,9,dt);const a=Math.sin(time*31)*.012*q.s,h=q.a.userData.h;q.a.rotation.z=k==='lucky'?Math.sin(time*1.1)*.012+a*.5:a;q.a.scale.set(1+q.s*.012*Math.sin(time*37),1-q.s*.012*Math.sin(time*37),1);
-    const c=q.at;if(k==='pip'&&rnd()<dt*3)G.spark(c.x+rnd(-.8,.8),c.y+rnd(1,2),.1,rnd(-.2,.2),rnd(.2,.7),[1.0,.9,1.1],rnd(.8,1.6),.1,.8);if(k==='blaze')G.glows.push({x:c.x,y:c.y+.9,k:.75+.15*Math.sin(time*9),c:0xff9a3c,m:3.2,pr:2});if(k==='frost'&&rnd()<dt*7)G.soft(c.x+rnd(-.9,.9),c.y+rnd(.9,1.4),rnd(-.2,.2),rnd(-.35,.05),.15,.6,rnd(1,1.8),.28);if(k==='splash'&&rnd()<dt*5)G.drop(c.x+rnd(-.8,.8),c.y+1.4,rnd(-1.2,1.2),rnd(1,2.8),rnd(.4,.9));}};
-const wet=(x,y,w,h)=>{for(let i=0;i<34;i++)G.drop(x+rnd(-w,w),y+rnd(-h,h),rnd(-2.2,2.2),rnd(.2,3.4),rnd(.5,1.3));tone('splash',.42,1.05);tone('spray',.3,1);};
-const findAim=(id,g,C)=>{if(g.y<-20||g.y>30||sea.in)return;const L=G.lineAt,O=G.foamAt;
-  if(id==='splash'&&finds.lucky&&team('lucky').post&&g.y>1.6)C.push([L.x,L.y+1.3,-2.4,()=>{wet(L.x,L.y+1.2,1.2,.9);done('rinse-lucky');}]);
-  if((id==='splash'||id==='lucky')&&finds.pip&&team('pip').post&&g.y<1.6)C.push([O.x,O.y+1.1,-2.4,()=>{if(id==='splash')wet(O.x,O.y+1.1,1,.9);for(let i=0;i<22;i++)G.soft(O.x+rnd(-1,1),O.y+rnd(.4,2),g.face*rnd(.4,3),rnd(.2,1.8),.2,.8,rnd(.7,1.5),.5,0,.2);done('rinse-pip');}]);};
-
+    q.s=damp(q.s,p.gig<.45?1:0,9,dt);const a=Math.sin(time*31)*.012*q.s,h=q.a.userData.h;if(!q.own)q.a.rotation.z=a;if(!near)continue;q.a.scale.set(1+q.s*.012*Math.sin(time*37),1-q.s*.012*Math.sin(time*37),1);
+    const c=q.at;if(k==='pip'&&rnd()<dt*4)G.spark(c.x+rnd(-1.2,1),c.y+rnd(1.2,2.4),.1,rnd(-.2,.2),rnd(.2,.7),[1.0,.9,1.1],rnd(.8,1.6),.1,.8);if(k==='blaze')G.glows.push({x:c.x-.2,y:c.y+.6,k:.75+.15*Math.sin(time*9),c:0xff9a3c,m:3.2,pr:2});if(k==='frost'&&rnd()<dt*7)G.soft(c.x+rnd(-.9,.9),c.y+rnd(.9,1.4),rnd(-.2,.2),rnd(-.35,.05),.15,.6,rnd(1,1.8),.28);if(k==='splash'&&rnd()<dt*2.2)G.drop(G.lair.splash[0]+rnd(-.5,.5),c.y+1.45,rnd(-.8,.8),rnd(.8,2.2),rnd(.4,.8));}};
 // ---- The king's overflow pipe: a quick way home, and a fountain ever after ------------------------------------------------------------------------
 let fnt=null;const fountStep=(dt,g)=>{if(!was.two||!placeIn('pier'))return;const J=G.jetAt;if(sea.k>.02||sea.to){if(fnt){fnt.keep=false;fnt.life=0;fnt=null;}return;}if(!fnt){fnt=G.addCol(J.x,{level:TOP+.02,a:J.x-3,b:J.x+3,place:'pier'},J.H,1e9);fnt.keep=true;}
   // Whoever steps into it is carried up to the roof.
-  const d=Math.abs(g.x-J.x);if(d<.80&&!G.trip&&!g.inSea&&!g.rib&&g.y>-20&&g.y<fnt.top-.30&&g.y>TOP-.1){if(!fnt.said&&G.live){fnt.said=true;done('fountain');}if(g.ground)tone('jet',.3,1);g.ground=false;g.air=Math.max(.2,g.air);g.held=false;g.floating=false;g.vy=damp(g.vy,9.4,8,dt);g.vx*=Math.exp(-1.5*dt);if(rnd()<dt*50)G.drop(g.x+rnd(-.4,.4),g.y,rnd(-2,2),rnd(0,3),rnd(.5,1.1));}};
-const pipeS=G.pipeS={};const pipeStep=(dt,g)=>{if(!pipeS.m)return;const P=G.pipeAt;if(!was.two||G.trip||!G.live||Math.abs(g.y-P.y)>1.2||g.x<P.x-1.0||!(g.vx>.3||g.x>P.x-.2)){return;}
+  lift(fnt,g,dt,TOP-.1);};
+const lift=(c,g,dt,lo)=>{const d=Math.abs(g.x-c.x);if(d<(c.keep?1.12:.80)&&!G.trip&&!g.inSea&&!g.rib&&g.y<c.top-.30&&g.y>lo){if(!c.said&&G.live){c.said=true;done('jetride');}if(g.ground)tone('jet',.3,1);g.ground=false;g.air=Math.max(.2,g.air);g.held=false;g.floating=false;g.vy=damp(g.vy,9.4,8,dt);g.vx*=Math.exp(-1.5*dt);if(c.keep)g.vx=clamp(g.vx,-1.5,1.5);if(rnd()<dt*50)G.drop(g.x+rnd(-.4,.4),g.y,rnd(-2,2),rnd(0,3),rnd(.5,1.1));}};
+G.tk={prop,op,puffs,ring,shards,placeIn,team,done,say,pairBuild,finds,was,lift};
+const pipeS=G.pipeS={};const pipeStep=(dt,g)=>{if(!pipeS.m)return;const P=G.pipeAt;if(!was.two||G.trip||!G.live||Math.abs(g.y-P.y)>1.2||g.x<P.x-1.0||g.x>P.x+1.4||!(g.vx>.3||g.x>P.x-.2)){return;}
   tone('waterrise',.5,1.2);tone('jet',.5,.8);done('pipe');G.trip={k:'go',t:0,to:{x:G.jetAt.x,y:TOP+1.3,face:1},then(){g.vy=13.6;g.ground=false;g.air=.2;g.vx=0;tone('splash',.5,1);tone('spray',.45,1);for(let i=0;i<40;i++)G.drop(g.x+rnd(-.5,.5),g.y+rnd(-.6,1),rnd(-3,3),rnd(1,7),rnd(.6,1.5));}};};
 
 // ---- Things that lie on the sand and float when the sea is in ----------------------------------------------------------------------------------------------
@@ -206,10 +204,10 @@ const duckStep=(dt,time,g)=>{const q=duck;if(!q.m||g.y<30)return;if(!q.af&&F.L>q
 // ---- The tide lever on the quay ------------------------------------------------------------------------------------------------------------------------------
 const lever={m:null,k:0};const quayWall={a:G.sea.a-.15,b:G.sea.a+.5,lo:()=>-1,hi:()=>8,on:false};G.walls.push(quayWall);
 G.leverNear=g=>lever.m&&G.live&&!G.trip&&g.ground&&!g.inSea&&Math.abs(g.x-G.leverAt.x)<1.15&&Math.abs(g.y-G.leverAt.y)<.5;
-G.thingCast=g=>{if(!G.leverNear(g))return false;if(!G.story.free){tone('clank',.3,1.4);say('lever');return true;}if(sea.moving)return true;const to=sea.to?0:1;tone('gears',.5,.9);tone('clank',.5,.8);G.tide(to);G.focus={x:-34.6,y:2.6,vh:11.4,t:5.6};done(to?'tide-in':'tide-out');return true;};
+G.thingCast=g=>{if(!G.leverNear(g))return false;if(!G.story.free){tone('clank',.3,1.4);say('lever');return true;}if(sea.moving)return true;const to=sea.to?0:1;tone('gears',.5,.9);tone('clank',.5,.8);G.tide(to);G.focus={x:-33.4,y:2.6,vh:11.4,t:5.6};done(to?'tide-in':'tide-out');return true;};
 
 // ---- The people of Silvercurrent, on their bench ----------------------------------------------------------------------------------------------------------------------
-const folk={};const folkStep=(dt,time,g)=>{if(!folk.a)return;const q=G.folkAt,n=chainN();if(n>(folk.n||0)&&Math.abs(g.x-q.x)<9&&g.y>-20&&g.y<30&&!G.trip){folk.n=n;G.cheer=Math.max(G.cheer||0,4.5);tone('cheer',.5,1);}const up=sea.in||G.story?.after?.()||G.cheer>0;if(up&&!folk.up&&sea.in&&Math.abs(g.x-q.x)<12)tone('cheer',.6,1);folk.up=up;folk.a.go(up?'cheer':'glum');folk.a.pose(q.x,q.y,1,0,dt,1);folk.a.shade(q.x,q.y,q.y,3.2);};
+const folk={};const folkStep=(dt,time,g)=>{if(!folk.a)return;const q=G.folkAt,n=chainN();if(n>(folk.n||0)&&Math.abs(g.x-q.x)<9&&g.y>-4&&g.y<30&&!G.trip){folk.n=n;G.cheer=Math.max(G.cheer||0,4.5);tone('cheer',.5,1);}const up=sea.in||G.story?.after?.()||G.cheer>0;if(up&&!folk.up&&sea.in&&Math.abs(g.x-q.x)<12)tone('cheer',.6,1);folk.up=up;folk.a.go(up?'cheer':'glum');folk.a.pose(q.x,q.y,1,0,dt,1);folk.a.shade(q.x,q.y,q.y,3.2);};
 const lairStep=()=>{for(const p of G.team)if(p.lair&&p.gig<.05&&!p.gigS){p.gigS=true;const d=Math.hypot(p.x-G.girl.x,p.y-G.girl.y);if(d<13)G.giggle?.(p,clamp(1-d/14,.1,1));}else if(p.gig>.5)p.gigS=false;};
 
 // ---- Wish seeds ----------------------------------------------------------------------------------------------------------
@@ -229,16 +227,16 @@ const trip=(dt,g)=>{let t=G.trip;const s=G.shaft;
   // The warm air lifts her if she jumps into it, even when no dragon can carry her.
   if(!t&&g.y<-20){const W2=G.vents.find(v=>v.way),v=W2&&g.x>5?W2:G.vents[0],d=Math.abs(g.x-v.x);if(g.ground)w.rise=d<1.25&&(v.way||g.y>2.2+HY);else if(v.way&&d<1.1&&g.vy<0&&!g.floating)w.rise=true;if(v.way&&Math.abs(g.x-v.x)<5&&rnd()<dt*22)G.soft(v.x+rnd(-.8,.8),v.y0+rnd(0,7),rnd(-.1,.1),rnd(1.6,3.2),.14,.5,rnd(.7,1.3),.30,.30,.1);else if(w.rise&&d<1.5&&!(g.auto>0)&&g.y>v.y0-.2){g.vy=damp(g.vy,6.2,g.vy<6.2?9:1,dt);g.vx*=Math.exp(-2*dt);if(rnd()<dt*30)G.soft(g.x+rnd(-.5,.5),g.y-.2,rnd(-.2,.2),rnd(2,4),.12,.4,.7,.35,.3);}else if(d>=1.5)w.rise=false;}
   if(!t){G.tripWait=Math.max(0,(G.tripWait||0)-dt);if(w.front)w.front.visible=false;if(!G.live||g.rib||!w.top)return;
-    if(g.y>-20&&g.y<30&&!g.ground&&g.vy<-.5&&Math.abs(g.x-w.x)<.74&&g.y<w.top+.10&&g.y>w.top-.6&&G.tripWait<=0){if(!placeIn('kiln')){g.vy=9;g.bounced=.4;say('wait');G.story.toWarm();return;}G.trip=t={k:'down',t:0,vy:g.vy};g.floating=false;tone('leap',.3,.7);tone('spray',.2,.7);}
+    if(g.y>-20&&g.y<30&&!g.ground&&g.vy<-.5&&Math.abs(g.x-w.x)<.74&&g.y<w.top+.10&&g.y>w.top-.6&&G.tripWait<=0){if(G.team.some(p=>p.post)){g.vy=9.5;g.bounced=.4;g.ground=false;tone('wind',.5,.8);for(let i=0;i<14;i++)G.soft(w.x+rnd(-.6,.6),w.top+rnd(-.2,.3),rnd(-.6,.6),rnd(2,6),.2,.8,rnd(.6,1.2),.45);say('fewer');return;}if(!placeIn('kiln')){g.vy=9;g.bounced=.4;say('wait');return;}G.trip=t={k:'down',t:0,vy:g.vy};g.floating=false;tone('leap',.3,.7);tone('spray',.2,.7);}
     else if(g.y<-20&&!(g.auto>0)&&G.tripWait<=0&&(Math.abs(g.x-s.x)<1.55||w.rise&&g.x>5)&&g.y>s.y-.2&&(g.floating||g.vy>0)){G.trip=t={k:'up',t:0,x:g.x>5?G.wayUp:s.x};tone('float',.4,1.2);}
     if(!t)return;}
   t.t+=dt;g.vx=0;
-  if(t.k==='down'){w.front.visible=g.y>-20;if(!t.swap){g.x=damp(g.x,w.x,14,dt);t.vy-=24*dt;g.y+=t.vy*dt;G.veil=sstep(.10,.42,t.t);if(t.t>.52){t.swap=true;G.at(s.x,s.y+.6);g.ground=false;g.air=1;g.vy=-3;t.t=0;done('down');}}
+  if(t.k==='down'){w.front.visible=g.y>-20;if(!t.swap){if(t.t<.55){g.x=damp(g.x,w.x,14,dt);t.vy-=24*dt;g.y+=t.vy*dt;}G.veil=sstep(.10,.42,t.t);if(t.t>.52&&(G.ready(s.x,s.y)||t.t>6)){t.swap=true;G.at(s.x,s.y+.6);g.ground=false;g.air=1;g.vy=-3;t.t=0;done('down');}}
     else{G.veil=1-sstep(.15,.75,t.t);if(t.t>.12){G.trip=null;g.auto=PIPS()?5:0;g.floatT=6;w.rise=false;G.tripWait=1.2;G.unveil=.8;}}}
-  else if(t.k==='up'){if(!t.swap){g.y+=3.2*dt;g.x=damp(g.x,t.x??s.x,4,dt);G.veil=sstep(.05,.45,t.t);if(t.t>.52){t.swap=true;g.floating=false;w.rise=false;G.at(w.x,w.y-.9);g.ground=false;g.air=.4;t.vy=11.6;t.t=0;t.dir=1;g.face=1;tone('leap',.35,1.1);tone('spray',.22,1);}}
+  else if(t.k==='up'){if(!t.swap){if(t.t<.55)g.y+=3.2*dt;g.x=damp(g.x,t.x??s.x,4,dt);G.veil=sstep(.05,.45,t.t);if(t.t>.52&&(G.ready(w.x,w.y)||t.t>6)){t.swap=true;g.floating=false;w.rise=false;G.at(w.x,w.y-.9);g.ground=false;g.air=.4;t.vy=11.6;t.t=0;t.dir=1;g.face=1;tone('leap',.35,1.1);tone('spray',.22,1);}}
     else{w.front.visible=g.y<w.top+.2&&t.vy>0;G.veil=1-sstep(.0,.35,t.t);t.vy-=24*dt;g.y+=t.vy*dt;g.vy=t.vy;if(g.y>w.top)g.x+=t.dir*3.4*dt;if(g.y<w.y&&t.vy<0){g.y=w.y+.01;g.x=w.x+t.dir*1.5;}if(t.vy<0&&g.y<w.top+.5&&Math.abs(g.x-w.x)>.95){G.trip=null;g.vx=t.dir*3.4;g.ground=false;G.tripWait=.8;G.veil=0;}}}
   // Through a door or a pipe, or back to the last lantern.
-  else if(t.k==='go'||t.k==='lost'||t.k==='back'){if(!t.swap){g.rib=null;if(t.k!=='go'){g.vy-=24*dt;g.y+=g.vy*dt*.4;}G.veil=sstep(.0,.42,t.t);if(t.t>.48){t.swap=true;t.t=0;const s=t.to||G.check||G.start;G.at(s.x,s.y+.02);if(s.face)g.face=s.face;g.stun=0;g.inv=2;g.floating=false;for(const p of G.team)p.away=0;t.then?.();if(t.k==='lost')G.onLost?.(s);}}
+  else if(t.k==='go'||t.k==='lost'||t.k==='back'){if(!t.swap){g.rib=null;if(t.k!=='go'&&t.t<.5){g.vy-=24*dt;g.y+=g.vy*dt*.4;}G.veil=sstep(.0,.42,t.t);const s=t.to||G.check||G.start;if(t.t>.48&&(G.ready(s.x,s.y)||t.t>6)){t.swap=true;t.t=0;G.at(s.x,s.y+.02);if(s.face)g.face=s.face;g.stun=0;g.inv=2;g.floating=false;for(const p of G.team)p.away=0;t.then?.();if(t.k==='lost')G.onLost?.(s);}}
     else{G.veil=1-sstep(.05,.45,t.t);if(t.t>.12){G.trip=null;G.unveil=.4;}}}};
 
 // ---- Building: each place brings its own things ------------------------------------------------------------------------------------------
@@ -246,8 +244,8 @@ G.hud=()=>{const e=$('hud');if(!e)return;for(const s of G.chainSpots){const b=e.
 let hudK='';const hudStep=()=>{let s='';for(const c of chains)s+=c.id+(c.done?1:0)+(c.k>.3?1:0);if(s!==hudK){hudK=s;G.hud();}};
 const own=(id,a,b)=>{const q=place(id);if(!q)return;const o=q.def.own;if(a!==undefined)o[0]=a;if(b!==undefined)o[1]=b;q.m.own.value.set(...o);};
 G.thingsBuild=async(sc,id)=>{scene=sc;await G.elemsBuild(sc,id);const p=place(id);
-  if(id==='pier'){await G.loadTx(['tub-splash','tub','wash-lucky','wash','foam-pip','dishes','lamp-blaze','lampcase','lever','nosplash','plug-sand','crane-dry','buoy','boat-3','boat-4','gems','foe-folk']);pairBuild('splash',p,'tub-splash','tub',G.tubAt);pairBuild('lucky',p,'wash-lucky','wash',G.lineAt);pairBuild('pip',p,'foam-pip','dishes',G.foamAt);pairBuild('blaze',p,'lamp-blaze','lampcase',G.lampAt,G.lampOpen||{});
-    prop('nosplash',p,G.signAt.x,G.signAt.y-.06,G.signAt.w,2.31);prop('plug-sand',p,G.plugSand.x,G.plugSand.y-.10,G.plugSand.w,2.3);lever.m=prop('lever',p,G.leverAt.x,G.leverAt.y-.05,G.leverAt.w,2.33);prop('crane-dry',p,G.craneAt.x,G.craneAt.y,G.craneAt.w,2.29).scale.x=-1;boatBuild(p,['boat-3','boat-4']);buoyBuild(p,b=>b.x<-10);folk.a=G.actor('folk',p,2.4);folk.n=chainN();}
+  if(id==='town')await G.loadTx(['gems']);
+  if(id==='pier'){await G.loadTx(['lever','nosplash','buoy','boat-3','boat-4','foe-folk','foe-folk-m']);prop('nosplash',p,G.signAt.x,G.signAt.y-.06,G.signAt.w,2.31);lever.m=prop('lever',p,G.leverAt.x,G.leverAt.y-.05,G.leverAt.w,2.33);boatBuild(p,['boat-3','boat-4']);buoyBuild(p,b=>b.x<-10);folk.a=G.actor('folk',p,2.4);folk.n=chainN();}
   if(id==='bed'){await G.loadTx(['chimney-dry','gate','wall','rubble','chain','chain-hot','crate-frost','crate','duck','buoy','boat-1','boat-2']);wellBuild(p);if(was.three)chimneyWarm();gateBuild(p);wallBuild(p);pairBuild('frost',p,'crate-frost','crate',G.crateAt,{order:2.44});boatBuild(p,['boat-1','boat-2']);buoyBuild(p,b=>b.x>-10);duckB.m=prop('duck',p,G.duckSea.x,TOP,2.6,2.38);duckB.m.visible=false;}
   if(id==='mill'){await G.loadTx(['wheel','grate','chain','chain-hot','pipe']);wheel.gone=false;grate.open=!!was.two;millBuild(p);const P=G.pipeAt;pipeS.m=prop('pipe',p,P.x+.35,P.y-.06,P.w,2.33);}
   if(id==='kiln'){await G.loadTx(['furnace','furnace-hot','chain','chain-hot','shelf']);for(const [x,y] of G.shelvesAt)prop('shelf',p,x,y-1.43,2.24,2.22);furnaceBuild(p);if(was.three)bigVent();}
@@ -255,16 +253,17 @@ G.thingsBuild=async(sc,id)=>{scene=sc;await G.elemsBuild(sc,id);const p=place(id
   if(id==='pump'){await G.loadTx(['boiler']);pumpBuild(p);}
   if(id==='stair'){await G.loadTx(['horn']);stairBuild(p);}
   for(const s of G.chainSpots)if(s.place===id)chainFor(s);await G.foesBuild(sc,id);if(was.wall)napBeetle();seedsFor(id);G.story?.built(id);
-  const B=G.bounds.top;if(id==='bed'){own('pier',undefined,-10.3);B.max=22.4;B.x1=23;}if(id==='mill'){own('bed',undefined,20.3);B.max=52.9;B.x1=53.6;}G.hud();};
+  // The world is as wide as what has arrived.
+  const have=k=>!!place(k)||k===id,B=G.bounds.top;for(const [k,x] of [['pier',-10.3],['bed',20.3],['mill',50.9]]){if(!have(k))break;B.x1=x;}if(['pier','bed','mill','rock','light'].every(have))B.x1=G.bounds.far.x1;B.max=Math.min(B.x1-.6,80.7);G.hud();};
 const chimneyWarm=()=>{if(!w.top||G.vents.some(v=>v.top))return;G.vents.push({x:w.x,y0:w.top-.3,y1:12.5,w:1.35,v:3.9,top:1});};
 // Its wall is gone, and with it everything it wanted to run at. It has a rest.
 const napBeetle=()=>{for(const f of G.foes)if(f.kind==='beetle'&&f.place==='bed')f.nap=true;};G.napBeetle=napBeetle;G.chimneyWarm=chimneyWarm;
 // A phone gives a place back. Whatever stood in it goes too.
 G.thingsDrop=id=>{const out=(L,q)=>{const i=L.indexOf(q);if(i>=0)L.splice(i,1);};for(let i=chains.length-1;i>=0;i--)if(chains[i].place===id){out(G.shells,chains[i].sl);out(scene.children,null);scene.remove(chains[i].g);chains.splice(i,1);}for(let i=seeds.length-1;i>=0;i--)if(inPlace(seeds[i].x,seeds[i].y,G.places.find(p=>p.id===id))){scene.remove(seeds[i].m,seeds[i].h);seeds.splice(i,1);}
   if(id==='mill'){wheel.gone=true;wheel.m=null;out(G.floaters,wheel.fl);out(G.walls,grate.w);if(spout.m)spout.m.dead=true;spout.m=undefined;pipeS.m=null;}if(id==='kiln')G.kiln=null;};
-G.thingAim=(id,g,C)=>{findAim(id,g,C);chainAim(id,g,C);millAim(id,g,C);furnaceAim(id,g,C);towerAim(id,g,C);
+G.thingAim=(id,g,C)=>{chainAim(id,g,C);millAim(id,g,C);furnaceAim(id,g,C);towerAim(id,g,C);
   // On the sea itself: a fountain, or a floe to stand on.
-  if(sea.in&&g.y>-20&&g.y<30&&g.x>sea.a-2&&g.x<sea.b){const x=clamp(g.x+g.face*(g.inSea||g.ground&&g.y<sea.y+.6?.3:1.8),sea.a+1.2,sea.b-1.2);if(id==='splash')C.push([x,sea.L+.2,.4,()=>{G.addCol(x,{level:sea.L,a:sea.a,b:sea.b},4.3,G.D.soft?7:5);done('column');}]);const X=clamp(g.x+g.face*2.1,sea.a+1.4,sea.b-1.4);if(id==='frost')C.push([X,sea.L+.1,.4,()=>{G.addIce('step',X,sea.L+.30,{w:2.9,h:1.05,half:1.3,life:12*G.D.ice});tone('frost',.45,1);tone('icebreath',.3,1.1);}]);}};
+  const S=sea.in&&G.part(g.y,g.x)===1&&sea.parts.find(([a,b])=>g.x>a-2&&g.x<b);if(S){const x=clamp(g.x+g.face*(g.inSea||g.ground&&g.y<sea.y+.6?.3:1.8),S[0]+1.2,S[1]-1.2);if(id==='splash')C.push([x,sea.L+.2,.4,()=>{G.addCol(x,{level:sea.L,a:S[0],b:S[1]},4.3,G.D.soft?7:5);done('column');}]);const X=clamp(g.x+g.face*2.1,S[0]+1.4,S[1]-1.4);if(id==='frost')C.push([X,sea.L+.1,.4,()=>{G.addIce('step',X,sea.L+.30,{w:2.9,h:1.05,half:1.3,life:12*G.D.ice});tone('frost',.45,1);tone('icebreath',.3,1.1);}]);}};
 // Under water only Splash is at home: one push, and she shoots ahead.
 const pressTower=G.thingPress;G.thingPress=(p,g)=>{if(g.inSea&&g.dive){if(p.id==='splash'){g.vx+=g.face*7.5;g.vy*=.4;tone('jet',.4,1.1);tone('bubble',.35,.9);for(let i=0;i<20;i++)G.spark(g.x-g.face*rnd(.2,1.2),g.y+rnd(.3,1.3),.1,-g.face*rnd(1,4),rnd(-.4,1),[.75,1.05,1.05],rnd(.4,1),.8,1);}else{tone('bubble',.25,.7);for(let i=0;i<6;i++)G.spark(g.x,g.y+1.2,.1,rnd(-.3,.3),rnd(.8,1.6),[.75,1.05,1.05],rnd(.5,1),1,.6);}return true;}return pressTower(p,g);};
 // Put things as they were (after a rest, or for a test).
@@ -281,7 +280,7 @@ G.thingStep=(dt,time,g)=>{trip(dt,g);{const t=G.trip,q=t&&(t.k==='down'?!t.swap:
   quayWall.on=sea.moving&&g.x<sea.a;hudStep();G.foeStep(dt,time,g);G.floodStep(dt,time,g);G.ribbonDraw(dt,time,g);
   // The hall lights up when its chain breaks. The evening comes with the sea.
   const wk=G.mural.wk.value;if(was.three)G.hallR=Math.min(40,(G.hallR||0)+dt*(2.4+(G.hallR||0)*.55));if(was.three&&hall)wk.set(16.75,3.8+HY,G.hallR+.5,0);else wk.set(0,-99,-9,0);
-  const D=G.here?.def.dim||0;U.uIn.value=damp(U.uIn.value,Math.min(1,D*1.25)*(hall?1-G.wokeAt(g.x,g.y):1),2,dt);U.uEve.value=damp(U.uEve.value,mid&&sea.k>.02?sea.k:0,sea.moving||sea.k<.01?1.2:9,dt);
+  const D=G.here?.def.dim||0;U.uIn.value=damp(U.uIn.value,Math.min(1,D*1.25)*(hall?1-G.wokeAt(g.x,g.y):G.here?.def.low?1-sstep(-6.9,-4.4,g.y+1):1),2,dt);U.uEve.value=damp(U.uEve.value,mid&&sea.k>.02?sea.k:0,sea.moving||sea.k<.01?1.2:9,dt);
   if(hall){for(const v of G.vents)if(v.y0<-20&&rnd()<dt*(v.w>3?16:6))G.spark(v.x+rnd(-v.w,v.w)*.8,v.y0+rnd(0,(v.y1-v.y0)*.7),.1,rnd(-.1,.1),v.v*rnd(.5,.8),[.9,.6,.3],rnd(.7,1.5),0,.2);const C=G.coals;if(rnd()<dt*16)G.spark(rnd(C.a,C.b),C.y+rnd(-.2,.2),.1,rnd(-.3,.3),rnd(.6,2.2),[2.,.75,.2],rnd(.6,1.5),.3,.6);for(const [x,k] of [[C.a+2.2,.8],[C.b-2.2,.8]])G.glows.push({x:clamp(x,C.a,C.b),y:C.y+.4,k:.55*(1+.12*Math.sin(time*2.3+x)),c:0xff6a28,m:3,pr:0});}
   if(mid&&was.three&&w.top&&rnd()<dt*9)G.soft(w.x+rnd(-.5,.5),w.top+rnd(0,2),rnd(-.15,.15),rnd(1.6,3),.15,.7,rnd(1.2,2),.22,.35,.2);
   if(w.glow)w.glow.material.opacity=(was.three?.30:.14)+.05*Math.sin(time*1.7);};

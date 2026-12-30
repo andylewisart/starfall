@@ -37,7 +37,7 @@ G.bubbleBuild=scene=>{
         // She lands on it: it gives, then throws her up.
         const dx=girl.x-q.x,top=q.y+q.r*.62;if(!girl.ground&&!girl.floating&&girl.vy<.5&&Math.abs(dx)<q.r+.22&&girl.y<=top+.06&&girl.y>q.y-.25&&(girl.py??girl.y)>=top-.30){girl.y=top;girl.vy=14.6;girl.bounced=.5;girl.held=false;girl.go=false;q.sv=-9;q.wob=1;q.vy=-1.6;q.hops++;G.sfx('bubble',.5,G.rnd(.94,1.08));G.FM&&(G.FM.next='hop',G.FM.s='idle');G.buzz?.(120,.25,.4);if(q.hops>=3&&!q.lid)q.life=Math.min(q.life,q.t+.25);}
         else if(Math.abs(dx)<q.r+.2&&girl.y<q.y+q.r&&girl.y+1.7>q.y-q.r){q.vx+=(girl.vx*.5-dx*.8)*dt*2.5;q.wob=Math.max(q.wob,Math.min(.5,Math.abs(girl.vx)*.12));}
-        const z=G.zone(q.y);if(q.t>q.life||q.y>z.y1+1||q.x<z.x0-1||q.x>z.x1+1)pop(q);}
+        const z=G.zone(q.y,q.x);if(q.t>q.life||q.y>z.y1+1||q.x<z.x0-1||q.x>z.x1+1)pop(q);}
       const s=q.slot,k=q.t>q.life-1.2?.75+.25*Math.sin(time*26):1;s.m.visible=!q.dead;s.m.position.set(q.x,q.y,.05);s.m.scale.set(q.r*(1-q.squash*.5),q.r*(1+q.squash),1);s.u.b.value.set(q.lit,q.wob+.12,k,0);s.s.visible=q.lit>.02&&!q.dead;s.s.position.set(q.x,q.y,.06);s.s.scale.setScalar(.42+.04*Math.sin(time*12));s.s.material.opacity=q.lit*.8;}
     G.bubbles=G.bubbles.filter(q=>{if(q.dead){q.slot.m.visible=q.slot.s.visible=false;}return !q.dead;});
     // The ones around fires: they shiver in his wind, and hold.

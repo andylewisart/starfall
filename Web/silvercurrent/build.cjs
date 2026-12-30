@@ -19,7 +19,7 @@ module.exports=function build(site){
   const fill={FILES:'G.FIRST='+J(set.FIRST)+';G.SIZES='+J(sizes)+';G.AT='+J(AT)+';',SOUNDS:'G.STEPS='+J(set.STEPS)+';Object.assign(G.MUSIC,'+J(set.MUSIC)+');G.CINE='+J(set.CINE)+';G.hasFlood=true;G.hasSlide=false;G.hasSea=true;',FX:'G.FX='+J(set.FX)+';',FOE:'G.FOE='+J(set.FOE)+';'};
   const js=f=>'<script>'+read(f).toString('utf8').replace(/<\/script/gi,'<\\/script').replace(/\/\*(FILES|SOUNDS|FX|FOE)\*\//g,(_,k)=>fill[k])+'</script>\n';
   const parts=Object.entries(data).map(([id,v])=>'<script type="application/json" id="'+id+'">'+J(v)+'</script>\n').join('')+js(root('Bubblebound/Source/three.min.js'))
-    +['kit','level','world','film','bubble','elems','team','king','foes','flood','things','story','sound','play'].map(n=>js(here(n+'.js'))).join('');
+    +['kit','level','world','film','bubble','elems','team','king','foes','flood','things','works','story','sound','play'].map(n=>js(here(n+'.js'))).join('');
   const page=read(here('page.html')).toString('utf8');
   if(!page.includes('<!--DATA-->'))throw Error('The page has no place for its scripts');
   fs.writeFileSync(path.join(out,'index.html'),page.replace('FACES','art/faces.webp').replace('<!--DATA-->',()=>parts));

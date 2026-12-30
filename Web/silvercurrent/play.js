@@ -14,7 +14,7 @@ const loaded=(()=>{const L=G.load,web=L&&G.FIRST,a=$('amt'),t0=performance.now()
   if(!web){G.onGot=()=>say(4+84*Math.min(1,++got/90));return s=>say(s);}
   G.firstLoad(small);const mb=n=>(n/1e6).toFixed(0),draw=()=>{if(end)return;const k=Math.min(1,L.got/L.of),s=(performance.now()-t0)/1000;say(2+88*k);a.textContent=k>=1?'Almost ready':L.stuck?'The connection stopped. Trying again…':mb(L.got)+' of '+mb(L.of)+' MB';if(!small&&s>8&&k<1&&s/Math.max(k,.01)*(1-k)>25)$('lighter').hidden=false;};L.tick=draw;const z=setInterval(draw,1000);draw();
   return s=>{if(s>=88&&!end){end=true;a.textContent='Almost ready';$('lighter').hidden=true;clearInterval(z);L.tick=null;}say(Math.max(s,90));};})();
-await G.build(scene,small?.6:1);await G.floodBuild(scene);G.bubbleBuild(scene);await G.thingsBuild(scene,G.places[0].id);
+await G.build(scene,small?.6:1);await G.floodBuild(scene);G.bubbleBuild(scene);for(const q of G.places.slice(0,2))await G.thingsBuild(scene,q.id);
 const FL=await G.filmLoad(R,scene,'lor',film.lor,film.lor2);for(const p of G.team)p.film=await G.filmLoad(R,scene,p.id,film[p.id]);loaded(88);await new Promise(r=>setTimeout(r,40));
 const girl=G.girl={x:G.start.x,y:G.start.y,vx:0,vy:0,face:1,ground:true,cast:0,fear:0,still:0,air:0,land:0,wet:0,coyote:0,buf:0,look:0};
 const W={x:0,y:0,z:0,on:1,power:1};
@@ -59,7 +59,7 @@ const play=G.sfx;G.buzz=buzz;
 
 
 // ---- Lorelei moves ------------------------------------------------------------------------------------------------
-const RUN=5,JUMP=11.1,GR=24;const mode='film';let time=0,camX=girl.x,camY=2.2,vh=VH0,shots=[],fps=60,help=true,slow=0;
+const RUN=5,JUMP=11.1,GR=24;const mode='film';let time=0,camX=girl.x,camY=2.2,vh=VH0,shots=[],fps=60,help=true,slow=0,lim=null;
 const castNow=()=>{if(girl.cast>0||G.thingCast?.(girl))return;const o=V(W.x,W.y,W.z);let best=null,bd=6.4;for(const q of G.lamps){if(q.on||q.coming||!q.post)continue;const d=q.pos.distanceTo(o)+(Math.sign(q.pos.x-girl.x)!==girl.face?1.6:0);if(d<bd){bd=d;best=q;}}
   for(const q of G.bubbles){if(q.on||q.held||q.dead||q.coming)continue;const d=Math.hypot(q.x-o.x,q.y-o.y)*.8;if(d<bd){bd=d;best=q;q.pos=V(q.x,q.y,.1);}}
   // With a moon close by but out of reach she is trying to swing: the moon answers, and her hands stay free for the next try.
@@ -202,13 +202,13 @@ const poseFilm=dt=>{const g=girl,m=FM,sp=Math.abs(g.vx),want=m.want,f=FL.now.c?t
 // The same lanterns, sun and sky as the filmed pair see them; the light in the air is read from the painting round her.
 const LK=G.LK={lamp:4.2,star:.9,sun:3.5,sky:1.04};const pa=[0,0,0],pb=[0,0,0],air=[1,1,1];
 const lightFilm=dt=>{const L=G.filmLight,M=G.mural;const n=G.NL_LAMPS-1,dk=Math.max(U.uDread.value,girl.hid?1:0,U.uIn.value);let li=0;const near=(x,y,k,c,m)=>{if(li<n){L.lp.value[li].set(x,y,.42,k);L.lc.value[li].set(c).multiplyScalar(m);li++;}};for(const q of G.bubbles)if(q.lit>.02)near(q.x,q.y,q.lit,0xffb055,2.6*(.42+.58*dk));for(const q of G.lamps)if(q.lit>.01&&Math.hypot(q.pos.x-girl.x,q.pos.y-girl.y)<8)near(q.pos.x,q.pos.y,q.L.intensity/17,q.post?0xff9a45:0x6aa8ff,LK.lamp*(q.post?1:.7)*(.42+.58*dk));for(const q of G.glows||[])if(q.k>.01)near(q.x,q.y,q.k,q.c,q.m);while(li<n)L.lp.value[li++].set(0,-99,0,0);L.lp.value[n].set(W.x,W.y,.36,wandF);L.lc.value[n].set(0xffd68a).multiplyScalar(LK.star);
-  G.probe.day(girl.x,girl.y+1.0,pa);G.probe.dusk(girl.x,girl.y+1.0,pb);const k=G.here.def.dim>.05?G.here.def.dim*(1-woke(girl.x,girl.y)):Math.max(U.uDread.value*(1-.9*woke(girl.x,girl.y)),.85*G.shade(girl.x,girl.y+1));for(let i=0;i<3;i++)air[i]=damp(air[i],pa[i]*(1-k)+pb[i]*k,5,dt);const l=air[0]*.3+air[1]*.6+air[2]*.1;
+  G.probe.day(girl.x,girl.y+1.0,pa);G.probe.dusk(girl.x,girl.y+1.0,pb);const k=G.here.def.dim>.05?G.here.def.dim*(1-woke(girl.x,girl.y))*(G.here.def.low?1-sstep(-6.9,-4.4,girl.y+1):1):Math.max(U.uDread.value*(1-.9*woke(girl.x,girl.y)),.85*G.shade(girl.x,girl.y+1));for(let i=0;i<3;i++)air[i]=damp(air[i],pa[i]*(1-k)+pb[i]*k,5,dt);const l=air[0]*.3+air[1]*.6+air[2]*.1;
   // Half the colour of the place, and brighter where the place is bright.
   const b=(.80+Math.min(.65,l*1.7))*(1-.46*k)*(girl.hid?(G.K.t>=0&&!G.woken?1.18:.62):1),c=i=>.5+.5*air[i]/(l+.05);const sky=[1.10,1.02,.98],nt=[.62,.72,1.25];L.amb.value.setRGB(...[0,1,2].map(i=>b*LK.sky*c(i)*(sky[i]*(1-k)+nt[i]*k)));L.low.value.setRGB(...[0,1,2].map(i=>b*LK.sky*c(i)*[.62,.60,.34][i]*(1-.6*k)));
   {const up=girl.y>30,e=up?.45:U.uEve.value;L.sunC.value.setRGB(1,.86-.43*e,.70-.55*e).multiplyScalar(LK.sun*(.74+.26*e)*(up?1-1.5*Math.min(.6,G.here.def.dim):1)*(1-safe));}
   M.Fl.value[0].set(W.x,W.y,.34,wandF*(.30+.9*k+(girl.hid?.6:0)));M.Fc.value[0].setRGB(1.,.72,.34);
   const s=shots[0];M.Fl.value[1].set(s?s.now.x:0,s?s.now.y:-99,.34,s?1.6:0);M.Fc.value[1].setRGB(1.,.66,.28);M.Fl.value[2].set(pp.x,pp.y+.1,.5,.10+.5*k);M.Fc.value[2].set(pp.c);for(let i=0;i<2;i++){const q=G.bubbles.filter(q=>q.lit>.02)[i];M.Fl.value[3+i].set(q?q.x:0,q?q.y:-99,.45,q?q.lit*(.8+1.1*Math.max(k,girl.hid?1:0)):0);M.Fc.value[3+i].setRGB(1.,.70,.32);}
-  const gl=(G.glows||[]).slice().sort((a,b)=>(b.pr-a.pr)||Math.abs(a.x-camX)-Math.abs(b.x-camX));for(let i=0;i<4;i++){const q=gl[i],w=M.Fl.value[5+i];w.set(q?q.x:0,q?q.y:-99,.6,q?q.k*(.9+1.2*k):0);if(q)M.Fc.value[5+i].set(q.c);}};
+  const gl=(G.glows||[]).slice().sort((a,b)=>(b.pr-a.pr)||Math.hypot(a.x-camX,a.y-camY)-Math.hypot(b.x-camX,b.y-camY));for(let i=0;i<4;i++){const q=gl[i],w=M.Fl.value[5+i];w.set(q?q.x:0,q?q.y:-99,.6,q?q.k*(.9+1.2*k):0);if(q)M.Fc.value[5+i].set(q.c);}};
 const woke=(x,y)=>{const w=G.mural.wk.value;return sstep(0,3.5,w.z-Math.hypot(x-w.x,y-w.y));};G.wokeAt=woke;
 let safe=0,fade=0;
 // ---- Every frame ---------------------------------------------------------------------------------------------------------
@@ -224,11 +224,11 @@ const step=dt=>{time+=dt;U.uT.value=time;readPad();if(G.lock){for(const k in hit
   {const pl=G.poolAt(girl.x,girl.y,.25),inW=!!pl&&girl.y<pl.level,f=G.wetU.feet.value;f.set(girl.x,girl.y,.20+Math.min(.12,Math.abs(girl.vx)*.03),damp(f.w,inW?1:0,inW?14:9,dt));}
   safe=damp(safe,girl.hid?1:0,2.2,dt);G.lampStep(dt,time,girl,pp);lightFilm(dt);G.waterStep(dt,time);G.bladeStep(dt);G.leafStep(dt,time,girl);G.flyStep(dt,time,camX,W,girl.y);G.partStep(dt);
   // The camera leads her a little, sinks into the cave with her and draws back for him.
-  const fear=G.K.t>1?1:0,wide=clamp((13.2/Math.max(.5,cam.aspect)),VH0,11.6),tv=G.zoom||(G.focus?.vh?Math.max(wide,G.focus.vh):girl.hid?8.2:fear?Math.max(wide,10.4):G.rush?Math.max(wide,Math.min(12.4,23.6/cam.aspect)):G.frame?Math.max(wide,G.frame.vh):wide);const Z=G.zone(girl.y);vh=G.zoom||damp(vh,Math.min(tv,(Z.x1-Z.x0-.2)/cam.aspect),G.focus?1.8:1.3,dt);const half=Math.min(vh/2*cam.aspect,(Z.x1-Z.x0)/2-.1);
+  const fear=G.K.t>1?1:0,wide=clamp((13.2/Math.max(.5,cam.aspect)),VH0,11.6),tv=G.zoom||(G.focus?.vh?Math.max(wide,G.focus.vh):girl.hid?8.2:fear?Math.max(wide,10.4):G.rush?Math.max(wide,Math.min(12.4,23.6/cam.aspect)):G.frame?Math.max(wide,G.frame.vh):wide);const pt=G.part(girl.y,girl.x),Zn=G.zone(girl.y,girl.x);if(!lim||G.zoom||lim.p!==pt&&!(lim.p%2&&pt%2))lim={x0:Zn.x0,x1:Zn.x1,y0:Zn.y0,y1:Zn.y1,p:pt};else{lim.p=pt;for(const k of ['x0','x1','y0','y1'])lim[k]=damp(lim[k],Zn[k],3.6,dt);}const Z=lim;vh=G.zoom||damp(vh,Math.min(tv,(Zn.x1-Zn.x0-.2)/cam.aspect),G.focus?1.8:1.3,dt);const half=Math.min(vh/2*cam.aspect,(Z.x1-Z.x0)/2-.1);
   camX=G.zoom?girl.x+(G.zx||0):G.trip?.swap&&G.trip.t<.02?girl.x:damp(camX,G.focus?.x!==undefined?G.focus.x:girl.x+(G.lead=damp(G.lead||0,girl.face*1.0,1.1,dt))+girl.vx*.10,G.focus?2.2:G.back>0?3:7.5,dt);G.back=G.focus?1.2:Math.max(0,(G.back||0)-dt);const mg=G.rush||G.focus?.30:.12;camX=clamp(camX,Z.x0+mg+half,Math.max(Z.x0+mg+half,Z.x1-mg-half));
   G.camUp=Math.max(0,(G.camUp||0)-dt);const gap=G.rush?girl.y-G.flood.L:99,ty=G.focus?.y!==undefined?G.focus.y:G.frame&&!girl.hid&&!G.rush?Math.max(G.frame.y,girl.y+1.2):girl.y+(girl.hid?(G.K.t>=0&&!G.woken?1.95:1.5):G.rush?2.5-clamp((9.5-gap)/3.5,0,1)*1.75:girl.inSea?1.1:2.15);girl.kick=damp(girl.kick||0,0,9,dt);camY=G.zoom?girl.y+(G.zy??.85):damp(camY,ty,G.rush?4.6:girl.ground?4.2:2.4,dt);if(!G.zoom)camY=clamp(camY,Z.y0+.10+vh/2,Z.y1-.10-vh/2);
   if(G.ride?.on&&!G.zoom){camX=G.ride.cx;camY=G.ride.cy;vh=G.ride.vh;}
-  const D=vh/2/Math.tan(cam.fov*Math.PI/360);G.shake=Math.max(0,(G.shake||0)-dt*1.5);const sk=G.shake*G.shake*.22;cam.position.set(camX+(G.zoom?0:Math.sin(time*.23)*.04)+Math.sin(time*71)*sk,camY-girl.kick*.10+Math.sin(time*83+1)*sk,D);cam.updateMatrixWorld();G.lens(cam,vh);G.cull(cam,vh);
+  const D=vh/2/Math.tan(cam.fov*Math.PI/360);G.shake=Math.max(0,(G.shake||0)-dt*1.5);const sk=G.shake*G.shake*.22;cam.position.set(camX+(G.zoom?0:Math.sin(time*.23)*.04)+Math.sin(time*71)*sk,camY-girl.kick*.10+Math.sin(time*83+1)*sk,D);cam.updateMatrixWorld();G.stream(camX,camY,dt);G.lens(cam,vh);G.cull(cam,vh);
   mOut.uniforms.dread.value=U.uDread.value*(1-.8*safe);mOut.uniforms.fade.value=(G.hold?1:fade)*(1-(G.veil||0));
   for(const k in hit)hit[k]=false;};
 const render=()=>{
@@ -237,7 +237,7 @@ const render=()=>{
   for(let i=4;i>=0;i--){mUp.uniforms.t.value=i===4?downs[5].texture:ups[i+1].texture;mUp.uniforms.b.value=downs[i].texture;mUp.uniforms.px.value.set(1/downs[i+1].width,1/downs[i+1].height);draw(mUp,ups[i]);}
   mShaft.uniforms.t.value=main.texture;mOut.uniforms.px.value.set(1/PW,1/PH);mShaft.uniforms.s.value.set(...G.sunXY);mShaft.uniforms.asp.value=PW/PH;draw(mShaft,shaft);
   mOut.uniforms.t.value=main.texture;mOut.uniforms.b.value=ups[0].texture;mOut.uniforms.g.value=shaft.texture;draw(mOut,null);};
-Object.assign(G,{mOut,mShaft,step,render,setMode:()=>{},size,cam,R,keys,hit,pad,W,scene,FL,time:()=>time,at:(x,y)=>{girl.x=x;girl.y=y;girl.vx=girl.vy=0;girl.ground=false;camX=x;camY=y+2.15;G.teamAt(x,y);G.enterPlace(x,y);}});
+Object.assign(G,{mOut,mShaft,step,render,setMode:()=>{},size,cam,R,keys,hit,pad,W,scene,FL,time:()=>time,at:(x,y)=>{lim=null;girl.x=x;girl.y=y;girl.vx=girl.vy=0;girl.ground=false;camX=x;camY=y+2.15;G.teamAt(x,y);G.enterPlace(x,y);}});
 
 // ---- Touch: a thumb on each side ---------------------------------------------------------------------------------------------
 {const on=()=>document.body.classList.add('touch');if(touch)on();addEventListener('touchstart',on,{passive:true,once:true});

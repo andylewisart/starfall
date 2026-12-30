@@ -4,7 +4,7 @@
 /*FX*/
 G.FX=G.FX||{};
 const T=THREE,{U,clamp,sstep,damp}=G,PI=Math.PI;
-let scene;const tx=G.tx={};G.loadTx=async names=>{await Promise.all(names.map(async n=>{if(!tx[n])tx[n]=await G.tex(G.small&&n.startsWith('fx-')&&!document.getElementById('a:'+n)?n+'-s':n);}));};
+let scene;const tx=G.tx={};G.loadTx=async names=>{await Promise.all(names.map(async n=>{if(!tx[n])tx[n]=await G.tex(G.small&&n.startsWith('fx-')&&!document.getElementById('a:'+n)?n+'-s':n,/^foe-.*-m$/.test(n)?{linear:true,aniso:1}:{});}));};
 const placeOf=G.placeOf=id=>G.tiles.find(q=>q.def.id===id);
 const over={blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.OneFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor,transparent:true,depthWrite:false,depthTest:false},rnd=(a,b)=>G.rnd(a,b),sfx=(n,v,r,l)=>G.sfx(n,v,r,l);
 // ---- A cut-out picture that takes the light of the place it stands in ------------------------------------------------
@@ -61,7 +61,7 @@ const iceStep=dt=>{for(const q of ice){if(q.gone)continue;q.t+=dt;q.g=damp(q.g,1
     const s=1+.10*Math.sin(Math.min(1,q.g)*PI)-(warn?.05*(1-left/2.6):0),shake=warn?Math.sin(q.t*46)*.016*(1-left/2.6):0,w=q.w*(.35+.65*q.g)*s,h=q.h*(q.sort==='pillar'?.5+.5*q.g:.55+.45*q.g);q.m.scale.set(w,h,1);q.m.position.set(q.x+shake,q.y+(q.top-.5)*h,0);const u=q.m.material.uniforms;u.op.value=Math.min(1,q.g*1.6)*(warn?.55+.45*left/2.6:1);u.glow.value=.55*Math.exp(-q.t*3.2)+.03;}
   for(let i=ice.length-1;i>=0;i--)if(ice[i].gone)ice.splice(i,1);};
 // How long ice lasts, by place. Longer in a gentle game.
-const HOLD={pier:{slab:20,pillar:16,step:22},bed:{slab:20,pillar:16,step:22},mill:{slab:24,pillar:26,step:20},kiln:{slab:12,pillar:14,step:17},cave:{slab:14,pillar:16,step:14},pump:{slab:14,pillar:16,step:14},stair:{slab:14,pillar:16,step:14},top:{slab:14,pillar:16,step:14}};
+const LAND={slab:20,pillar:16,step:22},HOLD={town:LAND,hill:LAND,pier:LAND,bedup:LAND,millup:LAND,rock:LAND,light:LAND,reef:LAND,deep:LAND,bed:{slab:20,pillar:16,step:22},mill:{slab:24,pillar:26,step:20},kiln:{slab:12,pillar:14,step:17},cave:{slab:14,pillar:16,step:14},pump:{slab:14,pillar:16,step:14},stair:{slab:14,pillar:16,step:14},top:{slab:14,pillar:16,step:14}};
 const hold=(x,y,k)=>(HOLD[placeAt(x,y).def.id]?.[k]||14)*(G.D.ice||1);
 
 // ---- A fountain that lifts her, and what stands on it ---------------------------------------------------------------------------
@@ -74,7 +74,7 @@ const colStep=(dt,g)=>{for(const c of cols){if(c.gone)continue;c.t+=dt;if(c.p.fl
     if(rnd()<dt*60*dn){const a=rnd(-1,1);G.drop(c.x+a*.5,c.top-.05,a*rnd(.6,2.4),rnd(.3,2.2),rnd(.5,1.3));}if(rnd()<dt*26&&dn>.6&&up>.8)G.soft(c.x+rnd(-.75,.75),c.top-rnd(.05,.3),rnd(-.9,.9),rnd(-.5,.3),.22,.5,rnd(.3,.55),.42);if(rnd()<dt*22)G.soft(c.x+rnd(-.7,.7),c.y0+rnd(0,.3),rnd(-.7,.7),rnd(.2,.8),.2,.7,rnd(.6,1.1),.30);if(rnd()<dt*14)G.ripple(c.x+rnd(-.6,.6),rnd(-.4,.6),rnd(-1.4,-.4),.25);
     for(const s of ice)if(s.sort==='slab'&&!s.ride&&s.y0!==undefined&&Math.abs(s.x-c.x)<1.5&&left>1&&Math.abs(s.y0-c.y0)<1){s.ride=c;c.slab=s;}
     // Up she goes.
-    if(!G.trip&&Math.abs(g.x-c.x)<(c.slab&&!c.slab.gone?c.slab.half:c.half)&&g.y<=Math.max(c.top,c.slab?.y||-99)+.28&&g.y>c.y0-1.8&&(g.ground||g.vy<2.5)&&left>.45){const y=c.slab&&!c.slab.gone?Math.max(c.top,c.slab.y0):c.top;if(y>g.y-.3){g.y=Math.max(g.y,y);if(c.v<0)g.y=y;g.ground=true;g.vy=0;g.air=0;}}
+    if(!c.keep&&!G.trip&&Math.abs(g.x-c.x)<(c.slab&&!c.slab.gone?c.slab.half:c.half)&&g.y<=Math.max(c.top,c.slab?.y||-99)+.28&&g.y>c.y0-1.8&&(g.ground||g.vy<2.5)&&left>.45){const y=c.slab&&!c.slab.gone?Math.max(c.top,c.slab.y0):c.top;if(y>g.y-.3){g.y=Math.max(g.y,y);if(c.v<0)g.y=y;g.ground=true;g.vy=0;g.air=0;}}
     for(const q of G.bubbles)if(Math.abs(q.x-c.x)<.9&&q.y<c.top+.5&&q.y>c.y0)q.vy=Math.max(q.vy,3);}
   for(let i=cols.length-1;i>=0;i--)if(cols[i].gone)cols.splice(i,1);};
 
@@ -89,7 +89,7 @@ const clouds=G.clouds=[],cloudBank={};
 const addCloud=(x,y,vx)=>{while(clouds.filter(c=>!c.gone).length>=2)clouds.find(c=>!c.gone).life=0,clouds.find(c=>!c.gone).gone=true,sweep();const pl=placeAt(x,y),id=pl.def.id,B=cloudBank[id]=cloudBank[id]||[],m=B.pop()||cut(tx.cloud,[0,0,1,1],1,1,pl,3.55,{cold:1});m.visible=true;const c={kind:'cloud',id,x,y,vx,vy:0,t:0,life:20,half:1.12,m,dip:0,dv:0,heat:0,g:0};c.at=X=>!c.gone&&c.t>.12&&Math.abs(X-c.x)<c.half?c.y+c.dip:null;c.span=()=>[c.x-c.half,c.x+c.half];clouds.push(c);G.floaters.push(c);sfx('float',.3,.9);return c;};
 const sweep=()=>{for(let i=clouds.length-1;i>=0;i--){const c=clouds[i];if(!c.gone)continue;clouds.splice(i,1);G.floaters.splice(G.floaters.indexOf(c),1);c.m.visible=false;cloudBank[c.id].push(c.m);for(let k=0;k<9;k++)G.soft(c.x+rnd(-1,1),c.y+rnd(-.5,.1),rnd(-.4,.4),rnd(0,.5),.35,.9,rnd(.8,1.5),.5);}};
 const cloudStep=(dt,g)=>{for(const c of clouds){c.t+=dt;c.g=damp(c.g,1,5,dt);const px=c.x,on=g.ground&&!G.trip&&Math.abs(g.y-(c.y+c.dip))<.34&&Math.abs(g.x-c.x)<c.half+.1;if(on&&!c.on){c.dv-=1.5;for(let i=0;i<5;i++)G.soft(g.x+rnd(-.4,.4),g.y+.05,rnd(-.9,.9),rnd(.2,.6),.2,.55,.8,.5);}c.on=on;
-    c.heat=Math.max(0,c.heat-dt);c.vy=damp(c.vy,c.heat>0?1.75:0,2.2,dt);const d=G.draft?.(c.x,c.y);c.vx=damp(c.vx,U.uGust.value*2.4+(d?d[0]:0),.55,dt);const nx=c.x+c.vx*dt;c.x=G.block(nx,c.y-.7,c.x);if(Math.abs(c.x-nx)>1e-4)c.vx*=-.25;const Z=G.zone(c.y);c.x=clamp(c.x,Z.min,Z.max);c.y=Math.min(c.y+c.vy*dt,Z.y1-3);
+    c.heat=Math.max(0,c.heat-dt);c.vy=damp(c.vy,c.heat>0?1.75:0,2.2,dt);const d=G.draft?.(c.x,c.y);c.vx=damp(c.vx,U.uGust.value*2.4+(d?d[0]:0),.55,dt);const nx=c.x+c.vx*dt;c.x=G.block(nx,c.y-.7,c.x);if(Math.abs(c.x-nx)>1e-4)c.vx*=-.25;const Z=G.zone(c.y,c.x);c.x=clamp(c.x,Z.min,Z.max);c.y=Math.min(c.y+c.vy*dt,Z.y1-3);
     c.dv+=(-(c.dip+(on?.10:0))*60-c.dv*7)*dt;c.dip+=c.dv*dt;if(on){g.x+=c.x-px;g.y=c.y+c.dip;}
     const left=c.life-c.t,w=2.95*(.4+.6*c.g)*(1+.012*Math.sin(c.t*1.9)),h=1.40*(.4+.6*c.g)*(1+.02*Math.sin(c.t*1.5+1)+c.dip*.5);c.m.scale.set(w,h,1);c.m.position.set(c.x,c.y+c.dip+(.335-.5)*h+.02,0);c.m.material.uniforms.op.value=Math.min(1,c.g*1.3)*(left<3?.35+.65*sstep(0,3,left):1);c.m.material.uniforms.glow.value=c.heat>0?.18:.02;if(rnd()<dt*5)G.soft(c.x+rnd(-1.2,1.2),c.y-rnd(.2,.7),rnd(-.2,.2),rnd(-.1,.2),.25,.6,1.2,.28,c.heat>0?.5:0);if(left<=0)c.gone=true;}sweep();};
 
