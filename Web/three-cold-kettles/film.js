@@ -4,7 +4,7 @@
 'use strict';
 const T=THREE,{U,damp,clamp,sstep}=G;
 const LAMPS=G.NL_LAMPS=10;
-const L=G.filmLight={lp:{value:Array.from({length:LAMPS},()=>new T.Vector4(0,-99,0,0))},lc:{value:Array.from({length:LAMPS},()=>new T.Color(0))},sun:{value:new T.Vector3(-.50,.42,-.76)},sunC:{value:new T.Color(0xffa25e)},amb:{value:new T.Color(0xa9a4f0)},low:{value:new T.Color(0x5a4456)},k:{value:new T.Vector4(1,1,1,1)}};
+const L=G.filmLight={lp:{value:Array.from({length:LAMPS},()=>new T.Vector4(0,-99,0,0))},lc:{value:Array.from({length:LAMPS},()=>new T.Color(0))},sun:{value:new T.Vector3(-.50,.42,-.76)},sunC:{value:new T.Color(0xffa25e)},amb:{value:new T.Color(0xa9a4f0)},low:{value:new T.Color(0x5a4456)},k:{value:new T.Vector4(1,1,1,1)},cut:{value:new T.Vector3(-999,0,0)}};
 const VS=G.LOOKV+`uniform vec2 box0,box1;uniform float fx,unit;uniform vec4 sh;varying vec2 p;varying vec3 vS;
 void main(){vec2 q=mix(box0,box1,uv);p=vec2(q.x,-q.y);vec3 t=vec3(q.x*fx*unit,q.y*unit,0.);vec4 w=modelMatrix*vec4(t,1.);vWp=w.xyz;vS=vec3(0.);
 #ifdef SHADOW
@@ -22,7 +22,7 @@ uniform vec4 sh;uniform vec2 span;varying vec3 vS;
 uniform sampler2D col,lit,mot;uniform vec2 cS,mS;uniform float fx,unit,loose,blow,sway,blur;varying vec2 p;
 struct Fr{vec4 r;vec4 o;vec4 m;vec2 mo;};                       // place in the sheet, offset and scale, place of its motion
 uniform vec4 fA[4],fO[4],fM[2];uniform vec2 fMo[2];uniform vec3 mixK;       // now: 0,1  before: 2,3   mixK: between, between, now against before
-uniform vec4 lp[${LAMPS}];uniform vec3 lc[${LAMPS}];uniform vec3 sun,sunC,amb,low;uniform vec4 k;uniform float flash,haze,ff;
+uniform vec4 lp[${LAMPS}];uniform vec3 lc[${LAMPS}];uniform vec3 sun,sunC,amb,low;uniform vec4 k;uniform vec3 cut;uniform float flash,haze,ff;
 vec4 pick(int i,vec2 q,out vec4 l){vec4 r=fA[i],o=fO[i];vec2 s=(q-o.xy)/o.zw;float in1=step(0.,s.x)*step(0.,s.y)*step(s.x,r.z)*step(s.y,r.w);vec2 t=(r.xy+clamp(s,vec2(1.),r.zw-1.))/cS;t.y=1.-t.y;
   vec4 c=texture2D(col,t,BIAS);l=texture2D(lit,t,BIAS);c.a*=in1;return c;}
 vec3 move(int i,vec2 q){vec4 r=fM[i];vec2 s=(q-fMo[i])*.25;vec2 t=(r.xy+clamp(s,vec2(.5),r.zw-.5))/mS;t.y=1.-t.y;vec3 m=texture2D(mot,t).xyz;m.xy=(m.xy*255.-128.)/127.;m.xy=sign(m.xy)*m.xy*m.xy*200.;return m;}
@@ -40,7 +40,7 @@ void main(){
   vec4 c,l;lay(0,q,mixK.x,0.,c,l);
   if(blur>.01){vec4 c1,l1,c2,l2;lay(0,q,mixK.x,blur*.5,c1,l1);lay(0,q,mixK.x,-blur*.5,c2,l2);c=(c+c1+c2)/3.;l=(l+l1+l2)/3.;}
   if(mixK.z<.999){vec4 d,e;lay(1,vec2(q.x*ff,q.y),mixK.y,0.,d,e);if(ff<0.)e=e.yxzw;c=mix(d,c,mixK.z);l=mix(e,l,mixK.z);}
-  float A=c.a;if(A<.012)discard;
+  float A=c.a;if(A<.012||vWp.y<cut.x&&abs(vWp.x-cut.y)<cut.z)discard;
 #ifdef SHADOW
   {float kS=kingAt(vec3(vS.yz,0.)),e=smoothstep(span.x-.05,span.x+.30,vS.y)*smoothstep(span.y+.05,span.y-.30,vS.y)*smoothstep(sh.x-.42,sh.x-.18,vS.z);float a=A*.70*exp(-vS.x*.40)*e*(1.-.95*kS)*(1.-.92*uDread)*(1.-inCave(vec3(vS.yz,0.)))*sh.w;gl_FragColor=vec4(vec3(.022,.030,.042)*a,a);return;}
 #endif

@@ -168,7 +168,8 @@ const own=(a,b)=>{const q=place('hub'),o=q.def.own;if(a!==undefined)o[0]=a;if(b!
 own.hub=()=>{};G.ownHub=own;
 // Put things as they were (after a rest, or for a test).
 G.thingsSet=s=>{if(s.cap){cap.open=true;cap.k=1;}if(s.gate){gate.fill=gate.f=1;gate.open=true;gate.k=1;}if(s.wheel){wheel.done=true;wheel.turn=9;}if(s.door)door.on=true;if(s.dark){great.on=false;great.lit=0;}if(s.woken){great.on=true;great.lit=1;G.woken=true;G.topWake=60;for(const q of G.lamps)if(q.post&&q.y>-20&&q.y<30)q.on=true;}};
-G.thingStep=(dt,time,g)=>{trip(dt,g);if(G.unveil>0&&!G.trip){G.unveil-=dt;G.veil=Math.max(0,G.unveil/.8-.1);}
+G.thingStep=(dt,time,g)=>{trip(dt,g);{const t=G.trip,q=t&&(t.k==='down'?!t.swap:t.k==='up'&&t.swap)?t.w||G.well:null;G.filmLight.cut.value.set(q?q.y+.06:-999,q?q.x:0,1.6);}   // inside a chimney or a well nothing of her shows below its foot
+  if(G.unveil>0&&!G.trip){G.unveil-=dt;G.veil=Math.max(0,G.unveil/.8-.1);}else if(!G.trip&&G.veil>0)G.veil=Math.max(0,G.veil-2.2*dt);
   G.elemsStep(dt,time,g);stepWheel(dt,time,g);stepBuds(dt,time);stepLights(dt,time,g);stepGreat(dt,time);stepSeeds(dt,time,g);stepEmbers(dt,time);stepCap(dt,time);stepGate(dt,time);lairStep(dt,time);stepDoor(dt,time,g);stepPlumes(dt,time);stepPlume(dt,time);stepCushions(dt,time,g);
   G.foeStep(dt,time,g);G.floodStep(dt,time,g);G.ribbonDraw(dt,time,g);
   // Light that has been woken spreads from where it was found; above, from the great lantern.

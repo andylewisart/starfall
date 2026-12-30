@@ -94,7 +94,8 @@ const stepGirl=dt=>{if(G.trip){girl.py=girl.y;girl.air+=dt;G.enterPlace(girl.x,g
   g.still=Math.abs(g.vx)<.2&&g.ground&&g.cast<=0&&g.fear<.2?g.still+dt:0;g.land=damp(g.land,0,6,dt);
   if(hit.cast&&!(g.stun>0))castNow();
   // The last firm ground she stood on, and the bed of coals, which is not.
-  if(g.ground&&!(g.inv>0)){let s=null;for(const [a,b,t] of G.ground)if(g.x>a-.1&&g.x<b+.1&&Math.abs(t-g.y)<.05&&b-a>1.5)s=[a,b];if(s&&!G.foes.some(f=>f.s!=='hide'&&Math.hypot(f.x-g.x,f.y-g.y)<2.6))G.safe={x:clamp(g.x,s[0]+.5,s[1]-.5),y:g.y};}
+  if(g.ground&&!(g.inv>0)&&!G.coalAt(g.x,g.y,.2)){let s=null;for(const [a,b,t] of G.ground)if(g.x>a-.1&&g.x<b+.1&&Math.abs(t-g.y)<.05&&b-a>1.5)s=[a,b];if(s&&!G.foes.some(f=>f.s!=='hide'&&Math.hypot(f.x-g.x,f.y-g.y)<2.6))G.safe={x:clamp(g.x,s[0]+.5,s[1]-.5),y:g.y};}
+  if(g.ground&&G.live&&G.coalAt(g.x,g.y,.02)&&g.y<G.coals.y+.06){G.say('coal');G.hurt(-(Math.sign(g.vx)||g.face),'coal');}
   if(g.cast>0){g.cast-=dt;if(mode==='film'&&g.ground&&!g.sent&&g.cast<.2)g.cast=.2;if(!g.sent&&(mode==='film'&&g.ground?FM.s==='cast'&&take()>=36.4:g.cast<.44)){g.sent=true;const from=V(W.x,W.y,W.z);if(g.send){g.send.coming=true;shots.push({p:from,q:g.send,t:0,a:from.clone(),now:from.clone()});}else for(let i=0;i<16;i++)G.spark(from.x,from.y,from.z,g.face*G.rnd(.6,3.2),G.rnd(-.4,2.2),[1.6,1.1,.45],G.rnd(.3,.7),-2,2);W.flash=1;play('wand',.34,G.rnd(.96,1.05));}}
 };
 const splash=k=>{G.splash(girl.x,k);play('splash',.30*clamp(k,.3,1.2),.9+G.rnd(0,.15));play('spray',.16*clamp(k,.3,1.2),1.05+G.rnd(0,.2));};
@@ -204,7 +205,7 @@ const lightFilm=dt=>{const L=G.filmLight,M=G.mural;const n=G.NL_LAMPS-1,dk=Math.
   G.probe.day(girl.x,girl.y+1.0,pa);G.probe.dusk(girl.x,girl.y+1.0,pb);const k=G.here.def.dim>.05?G.here.def.dim*(1-woke(girl.x,girl.y)):Math.max(U.uDread.value*(1-.9*woke(girl.x,girl.y)),.85*G.shade(girl.x,girl.y+1));for(let i=0;i<3;i++)air[i]=damp(air[i],pa[i]*(1-k)+pb[i]*k,5,dt);const l=air[0]*.3+air[1]*.6+air[2]*.1;
   // Half the colour of the place, and brighter where the place is bright.
   const b=(.80+Math.min(.65,l*1.7))*(1-.46*k)*(girl.hid?(G.K.t>=0&&!G.woken?1.18:.62):1),c=i=>.5+.5*air[i]/(l+.05);const sky=[1.10,1.02,.98],nt=[.62,.72,1.25];L.amb.value.setRGB(...[0,1,2].map(i=>b*LK.sky*c(i)*(sky[i]*(1-k)+nt[i]*k)));L.low.value.setRGB(...[0,1,2].map(i=>b*LK.sky*c(i)*[.62,.60,.34][i]*(1-.6*k)));
-  L.sunC.value.set(0xffb06a).multiplyScalar(LK.sun*(1-safe));
+  {const up=girl.y>30,e=up?.45:U.uEve.value;L.sunC.value.setRGB(1,.86-.43*e,.70-.55*e).multiplyScalar(LK.sun*(.74+.26*e)*(up?1-1.5*Math.min(.6,G.here.def.dim):1)*(1-safe));}
   M.Fl.value[0].set(W.x,W.y,.34,wandF*(.30+.9*k+(girl.hid?.6:0)));M.Fc.value[0].setRGB(1.,.72,.34);
   const s=shots[0];M.Fl.value[1].set(s?s.now.x:0,s?s.now.y:-99,.34,s?1.6:0);M.Fc.value[1].setRGB(1.,.66,.28);M.Fl.value[2].set(pp.x,pp.y+.1,.5,.10+.5*k);M.Fc.value[2].set(pp.c);for(let i=0;i<2;i++){const q=G.bubbles.filter(q=>q.lit>.02)[i];M.Fl.value[3+i].set(q?q.x:0,q?q.y:-99,.45,q?q.lit*(.8+1.1*Math.max(k,girl.hid?1:0)):0);M.Fc.value[3+i].setRGB(1.,.70,.32);}
   const gl=(G.glows||[]).slice().sort((a,b)=>(b.pr-a.pr)||Math.abs(a.x-camX)-Math.abs(b.x-camX));for(let i=0;i<4;i++){const q=gl[i],w=M.Fl.value[5+i];w.set(q?q.x:0,q?q.y:-99,.6,q?q.k*(.9+1.2*k):0);if(q)M.Fc.value[5+i].set(q.c);}};

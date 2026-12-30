@@ -105,7 +105,7 @@ const found=(k,g)=>{g.vx=0;const p=ID[k];if(!p.post||now)return;cine(FILM[k],()=
 G.onLost=s=>{if(S.ph==='climb'&&s.y>30){F.L=Math.min(F.L,s.y-5.6);F.back=0;F.step=s.y;F.push=1.6;F.ice=0;F.kids++;F.fly=null;}};
 
 // ---- Lines ---------------------------------------------------------------------------------------------------------------------------------------
-const SAY={wait:'The next part is still loading. One moment.',seeds:'You found every wish seed!',lever:'The tide lever. It is locked for now.',warmup:'Warm air! Jump in, it carries her up.',free:'Pull the lever on the quay to change the tide.','tide-in':'Here comes the sea!','tide-out':'Out goes the sea!',
+const SAY={coal:'Ow! Hot, hot, hot!',wait:'The next part is still loading. One moment.',seeds:'You found every wish seed!',lever:'The tide lever. It is locked for now.',warmup:'Warm air! Jump in, it carries her up.',free:'Pull the lever on the quay to change the tide.','tide-in':'Here comes the sea!','tide-out':'Out goes the sea!',
  owl:'The king’s brass owl! Out of its light, or it dives.',bubfoe:'The owl is stuck in a bubble!',iceowl:'Its gears are frozen!',hotowl:'Too hot! It flies off to cool down.',wetowl:'Water in its eyes! It can’t see her.',steamcin:'Psst! Out goes the little cinder.',balloon:'Up it goes!',
  heavy:'Much too heavy for a bubble.',iceram:'Slippery! It can’t stop.',hotram:'Now it’s cross.',wetram:'Water in the works!',icemoth:'Too cold to flap.',blowmoth:'Off they flutter. They will be back.',
  'hit-dragons':'That dragon took fright. It will be back soon.','lost-dragons':'Back to the last lantern. The dragons are all here again.',last:'All the dragons have fled. Hurry!',rest:'That dragon needs a breath first.',

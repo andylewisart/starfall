@@ -183,7 +183,8 @@ const wins=[];const winStep=(dt,time)=>{const n=doneN();for(const w of wins){w.k
 // Put things as they were (after a rest, or for a test).
 G.thingsSet=s=>{Object.assign(was,s);for(const k of kettles)if(was[k.id]&&!k.done){k.ice=0;k.water=k.want=1;k.lid=false;k.fire=k.done=true;k.lit=k.shut=1;k.t=30;k.r=k.wake;if(k.im)k.im.visible=false;}
   if(was.lid){const k=kettles.find(k=>k.id==='two');if(k){k.lid=false;k.lm.visible=true;}}if(was.plug){plug.open=true;plug.k=0;const j=G.jets.find(j=>j.id==='hole');j.shut=false;}if(was.lift){lift.ready=true;lift.turns=3;lift.y=LA.y0;}if(was.cabin){cab.on=true;cab.k=1;}G.hud();};
-G.thingStep=(dt,time,g)=>{trip(dt,g);if(G.unveil>0&&!G.trip){G.unveil-=dt;G.veil=Math.max(0,G.unveil/.8-.1);}
+G.thingStep=(dt,time,g)=>{trip(dt,g);{const t=G.trip,q=t&&(t.k==='down'?!t.swap:t.k==='up'&&t.swap)?t.w||G.well:null;G.filmLight.cut.value.set(q?q.y+.06:-999,q?q.x:0,1.6);}   // inside a chimney or a well nothing of her shows below its foot
+  if(G.unveil>0&&!G.trip){G.unveil-=dt;G.veil=Math.max(0,G.unveil/.8-.1);}else if(!G.trip&&G.veil>0)G.veil=Math.max(0,G.veil-2.2*dt);
   {let b=0;for(const k of kettles)if(k.fire||k.done)b=Math.max(b,(.10+.26*(k.done?.7:k.heat))*Math.exp(-Math.hypot(g.x-k.x,g.y-k.y)/7));G.loopVol.boil=b;const F=G.fallsAt;G.loopVol.fall=g.y<-20||g.y>30?0:Math.max(G.falls.on?0:.42*Math.exp(-Math.abs(g.x-F.x)/9),.10*Math.exp(-Math.abs(g.x-9.8)/5),.10*Math.exp(-Math.abs(g.x+27.6)/4));}
   // The stairs of ice on the cold side: once she has been up them, they stay.
   if(g.y>30&&!G.ride?.on&&!G.trip){const y=g.y-60;if(g.ground)G.stoodY=y;
