@@ -98,7 +98,7 @@ const STEP={
    if(G.trip||now||!G.live||g.rib||!(g.ground||g.air<.1)||X.peek.t>0)return;
    for(const [k,r] of [['pip',2.3],['blaze',2.1],['splash',1.9],['frost',1.7]])if(ID[k].post&&OPEN[k]()&&by(k,g,r)){
      // Two dragons under the owl's eye are one too many, even when one of them is made of ice.
-     if(k==='frost'&&X.iceWatched()){if(S.wary>0)return;S.wary=3;const f=G.cowls().find(f=>f.post==='ice');G.cowlAlarm(f,null);g.vx=6;g.vy=5;g.ground=false;g.stun=.35;G.after(2.6,()=>say('icetwo'));return;}
+     if(k==='frost'&&X.iceWatched()){if(S.wary>0)return;S.wary=3;G.cowlAlarm(G.cowls().find(f=>f.post==='ice'));g.vx=6;g.vy=5;g.ground=false;g.stun=.35;G.after(2.6,()=>say('icetwo'));return;}
      found(k,g);return;}
    if(G.doneN()===3&&Math.abs(g.x-G.moonAt.x)<3.6&&g.y>24.6&&g.ground){if(TOP5()===5){g.vx=0;cine('light',()=>go('flight'));}else say('notall');}},
  flight(dt,g){if(G.ride.over&&!now){G.ride.over=false;cine('fall',()=>go('dock'));}},
@@ -121,7 +121,7 @@ const SAY={wait:'The next part is still loading. One moment.',seeds:'You found e
 const LINE={
  start:'I’m in. Now, where would a long green dragon hide?',h_owl:'Good evening, owl. Only me. Just one.',h_paper:'Five paper dragons. And one of them is breathing.',paper:'Nope. That one really is paper.',paper2:'Hee hee? Paper doesn’t giggle.',
  'found-lucky':'One friend found, four to go. And nobody look like a dragon!',gates:'Three wind gates keep the wind out of the town. If we open them all, it can carry the lanterns up.',
- 'see-owl':'It counts dragons. One paper lantern is fine. Two, and it rings the alarm.',two:'It counted two! Hide!',king:'Shh! Nobody move.',
+ 'see-owl':'When it looks up, stand still! Then we’re only lanterns.',two:'It counted two! Hide!',king:'Shh! Nobody move.',
  h_shut:'The bun kitchen is shut. And that red rope goes all the way up into the clouds.',h_wheel:'A wheel that waits for the wind. Lucky, that’s you!',shutter:'Listen! Something is rolling open, down in the market.',h_buns:'Mmm, buns. Wait. Since when are buns pink?',
  h_stove:'Somebody is snoring in that stove. You can’t wake Blaze with a whisper.',h_flue:'The tea house chimney. It goes straight down to the stove.',stove:'Whoosh! Good morning, Blaze!',
  h_statue:'What a good statue. It isn’t even breathing. Oh no. It isn’t even breathing!',h_valve:'Somebody turned the water off down here. That pipe goes up to the garden fountain!',valve:'There! Now the fountain has real water again. And somebody can stop pretending.',
@@ -135,7 +135,7 @@ const LINE={
  h_lift:'A lantern as big as a cottage. It only needs a flame, and it will carry us.',liftlit:'Quick, jump on the board!',smother:{pip:'The moths sat on it! Rude.',lor:'The moths put it out. Somebody has to chase them off.'},
  boat:{spl:'A paper boat. Dude. Who’s the captain?',lor:'It floats! A little wind, and off we go.'},stairs:{spl:'Down where the boats go. My kind of street.',lor:'Steps, right under the street.'},h_moon:'There it is. The Moon Gate.',
  quiet:'It’s so quiet.',
- fly_go:'Hold on tight, everybody!',fly_rings:'Through the rings! Every ring wakes a street!',fly_blaze:'Blaze, light the carp!',fly_splash:{spl:'Awning’s on fire! I got this, dude!'},fly_pip:{pip:'My turn! Big bubble!'},fly_frost:{fro:'Leave the drums to me.'},fly_moths:'Moths! Blow, Lucky!',fly_duck:'Duck!',fly_hit:'Ouch! Sorry! Sorry!',fly_sing:'They’re singing! The whole town is singing!',fly_far:{pip:'Do you think somebody can see us? Somebody far away?'}};
+ fly_go:'Hold on tight, everybody!',fly_again:'Once more, Lucky! Mind the lanterns on your back!',fly_rings:'Through the rings! Every ring wakes a street!',fly_blaze:'Blaze, light the carp!',fly_splash:{spl:'Awning’s on fire! I got this, dude!'},fly_pip:{pip:'My turn! Big bubble!'},fly_frost:{fro:'Leave the drums to me.'},fly_moths:'Moths! Blow, Lucky!',fly_duck:'Duck!',fly_hit:'Ouch! Sorry! Sorry!',fly_sing:'They’re singing! The whole town is singing!',fly_far:{pip:'Do you think somebody can see us? Somebody far away?'}};
 S.table=LINE;const PIPS=LINE;
 // Who says it now, what, and which recording that is.
 const voiceOf=k=>{const l=LINE[k];if(!l)return null;if(typeof l==='string')return ['lor',l,k];const P={pip:PIP,spl:SPLASH,fro:FROST};for(const w in l)if(w==='lor'||!P[w].post)return [w,l[w],k+(w==='lor'?'':'_'+w)];return null;};
@@ -168,14 +168,14 @@ const near={};const riddle=dt=>{const g=G.girl,at=(k,on,gentle=4,brave=12)=>{nea
   at('h_stove',BLAZE.post&&!was.stove&&near2(-1,TOP,g,3.2),.8,3);at('h_flue',BLAZE.post&&!was.stove&&near2(-1,13.55,g,3.6),1.0,5);at('h_statue',SPLASH.post&&!was.valve&&near2(37.35,.55,g,2.8),.6,2);at('h_valve',!was.valve&&near2(39.6,-9.22,g,2.6),.8,4);
   at('h_ice',FROST.post&&near2(37.2,22.48,g,3.2),1.0,3);at('h_lamps',!was.roofs&&near2(-54.5,15.5,g,4.6),1.6,5);at('h_bowl',!was.attic&&near2(-20.5,12.06,g,4),1.6,5);at('h_carp',!was.tunnels&&near2(37,-9.2,g,4.4),2.4,7);at('h_lift',!BLAZE.post&&G.liftS.some(q=>!(q.fire>0)&&near2(q.x,q.y0,g,2.8)),1.2,5);
   at('h_moon',G.doneN()<3&&near2(5,25.24,g,7),.6,1.4);};
-const tipE=$('tip'),castE=document.querySelector('#pads [data-k=cast]');tipE?.addEventListener('pointerdown',e=>{const k=tipE.dataset.k;if(!tipE.classList.contains('on'))return;e.preventDefault();e.stopPropagation();if(k==='q'){if(hinted>=0)G.choose(hinted);}else G.press1?.(k==='x'?'cast':'pip');});let tipK='';const WORD=['Bubble','Freeze','Fire','Water','Wind'];const tipStep=()=>{if(!tipE)return;const g=G.girl;let k='',x=0,y=0,word='';const w=G.wantNow(),front=w>=0&&G.who===w&&!(G.team[w].away>0)&&!G.team[w].act,q=G.girl.rib?null:G.flood?.rib;
+const tipE=$('tip'),castE=document.querySelector('#pads [data-k=cast]'),jumpE=document.querySelector('#pads [data-k=jump]');tipE?.addEventListener('pointerdown',e=>{const k=tipE.dataset.k;if(!tipE.classList.contains('on'))return;e.preventDefault();e.stopPropagation();if(k==='q'){if(hinted>=0)G.choose(hinted);}else G.press1?.(k==='x'?'cast':k==='j'?'jump':'pip');});let tipK='';const WORD=['Bubble','Freeze','Fire','Water','Wind'];const tipStep=()=>{if(!tipE)return;const g=G.girl;let k='',x=0,y=0,word='';const w=G.wantNow(),front=w>=0&&G.who===w&&!(G.team[w].away>0)&&!G.team[w].act,q=G.girl.rib?null:G.flood?.rib;
   if(G.live&&!G.trip&&!now&&S.ph!=='title'&&!(X.peek.t>0)){
     const h=G.handAt(g);if(h){k='x';x=h.x;y=h.y+2.5;word=h.word;}
     else if(front&&(w!==1||G.ride?.on||G.aim('frost',g))){k='e';x=g.x;y=g.y+2.9;word=WORD[w];}
     else if(hinted>=0&&!(G.chose&&!G.D.soft)){k='q';x=g.x;y=g.y+2.9;word=(body.contains('touch')?'Tap ':'Choose ')+G.team[hinted].name;}
-    else if(q){k='x';x=q.pos.x;y=q.pos.y+1.05;word='Swing';}}
+    else if(q){k='j';x=q.pos.x;y=q.pos.y+1.05;word='Swing';}}
   if(k){V3.set(x,y,0).project(G.cam);const px=clamp((V3.x+1)/2*innerWidth,Math.max(76,innerWidth*.08),innerWidth-Math.max(76,innerWidth*.08)-(innerWidth>innerHeight&&(1-V3.y)/2<.2?110:0));let Y=clamp((1-V3.y)/2,.10,.84)*innerHeight;tipE.style.transform=`translate(${px.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-50%)`;const id=k+word;if(id!==tipK){tipK=id;tipE.dataset.k=k;tipE.querySelector('b').textContent=word;}tipE.classList.add('on');}else if(tipK){tipK='';tipE.classList.remove('on');}
-  {const c=castE&&(k==='x'?word:'Swing');if(castE&&castE.textContent!==c)castE.textContent=c;}body.toggle('swing',!!q||k==='x');body.toggle('press',k==='e');};
+  {const c=k==='x'?word:'';if(castE&&castE.textContent!==c)castE.textContent=c;}{const j=k==='j'?'Swing':'Jump';if(jumpE&&jumpE.textContent!==j)jumpE.textContent=j;}body.toggle('hand',k==='x');body.toggle('swing',k==='j');body.toggle('press',k==='e');};
 
 const lampsStep=g=>{if(!G.live||G.trip||!g.ground||G.hushed||G.ride?.on)return;const r=G.D.soft?1.8:.95;for(const q of G.lamps)if(q.post&&Math.abs(q.x-g.x)<r&&Math.abs(q.y-g.y)<.7){if(!q.on&&!q.coming){G.light(q);tone('star',.34,.9);G.burst({x:q.pos.x,y:q.pos.y,z:.1},18);}G.check={x:q.x,y:g.y};}};
 let saveT=0;G.levelStep=(dt,time,g)=>{if(!now){S.t+=dt;if(G.live&&S.ph!=='title')G.tally.t+=dt;}if(G.focus&&(G.focus.t-=dt)<=0)G.focus=null;

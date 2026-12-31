@@ -2,8 +2,8 @@
 (function(G){
 'use strict';
 const {U,damp,clamp}=G;let ac=null,buf={},wg=null,sheet=null,last={},cur=null;const S=.5;
-const one=['breeze','wings','spray','bubble','pop','wand','star','float','leap','splash','watercall','waterrise','jet','wind','steam','fire','swoop','gears','clank','owl','wheel','icebreath','frost','icebridge','icefree','boil','fall','flood','sea','cheer','snap','ram','roar','gateburst','kingcall','land','gate','giggle1','giggle2','giggle3','paper','alarm','rain','flywind','choir','firework'];
-const loops={};G.loopVol={boil:0,fall:0,flood:0,sea:0,rain:0,flywind:0};                         // sounds that go on as long as she is near them
+const one=['breeze','wings','spray','bubble','pop','wand','star','float','leap','splash','watercall','waterrise','jet','wind','steam','fire','swoop','gears','clank','owl','wheel','icebreath','frost','icebridge','icefree','boil','waterfall','lostall','flood','sea','cheer','snap','ram','roar','gateburst','kingcall','land','gate','clink','drum','singers',...['pip','frost','blaze','splash','lucky'].flatMap(d=>[1,2,3].map(i=>d+i)),'paper','alarm','rain','flywind','choir','firework'];
+const loops={};G.loopVol={boil:0,waterfall:0,singers:0,flood:0,sea:0,rain:0,flywind:0};                         // sounds that go on as long as she is near them
 const MUSIC=G.MUSIC={};                                            // name -> {file, vol}
 const tracks={};G.want='';
 const wake=G.wake=()=>{if(ac){if(ac.state!=='running')ac.resume();return;}try{ac=new AudioContext();}catch{return;}
@@ -20,10 +20,10 @@ G.mute=false;G.volM=G.volM??1;G.volS=G.volS??1;
 // While a film or a menu is on, the world holds its breath.
 G.quiet=on=>{G.hush=on;for(const n in tracks){if(on)tracks[n].pause();}if(ac)ac.out.gain.setTargetAtTime(on?0:.85*G.volS,ac.currentTime,on?.10:.35);};
 // Each friend giggles in its own voice.
-G.giggle=(p,v)=>{const n='giggle'+(1+Math.floor(Math.random()*3));G.sfx(buf[n]?n:'bubble',.5*v,[1.12,.95,.86,1,1.24][p.i]*(buf[n]?1:1.7),v<.45?1300:0);};
+G.giggle=(p,v)=>{const n=p.id+(1+Math.floor(Math.random()*3));G.sfx(buf[n]?n:'bubble',.55*v,(buf[n]?1:1.7)*G.rnd(.96,1.05),v<.45?1500:0);};
 // Pip talks: one line at a time, and the music steps back for her.
 let vo=null;const lines={};G.voice=k=>{const f='v-'+k+'.mp3',id=G.voiceN=(G.voiceN||0)+1;if(!ac||ac.state!=='running'||G.hush||G.mute)return;(lines[k]=lines[k]||G.raw(f).then(b=>ac.decodeAudioData(b.buffer))).then(b=>{if(id!==G.voiceN||G.hush)return;if(vo)try{vo.g.gain.setTargetAtTime(0,ac.currentTime,.04);}catch{}const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=.95;s.connect(g).connect(ac.out);s.start();vo={s,g};G.talk=b.duration;}).catch(()=>{});};
-G.soundStep=dt=>{G.talk=Math.max(0,(G.talk||0)-dt);G.duckV=damp(G.duckV??1,G.talk>0?.42:1,5,dt);for(const n in loops)loops[n].gain.value=damp(loops[n].gain.value,G.mute?0:G.loopVol[n],3,dt);if(wg)wg.gain.value=(.13+U.uGust.value*.38)*(G.here?.def.under?.25:G.here?.def.id==='top'?1.6:1);if(!ac)return;if(!G.hush&&Math.abs(ac.outV-G.volS)>.001){ac.outV=G.volS;ac.out.gain.setTargetAtTime(.85*G.volS,ac.currentTime,.1);}const w=G.mute?'':G.want;if(w&&!tracks[w])track(w);
+G.soundStep=dt=>{G.talk=Math.max(0,(G.talk||0)-dt);G.duckV=damp(G.duckV??1,(G.talk>0?.42:1)*(1-.92*Math.min(1,(G.nearSong||0)*1.3)),5,dt);for(const n in loops)loops[n].gain.value=damp(loops[n].gain.value,G.mute?0:G.loopVol[n],3,dt);if(wg)wg.gain.value=(.13+U.uGust.value*.38)*(G.here?.def.under?.25:G.here?.def.id==='top'?1.6:1);if(!ac)return;if(!G.hush&&Math.abs(ac.outV-G.volS)>.001){ac.outV=G.volS;ac.out.gain.setTargetAtTime(.85*G.volS,ac.currentTime,.1);}const w=G.mute?'':G.want;if(w&&!tracks[w])track(w);
   for(const n in tracks){const a=tracks[n],on=n===w;a.k=damp(a.k,on?1:0,on?1.1:1.9,dt);const v=clamp(a.k*(MUSIC[n].vol??.3)*(G.duckV??1)*G.volM,0,1);if(Math.abs(a.volume-v)>.004)a.volume=v;if(on&&a.paused&&a.src&&!G.hush&&ac.state==='running')a.play().catch(()=>{});else if(!on&&a.k<.01&&!a.paused){a.pause();if(MUSIC[n].again)a.currentTime=0;}}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const n in tracks)tracks[n].pause();ac?.suspend();}else ac?.resume();});
 G.sound={get ac(){return ac;},tracks,buf,get sheet(){return sheet;}};

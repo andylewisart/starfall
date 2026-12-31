@@ -22,7 +22,7 @@ for(const p of N)for(const q of N){if(p===q)continue;const g=gap(p,q),up=q.y-p.y
   else if(p.k==='g'&&q.k==='lift'){if(Math.abs(p.y-q.y)<2.4&&g<3)link(p,q,5+g,{fire:true});}
   else if(p.k==='lift'&&q.k==='g'){if(q.y>p.y+1&&q.y<p.s1+2.3&&g<3.7)link(p,q,4+(q.y-p.y)/1.9+g,q.y<p.y1+2.3?{}:{soft:true});}
   else if(p.k==='g'&&q.k==='water'){if(g<2.5&&p.y>q.y&&!solid(p,q))link(p,q,(under(p,q)?26:6)+g,under(p,q)?{well:true}:{});}
-  else if(p.k==='water'&&q.k==='g'){if(up<4.7&&up>-1&&g<1.9)link(p,q,3+g+Math.max(0,1.7-(q.b-q.a)*.5)*2);}
+  else if(p.k==='water'&&q.k==='g'){if(up<2.6&&up>-1&&g<1.9)link(p,q,3+g+Math.max(0,1.7-(q.b-q.a)*.5)*2);}
   else if(p.k==='water'&&q.k==='moon'){if(up<5&&up>0&&g<1)link(p,q,14+g);}}
 const on=(x,y)=>{let b=null;for(const p of N)if(p.k==='g'&&x>p.a-.3&&x<p.b+.3&&Math.abs(p.y-y)<.35&&(!b||p.y>b.y))b=p;return b;};
 for(const [a,b] of ST){const p=on(a.x,a.y),q=on(b.x,b.y);if(p&&q)link(p,q,8,{stair:a});}

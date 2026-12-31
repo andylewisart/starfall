@@ -63,6 +63,11 @@ const boatAim=(id,g,C)=>{for(const q of boats){if(q.off>0)continue;if(id==='luck
 
 // ---- Doorways with steps between the street and the boat tunnels --------------------------------------------------------------------------------------------
 for(const s of G.stairs)for(const [me,to,word] of [[s.up,s.down,'Down'],[s.down,s.up,'Up']])hands.push({x:me.x,y:me.y,r:1.0,on:()=>placeIn(me.place),word,go(g){if(!placeIn(to.place)){say('wait');return;}tone('leap',.2,.8);G.trip={k:'go',t:0,to:{x:to.x,y:to.y,face:to.x<me.x?-1:1},then(){done('stairs');}};}});
+// ---- The festival drum. She beats it: the lanterns swing, and whatever is made of brass stands still and listens ----------------------------------
+const dr=G.drumAt,drum=G.drum={t:9,m:null};hands.push({x:dr.x+.35,y:dr.y,r:.8,on:()=>!!drum.m&&drum.t>.35,word:'Drum',go(g){drum.t=0;drum.n=(drum.n||0)+1;tone('drum',.9,[1,.94,1.06][drum.n%3]);G.shake=Math.max(G.shake||0,.16);G.buzz?.(160,.5,.8);U.uGust.value=Math.max(U.uGust.value,.42);
+  for(const l of G.lamps)if(Math.hypot(l.x-dr.x,l.y-dr.y)<22)l.v+=(l.x>dr.x?1:-1)*1.6;for(let i=0;i<14;i++){const a=rnd(-.9,.9);G.soft(dr.x+1+Math.cos(a)*.3,dr.y+1+Math.sin(a)*.6,2.2*Math.cos(a),1.6*Math.sin(a),.10,.6,rnd(.5,.9),.32);}
+  G.hark?.(dr.x,dr.y);done('drum');}});
+const drumStep=dt=>{if(!drum.m)return;drum.t+=dt;const k=Math.exp(-drum.t*7)*Math.sin(drum.t*46)*.035;drum.m.scale.set(1+k,1-k*.6,1);};
 // Until the tunnels are there, nobody falls into them.
 G.floaters.push({kind:'wood',at:x=>x>G.well.a-.1&&x<G.well.b+.1&&!(placeIn('tun3')&&placeIn('tun4'))?S:null,span:()=>[G.well.a,G.well.b]});
 
@@ -117,7 +122,7 @@ const PEOPLE={dock:[['folk-old',59.3,.6,1.70,1]]};
 G.thingsBuild=async(sc,id)=>{G.scene=scene=sc;await G.elemsBuild(sc,id);const p=G.placeOf(id);if(id==='gate')await G.loadTx(['gems']);
   const L=G.lifts.filter(q=>q.place===id),B=G.boats.filter(q=>q.place===id),F=G.folk.filter(q=>q.place===id),H=PEOPLE[id]||[];
   const need=[...(L.length?['skylift','skylift-lit']:[]),...(B.length?['paperboat']:[]),...F.flatMap(q=>['hush','joyful'].flatMap(k=>['foe-'+k+(q.g||''),'foe-'+k+(q.g||'')+'-m'])),...H.map(h=>h[0])];if(need.length)await G.loadTx(need);
-  for(const q of L)liftBuild(p,q);for(const q of B)boatBuild(p,q);for(const q of F)folkBuild(p,q);for(const h of H)personBuild(h[0],p,...h.slice(1));
+  for(const q of L)liftBuild(p,q);for(const q of B)boatBuild(p,q);for(const q of F)folkBuild(p,q);if(id==='market'){await G.loadTx(['drum4']);drum.m=prop('drum4',p,dr.x,dr.y-.03,dr.w,2.3);}for(const h of H)personBuild(h[0],p,...h.slice(1));
   await G.foesBuild(sc,id);seedsFor(id);G.story?.built(id);bounds(id);G.hud();};
 // The world is as wide as what has arrived, in the street and in the tunnels.
 const ROW={0:['gate','market','bridge','tea','garden','dock'],'-1':['tun1','tun2','tun3','tun4']},FAR={top:G.bounds.top.x1,topM:G.bounds.top.max,low:G.bounds.low.x1,lowM:G.bounds.low.max};
@@ -135,8 +140,8 @@ G.thingsSet=s=>{Object.assign(was,s);G.waveAll();for(const q of folk){q.up=G.fes
 G.tk={prop,op,puffs,drops,ring,rope,plank,near,placeIn,team,done,say,pairBuild,personBuild,finds,hands,was,still,gateN};
 G.thingStep=(dt,time,g)=>{trip(dt,g);if(G.unveil>0&&!G.trip){G.unveil-=dt;G.veil=Math.max(0,G.unveil/.8-.1);}else if(!G.trip&&G.veil>0)G.veil=Math.max(0,G.veil-2.2*dt);G.filmLight.cut.value.set(-999,0,1.6);
   G.elemsStep(dt,time,g);waveStep(dt,g);rainStep(dt,g);if(G.ride?.on){G.ribbonDraw(dt,time,g);return;}
-  stepSeeds(dt,time,g);liftStep(dt,time,g);boatStep(dt,time,g);folkStep(dt,time,g);stillStep(time,g);findStep(dt,time,g);lairStep();G.foeStep(dt,time,g);G.floodStep(dt,time,g);G.ribbonDraw(dt,time,g);
-  const low=g.y<-4.5;U.uIn.value=damp(U.uIn.value,low?.75:0,2,dt);G.loopVol.fall=damp(G.loopVol.fall||0,G.here?.def.id==='icehall'?.16:0,2,dt);
+  stepSeeds(dt,time,g);drumStep(dt);liftStep(dt,time,g);boatStep(dt,time,g);folkStep(dt,time,g);stillStep(time,g);findStep(dt,time,g);lairStep();G.foeStep(dt,time,g);G.floodStep(dt,time,g);G.ribbonDraw(dt,time,g);
+  const low=g.y<-4.5;U.uIn.value=damp(U.uIn.value,low?.75:0,2,dt);{let d=99;for(const q of folk)if(q.k>.5)d=Math.min(d,Math.hypot(q.x-g.x,(q.y-g.y)*1.5));const v=G.hushed||G.ride?.on?0:clamp(1-(d-2.5)/15,0,1);G.nearSong=v;G.loopVol.singers=.85*v*v;}G.loopVol.waterfall=damp(G.loopVol.waterfall||0,G.here?.def.id==='icehall'?.16:0,2,dt);
   // A gust now and then, stronger the more gates are open.
   if(!low&&rnd()<dt*(.05+.05*gateN()))U.uGust.value=Math.max(U.uGust.value,.10+.08*gateN());};
 })(window.W);

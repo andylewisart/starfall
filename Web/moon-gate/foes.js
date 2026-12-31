@@ -102,7 +102,7 @@ K.cowl={make(f){const pl=G.placeOf(f.place);f.act=actor('cowl',pl,2.6);f.s='busy
    const g=new T.BufferGeometry(),n=8,p=[],uv=[],e=[],ix=[];for(let i=0;i<=n;i++){const k=i/n*2-1;p.push(0,0,0,0,0,0);uv.push(0,0,1,0);e.push(k,k);if(i<n)ix.push(i*2,i*2+1,i*2+3,i*2,i*2+3,i*2+2);}g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('e',new T.Float32BufferAttribute(e,1));g.setIndex(ix);
    f.beam=new T.Mesh(g,beamMat(pl));f.beam.frustumCulled=false;f.beam.renderOrder=4.2;scene.add(f.beam);f.eye=G.spr(0xffc860,1.2,0,2.7);},
  times:()=>G.D.soft?[6.4,2.9]:[4.0,4.4],
- alarm(f,p){const g=G.girl;f.s='shoo';f.t=0;f.red=1;f.told=false;sfx('alarm',.6,1);sfx('owl',.6,1.25);sfx('clank',.35,1.7);G.shake=.35;G.buzz?.(320,.6,.6);tally.hits++;if(p&&!p.post&&!(p.away>0)){G.scare(p,g,Math.sign(g.x-f.x)||1,G.D.away);if(G.who===p.i){const n=[1,2,3,4].map(k=>(G.who+k)%5).find(i=>!(G.team[i].away>0)&&!G.team[i].post);if(n!==undefined){G.choose(n,true);G.standIn=n;G.wish=p.i;}}}G.say('two');G.did?.('counted');},
+ alarm(f){const g=G.girl;f.s='shoo';f.t=0;f.red=1;f.told=false;f.n=0;sfx('alarm',.6,1);sfx('owl',.6,1.25);sfx('clank',.35,1.7);G.shake=.35;G.buzz?.(320,.6,.6);tally.hits++;{const free=G.team.filter(p=>!p.post&&!(p.away>0)),stay=free.includes(G.team[G.who])?G.team[G.who]:free[0];for(const p of free)if(p!==stay)G.scare(p,g,Math.sign(g.x-f.x)||1,G.D.away);if(stay&&G.who!==stay.i)G.choose(stay.i,true);}G.say('two');G.did?.('counted');},
  leave(f){if(f.s==='gone')return;f.s='gone';f.t=0;f.stool.visible=true;f.act.u.fx.value.w=0;f.bird=f.bird||actor('owl',G.placeOf(f.place),3.4);f.bird.go('fly');f.bx=f.x;f.by=f.y+1.5;sfx('owl',.5,1.35);sfx('wings',.4,1.2);for(let i=0;i<10;i++)G.spark(f.x+rnd(-.5,.5),f.y+rnd(1,2),.1,rnd(-1.6,1.6),rnd(.2,2),[1.5,1.0,.4],rnd(.5,1),-2,1);},
  step(f,dt,g,time){f.t+=dt;f.blind=Math.max(0,(f.blind||0)-dt);const S=f.s,[TB,TW]=K.cowl.times();let clip='turn',want=0;const TURN=1.1;
   if(S!=='gone'&&!f.post&&G.fest(f.x,f.y)>.6)K.cowl.leave(f);
@@ -111,25 +111,29 @@ K.cowl={make(f){const pl=G.placeOf(f.place);f.act=actor('cowl',pl,2.6);f.s='busy
   else if(S==='turn'){f.ft=Math.min(14,f.t/TURN*14);if(f.t>=TURN){f.s='watch';f.t=0;}}
   else if(S==='watch'){f.ft=14;want=1;clip='watch';if(f.t>TW||f.blind>0){f.s='back';f.t=0;}}
   else if(S==='back'){f.ft=Math.max(0,14-f.t/TURN*14);if(f.t>=TURN){f.s='busy';f.t=0;}}
-  else if(S==='shoo'){clip='shoo';want=1;f.ft=0;if(f.t>2.4){f.s='busy';f.t=0;}}
+  else if(S==='shoo'){clip='shoo';want=1;f.ft=0;if(f.t>2.4){f.s='watch';f.t=0;}}
   else if(S==='ice'){f.ft=f.ft||0;if(f.t>f.life){iceOut(f);f.s='busy';f.t=0;}}
   // Lucky spins the stool: it looks the other way until it has found out.
   f.spin=Math.max(0,(f.spin||0)-dt);f.away=Math.max(0,(f.away||0)-dt);if(f.away<=0&&f.face!==f.dir&&f.s!=='ice'&&f.s!=='watch'&&f.spin<=0){f.spin=.5;f.to=f.dir;}if(f.spin>0&&f.spin<.25&&f.to){f.face=f.to;f.to=0;}
-  const sees=f.s==='watch'&&!(f.spin>0)&&cowlSees(f,g)&&!G.finished;f.sees=sees;if(sees){G.watched=f;if(!G.seenCowl){G.seenCowl=true;G.did?.('see-owl');}}
+  const sees=f.s==='watch'&&!(f.spin>0)&&cowlSees(f,g)&&!G.finished;f.sees=sees;if(sees)G.watched=f;
   f.red=damp(f.red,f.s==='shoo'?1:0,f.s==='shoo'?14:3,dt);const fx=f.act.u.fx.value;fx.set(f.red*.35,f.ice||0,f.blind>0?.35:0,1);f.act.go(clip);const Q=f.act.M.clips[clip];if(clip==='turn'){f.act.t=f.ft;f.act.pose(f.x,f.y,f.face,0,0,0);}else f.act.pose(f.x,f.y,f.face,f.s==='shoo'?Math.sin(f.t*31)*.012:0,dt,1);
   if(f.spin>0){const k=Math.cos((.5-f.spin)/.5*PI*3);f.act.m.scale.x=(f.face||1)*(Math.abs(k)*.85+.15);}f.act.shade(f.x,f.y,f.y,1.6);f.act.s.position.x=f.x+f.face*.3;drawIce(f,dt);
   if(f.s!=='ice'&&onTop(f,.55,1.55)){spring(f,1.55,11.8);sfx('clank',.3,1.7);}
-  f.bk=damp(f.bk||0,want&&!(f.spin>0)?1:0,want?6:12,dt);const bm=f.beam,ey=[f.x+f.face*.12,f.y+1.52];bm.visible=f.bk>.02;f.eye.visible=f.bk>.02;f.eye.position.set(...ey,.05);f.eye.material.opacity=.42*f.bk;f.eye.material.color.setRGB(1,.78-.5*f.red,.38-.3*f.red);
-  if(bm.visible){const at=bm.geometry.attributes.position,uv=bm.geometry.attributes.uv,n=at.count/2,a0=f.face>0?-.10:PI+.10;for(let i=0;i<n;i++){const a=a0+(i/(n-1)*2-1)*.21,L=reach(ey[0],ey[1],a,SEE);at.setXYZ(i*2,ey[0],ey[1],0);at.setXYZ(i*2+1,ey[0]+Math.cos(a)*L,ey[1]+Math.sin(a)*L,0);uv.setX(i*2+1,L/SEE);}at.needsUpdate=uv.needsUpdate=true;bm.material.uniforms.a.value=f.bk*(sees?.80:.56);bm.material.uniforms.c.value.setRGB(1,.68-.5*f.red,.26-.2*f.red);G.glows.push({x:ey[0]+f.face*3,y:ey[1]-.3,k:.35*f.bk,c:f.red>.5?0xff6030:0xffc870,m:1.6,pr:1});}},
+  f.bk=damp(f.bk||0,want&&!(f.spin>0)?1:0,want?6:12,dt);const bm=f.beam,ey=[f.x+f.face*.12,f.y+1.52];bm.visible=f.bk>.02;f.eye.visible=f.bk>.02;f.eye.position.set(...ey,.05);f.eye.material.opacity=.42*f.bk;{const c=Math.max(f.red,f.n||0);f.eye.material.color.setRGB(1,.78-.5*c,.38-.3*c);}if(!f.sees)f.n=0;
+  if(bm.visible){const at=bm.geometry.attributes.position,uv=bm.geometry.attributes.uv,n=at.count/2,a0=f.face>0?-.10:PI+.10;for(let i=0;i<n;i++){const a=a0+(i/(n-1)*2-1)*.21,L=reach(ey[0],ey[1],a,SEE);at.setXYZ(i*2,ey[0],ey[1],0);at.setXYZ(i*2+1,ey[0]+Math.cos(a)*L,ey[1]+Math.sin(a)*L,0);uv.setX(i*2+1,L/SEE);}at.needsUpdate=uv.needsUpdate=true;bm.material.uniforms.a.value=f.bk*(sees?.80:.56);{const c=Math.max(f.red,(f.n||0)*.85);bm.material.uniforms.c.value.setRGB(1,.68-.5*c,.26-.2*c);}G.glows.push({x:ey[0]+f.face*3,y:ey[1]-.3,k:.35*f.bk,c:f.red>.5?0xff6030:0xffc870,m:1.6,pr:1});}},
  can:f=>f.s!=='ice'&&f.s!=='gone',
  aim:{frost:f=>K.cowl.can(f)&&[f.x,f.y+1.1,-1.4,()=>{iceIn(f,9*G.D.ice);G.say('icecowl');}],blaze:f=>f.s==='ice'?[f.x,f.y+1.1,.2,()=>{f.life=f.t+.1;}]:K.cowl.can(f)&&[f.x,f.y+1.1,-.4,()=>{f.s='shoo';f.t=.6;f.red=1;sfx('owl',.45,1.4);G.say('hotcowl');}],
   splash:f=>K.cowl.can(f)&&[f.x,f.y+1.1,-1.0,()=>{f.blind=12;if(f.s==='watch'){f.s='back';f.t=0;}for(let i=0;i<14;i++)G.drop(f.x+rnd(-.5,.5),f.y+1.9,rnd(-1.4,1.4),rnd(.4,2),rnd(.5,1.1));G.say('wetcowl');}],
   lucky:f=>K.cowl.can(f)&&[f.x,f.y+1.1,-1.2,d=>{f.spin=.5;f.to=Math.sign(f.x-G.girl.x)||d;f.away=G.D.soft?16:9;if(f.s==='watch'&&f.to===f.face)f.to=f.face;sfx('gears',.4,1.5);G.say('spincowl');}]}};
 G.cowls=()=>foes.filter(f=>f.kind==='cowl');G.cowlLeave=f=>K.cowl.leave(f);G.cowlAlarm=(f,p)=>K.cowl.alarm(f,p);
 // What the counting owl gets to see: one paper lantern in her hand, and nobody else. Whoever calls a second friend then has two.
-const dis={};let disW=-1,disT=0;const DW={pip:.60,frost:.60,blaze:.60,splash:.60,lucky:.62};
-const disStep=(dt,g)=>{const w=G.watched,on=!!w&&!G.ride?.on;if(on){if(disT>.25&&disW>=0&&disW!==G.who&&!(G.team[disW].away>0)){const f=w;K.cowl.alarm(f,G.team[G.who]);G.watched=null;disT=0;disW=-1;return;}disW=G.who;disT+=dt;}else{disT=0;disW=-1;}
-  for(const p of G.team){const front=p===G.team[G.who],hide=on&&!p.post&&!(p.away>0);p.tuck=damp(p.tuck||0,hide&&!front?1:0,hide?11:7,dt);const lamp=hide&&front&&!p.act&&!p.blow;p.dis=damp(p.dis||0,lamp?1:0,lamp?9:12,dt);if(lamp&&!p.disOn){p.disOn=true;sfx('paper',.4,1.1);for(let i=0;i<8;i++)G.spark(p.x,p.y,.1,rnd(-1.4,1.4),rnd(-1,1.4),[1.3,1.1,.7],rnd(.3,.6),0,2);}else if(!lamp&&p.dis<.3)p.disOn=false;
+const dis={},DW={pip:.60,frost:.60,blaze:.60,splash:.60,lucky:.62};let disW=-1,cnt=0,tick=0;
+// It counts whatever moves. As long as she stands still they hang there like lanterns; with one dragon she may walk on.
+const disStep=(dt,g)=>{const w=G.watched,on=!!w&&!G.ride?.on&&!G.finished,free=G.team.filter(p=>!p.post&&!(p.away>0)).length,still=Math.abs(g.vx)<.7&&g.ground&&!g.rib&&!G.team[G.who].act&&!G.team[G.who].blow,ok=still||free<2;
+  if(on&&free>1&&!G.seenCowl){G.seenCowl=true;G.did?.('see-owl');}
+  if(on&&G.live&&(!ok||disW>=0&&disW!==G.who)){cnt+=disW>=0&&disW!==G.who?9:dt;if(cnt>tick){tick+=G.D.count*.34;sfx('clink',.5,1.1+cnt/G.D.count*.5);}w.n=clamp(cnt/G.D.count,0,1);if(cnt>=G.D.count){cnt=tick=0;disW=-1;K.cowl.alarm(w);G.watched=null;return;}}else{cnt=Math.max(0,cnt-dt*.8);if(!cnt)tick=0;if(w)w.n=clamp(cnt/G.D.count,0,1);}
+  disW=on?G.who:-1;G.hushStill=on&&free>1;
+  for(const p of G.team){const front=p===G.team[G.who],hide=on&&ok&&!p.post&&!(p.away>0);p.tuck=damp(p.tuck||0,hide&&!front?1:0,hide?11:7,dt);const lamp=hide&&front&&!p.act&&!p.blow;p.dis=damp(p.dis||0,lamp?1:0,lamp?9:12,dt);if(lamp&&!p.disOn){p.disOn=true;sfx('paper',.4,1.1);for(let i=0;i<8;i++)G.spark(p.x,p.y,.1,rnd(-1.4,1.4),rnd(-1,1.4),[1.3,1.1,.7],rnd(.3,.6),0,2);}else if(!lamp&&p.dis<.3)p.disOn=false;
     let m=dis[p.id];if(p.dis>.03&&!m&&tx['dis-'+p.id]){const t=tx['dis-'+p.id],w=DW[p.id];m=dis[p.id]=G.cut(t,[0,0,1,1],w,w*t.h/t.w,G.placeOf(G.places[0].id),3.3);m.material.uniforms.glow.value=.16;}if(!m)continue;m.visible=p.dis>.03;if(!m.visible)continue;const k=p.dis;m.scale.set(k*g.face,k,1);m.rotation.z=-g.vx*.03+.05*Math.sin(G.time()*2.1);m.position.set(p.x,p.y-.16,.05);G.glows.push({x:p.x,y:p.y,k:.35*k,c:new T.Color(p.c).getHex(),m:1.8,pr:1});}
   G.watched=null;};
 
@@ -146,6 +150,7 @@ K.heron={make(f){f.act=actor('heron',G.placeOf(f.place),2.9);f.s='walk';f.face=1
   else if(f.s==='peck'){clip='peck';const F=24/G.D.near*.0+(G.D.soft?.62:1);rate=F;const at=.46/F;if(f.t-dt<at&&f.t>=at){const bx=f.x+f.face*1.75;if(f.q){if(!f.q.dead)G.popBubble(f.q);f.q=null;f.rest=1.8;G.say('heronpop');}else if(f.l){f.l.on=false;sfx('steam',.2,1.5);for(let i=0;i<6;i++)G.soft(f.l.pos.x+rnd(-.2,.2),f.l.pos.y+rnd(0,.3),rnd(-.2,.2),rnd(.4,1),.1,.4,.9,.4);f.l=null;f.rest=1.2;}else{sfx('clank',.35,1.2);if(!G.trip&&Math.abs(g.x-bx)<1.05&&g.y<f.y+1.5&&g.y>f.y-.8&&(g.x-f.x)*f.face>.1)G.hurt(f.face,'heron');}}
     if(f.t>18/24/F+.15){f.s='walk';f.rest=Math.max(f.rest,G.D.soft?1.6:.7);f.l=null;}}
   else if(f.s==='hot'){f.face=f.t<.05?(Math.sign(f.x-g.x)||f.face):f.face;const w=move(f.face*5.2);if(w||f.x<f.a-.5&&f.face<0||f.x>f.b+.5&&f.face>0)f.face=-f.face;rate=3.4;rot=Math.sin(time*26)*.03;if(rnd()<dt*26)G.soft(f.x+f.face*.9,f.y+2,rnd(-.4,.4),rnd(.6,1.4),.12,.5,rnd(.7,1.1),.4,.4,.2);if(f.t>3.6){f.s='walk';f.rest=1.2;sfx('steam',.3,1.2);}}
+  else if(f.s==='hark'){f.v=0;rate=0;rot=Math.sin(f.t*2.4)*.045;if(f.t>(G.D.soft?9:6)){f.s='walk';f.rest=1;}}
   else if(f.s==='spin'){f.v=damp(f.v,0,2.4,dt);move(f.v);rate=2;f.face=Math.floor(f.t*7)%2?1:-1;if(f.t>1.5){f.s='walk';f.rest=2;f.face=f.sd||1;}}
   else if(f.s==='ice'){f.v=0;if(f.t>f.life){iceOut(f);f.s='walk';f.rest=1.1;}}
   if(f.s!=='ice'&&onTop(f,.72,1.85)){spring(f,1.85,12.4);sfx('clank',.3,1.6);f.rest=1.4;if(f.s==='peck'){f.s='walk';}}
@@ -155,6 +160,8 @@ K.heron={make(f){f.act=actor('heron',G.placeOf(f.place),2.9);f.s='walk';f.face=1
   splash:f=>f.s!=='ice'&&[f.x,f.y+1.6,-1.2,()=>{f.wet=11;f.rest=Math.max(f.rest,1.4);if(f.s!=='walk')f.s='walk';for(let i=0;i<14;i++)G.drop(f.x+rnd(-.7,.7),f.y+2.2,rnd(-1.5,1.5),rnd(.5,2.4),rnd(.5,1.1));G.say('wetheron');}],
   lucky:f=>f.s!=='ice'&&[f.x,f.y+1.4,-1.2,d=>{f.s='spin';f.t=0;f.v=d*6;f.sd=d;sfx('gears',.35,1.6);}]}};
 
+// The great drum: a brass heron lifts its head, turns to the sound and forgets its beak for a while.
+G.hark=(x,y)=>{for(const f of foes)if(f.kind==='heron'&&f.s!=='ice'&&Math.abs(f.x-x)<16&&Math.abs(f.y-y)<5){f.s='hark';f.t=0;f.v=0;f.q=f.l=null;f.face=Math.sign(x-f.x)||1;}};
 // ---- All of them ------------------------------------------------------------------------------------------------------------------------------
 G.foesBuild=async(sc,id)=>{scene=sc;const L=G.foeSpots.filter(s=>s.place===id);if(!L.length)return;const cw=L.some(s=>s.kind==='cowl');await G.loadTx(['iceblock',...new Set(L.flatMap(s=>['foe-'+s.kind,'foe-'+s.kind+'-m'])),...(cw?['stool','foe-owl','foe-owl-m',...G.WHO.map(w=>'dis-'+w.id)]:[])]);for(const s of L){const f={n:foes.length%3,...s,y0:s.y,t:0,ice:0,v:0};K[s.kind].make(f);foes.push(f);if(G.girl)K[s.kind].step(f,1/60,G.girl,0);}};
 G.foeStep=(dt,time,g)=>{g.inv=G.live?Math.max(0,(g.inv||0)-dt):1;const here=G.here?.def.id,none=G.foesOff||G.ride?.on;for(const f of foes){const on=!none&&(f.place===here||Math.abs(f.y-g.y)<14&&Math.abs(f.x-g.x)<13);if(on!==f.seen){f.seen=on;for(const m of [f.act.m,f.act.s,f.im,f.beam,f.eye,f.g,f.stool,f.bird?.m])if(m&&!on)m.visible=false;}if(on)K[f.kind].step(f,dt,g,time);}disStep(dt,g);};
@@ -164,7 +171,7 @@ G.foesHome=()=>{for(const f of foes){if(f.q){f.q.foe=null;f.q=null;}if(f.kind===
 // ---- What a hit costs -----------------------------------------------------------------------------------------------------------------------------
 // The dragon in front takes fright and is gone for a while. No hearts, no game over: with all five gone she is back at the last lantern.
 const tally=G.tally={hits:0,falls:0,lost:0,t:0};
-const lose=G.lose=()=>{tally.lost++;G.trip={k:'lost',t:0};sfx('fall',.4,1);G.say('lost-dragons');};
+const lose=G.lose=()=>{tally.lost++;G.trip={k:'lost',t:0};sfx('lostall',.5,1);G.say('lost-dragons');};
 G.singe=(dir,x)=>{const g=G.girl;if(g.inv>0||G.trip||!G.live)return;g.inv=.9;g.stun=.22;g.vx=dir*5.2;g.vy=5.4;g.y+=.03;g.ground=false;g.air=.2;g.floating=false;g.floatT=0;g.held=false;g.cast=0;g.bounced=.3;g.red=1;if(G.FM){G.FM.next='hop';G.FM.s='idle';}sfx('steam',.4,1.7);sfx('leap',.3,.8);G.buzz?.(160,.5,.4);G.shake=.25;for(let i=0;i<12;i++)G.spark(x+rnd(-.3,.3),g.y+rnd(.2,1),.2,dir*rnd(0,2.4),rnd(.6,3),[2.,.9,.3],rnd(.3,.7),0,2.5);G.say('hotbowl');};
 G.hurt=(dir,why)=>{const g=G.girl;const free=g.inv>0;if((free&&why!=='coal')||G.trip||G.finished)return false;g.inv=1.8;g.stun=.36;why==='coal'?tally.falls++:tally.hits++;g.vx=dir*6;g.vy=6.6;g.y+=.03;g.ground=false;g.air=.2;g.floating=false;g.floatT=0;g.auto=0;g.held=false;g.go=false;g.cast=0;g.bounced=.3;g.red=1;if(G.FM){G.FM.next='hop';G.FM.s='idle';}
   sfx('swoop',.30,1.7);sfx('leap',.35,.62);G.buzz?.(260,.7,.6);G.shake=.6;for(let i=0;i<14;i++){const a=i/14*6.28;G.spark(g.x,g.y+.9,.2,Math.cos(a)*2.6,Math.sin(a)*2.6,[2.,.9,.5],rnd(.3,.6),0,2.5);}

@@ -39,7 +39,7 @@ G.scare=(p,g,d,T)=>{if(p.blow?.q)p.blow.q.held=false;p.blow=null;p.act=null;p.tr
 // Still at its lonely job: it stays there, and looks round when she comes.
 const atPost=(p,g,dt,time)=>{p.mood='post';p.fear=0;const [x,y]=p.post,d=Math.hypot(g.x-x,g.y-y);
   // Hidden, and trying hard not to giggle.
-  if(p.lair){p.gig=(p.gig??rnd(1,3))-dt;if(p.gig<0)p.gig=rnd(1.6,3.4);const s=p.gig<.45?Math.sin(time*42)*.035:0;fly(p,x+s,y+(p.id==='splash'?Math.sin(time*1.3)*.05:0),60,14,dt);p.face=p.id==='lucky'?1:Math.sign(g.x-p.x)||1;p.trick=0;return;}
+  if(p.lair){p.gig=(p.gig??rnd(1,3))-dt;if(p.gig<0)p.gig=rnd(4,8);const s=p.gig<.45?Math.sin(time*42)*.035:0;fly(p,x+s,y+(p.id==='splash'?Math.sin(time*1.3)*.05:0),60,14,dt);p.face=p.id==='lucky'?1:Math.sign(g.x-p.x)||1;p.trick=0;return;}
 fly(p,x+Math.sin(time*.7+p.ph)*.28,y+Math.sin(time*1.1+p.ph)*.12,16,6,dt);p.face=d<7?(Math.sign(g.x-p.x)||1):Math.sin(time*.31+p.ph*3)>0?1:-1;if(d<5&&!p.tag&&rnd()<dt*.7&&!(p.trick>0))p.trick=1.15;p.trick=Math.max(0,p.trick-dt);};
 const flee=(p,dt)=>{p.away-=dt;p.fear=1;p.mood='away';fly(p,p.x+clamp(p.ax-p.x,-5,5),p.y+clamp(p.ay-p.y,-4,4),14,4.6,dt);if(Math.abs(p.vx)>.75)p.face=Math.sign(p.vx);};
 const stepLead=(p,g,dt,time,hit)=>{if(p.post){atPost(p,g,dt,time);return;}if(p.away>0){flee(p,dt);return;}const king=G.K.t>.6;p.fear=damp(p.fear,king?1:0,king?4:.9,dt);p.trick=Math.max(0,p.trick-dt);p.nearT-=dt;p.call=Math.max(0,(p.call||0)-dt*1.6);
@@ -80,12 +80,13 @@ const posePip=(p,dt)=>{const F=p.film,w=F.M.clips,m=p.m;if(!F.now.c)F.go('fly',0
 const poseOther=(p,dt)=>{const F=p.film,m=p.m,w=F.M.clips;if(!F.now.c)F.go('fly',(p.ph*13)%60,0);const want=p.face||1,a=p.act;
   if(a&&m.a!==a&&w.power){m.a=a;if(!a.down||p.id==='lucky'){if(m.s==='turn'||m.face!==a.f)m.face=a.f;m.s='power';F.go('power',a.down?w.power.t[Math.max(0,w.power.at-1)]:0,.07);}}
   if(m.s==='power'){const at=w.power.t[w.power.at];F.run(dt,F.now.t<at?Math.max(30,at/.17):F.now.t<w.power.t[w.power.end]?52:64);if(a&&a.f!==m.face)m.face=a.f;if(F.now.t>=w.power.t[w.power.n-1]-.5){m.s='fly';F.go('fly',0,.10);}}
+  else if(m.s==='roll'){F.run(dt,p.id==='lucky'?60:52);if(a||p.fear>.6||F.now.t>=w.roll.t[w.roll.n-1]-.5){m.s='fly';F.go('fly',0,.10);}}
   else if(m.s==='turn'){if(F.run(dt,w.turn.rate||70)||F.now.t>=w.turn.t[w.turn.n-1]-.5){m.face=-m.face;m.s='fly';F.go('fly',0,.09);}}
-  else{F.run(dt,24*((p.id==='lucky'?1.05:.92)+p.fear*.6+Math.max(0,p.vy)*.16+Math.abs(p.vx)*.05));m.wt=want!==m.face?(m.wt||0)+dt:0;if(m.wt>.16){m.wt=0;if(w.turn){m.s='turn';F.go('turn',0,.09);}else m.face=want;}}};
+  else{F.run(dt,24*((p.id==='lucky'?1.05:.92)+p.fear*.6+Math.max(0,p.vy)*.16+Math.abs(p.vx)*.05));m.wt=want!==m.face?(m.wt||0)+dt:0;if(m.wt>.16){m.wt=0;if(w.turn){m.s='turn';F.go('turn',0,.09);}else m.face=want;}else if(p.trick>.9&&w.roll){m.s='roll';F.go('roll',0,.09);}}};
 G.teamPose=(dt,girl,time)=>{const L=lead();team.forEach((p,n)=>{const F=p.film;if(!F)return;(p.id==='pip'?posePip:poseOther)(p,dt);F.u.blow.value=U.uGust.value*22-p.vx*1.5;F.u.unit.value=F.M.unit*p.k*(1-.9*(p.tuck||0));
-    const dx=(p.x-girl.x)/.62,over=p.mood==='hide'||p.mood==='act'||p!==L?0:.70*Math.exp(-dx*dx)*clamp(1-(p.y-girl.y-1.35)/.8,0,1);p.over=damp(p.over||0,over,14,dt);const hop=p.trick>0&&p.m.s!=='loop'?Math.sin(p.trick/1.15*PI)*.5:0;
+    const dx=(p.x-girl.x)/.62,over=p.mood==='hide'||p.mood==='act'||p!==L?0:.70*Math.exp(-dx*dx)*clamp(1-(p.y-girl.y-1.35)/.8,0,1);p.over=damp(p.over||0,over,14,dt);const hop=0;
     F.put(p.x,p.y+p.over+hop,p.z,p.m.face,dt,p!==L);const lk=p.act?.to,aim=lk&&p.act.t<.7?clamp(Math.atan2(lk.y-p.y,Math.abs(lk.x-p.x)+.4),-.7,.7)*sstep(.05,.18,p.act.t)*(1-sstep(.55,.75,p.act.t)):0;p.tilt=damp(p.tilt||0,p.act?.down?-1.15:aim,18,dt);
-    F.o.rotation.z=clamp(p.vy*.06,-.22,.22)*p.m.face-clamp(p.vx*.03,-.14,.14)+p.tilt*p.m.face+(p.trick>0&&p.id!=='pip'&&p.m.s!=='power'?-p.m.face*sstep(0,1,1-p.trick/1.15)*PI*2:0);F.o.renderOrder=p.order||(p.lair?2.35:p===L||p.mood==='act'?3.02:2.7+n*.01);if(p.gone||p.tuck>.9||p.dis>.5){F.o.visible=false;if(F.shadow)F.shadow.visible=false;}else F.o.visible=true;});if(G.ride?.on)G.ride.after?.(team,dt);};
+    F.o.rotation.z=clamp(p.vy*.06,-.22,.22)*p.m.face-clamp(p.vx*.03,-.14,.14)+p.tilt*p.m.face;F.o.renderOrder=p.order||(p.lair?2.35:p===L||p.mood==='act'?3.02:2.7+n*.01);if(p.gone||p.tuck>.9||p.dis>.5){F.o.visible=false;if(F.shadow)F.shadow.visible=false;}else F.o.visible=true;});if(G.ride?.on)G.ride.after?.(team,dt);};
 })(window.W);
 // The picker: five faces, and what the one in front can do.
 (function(G){

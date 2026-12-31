@@ -4,7 +4,7 @@
 const TOP=1.15,HY=-90,TY=200;Object.assign(G,{LOW:TOP,TOP,HY,TY});G.XW=36;G.YH=14.4;
 // ---- Gentle or brave ----------------------------------------------------------------------------------------------------
 // away: how long a frightened dragon stays away. see: how quick an owl is. moth, hot, ice: how long things last. ram: how fast the heron strides. slide: how fast the flight goes.
-G.MODES={gentle:{away:4,pace:.62,near:.22,far:.55,coyote:.17,buf:.22,float:5.2,see:1.35,dive:7.6,rest:5,hint:.45,swing:.7,ice:1.7,ram:.62,moth:4,hot:2.3,slide:.86,look:1.45,soft:true},brave:{away:9,pace:1.0,near:.48,far:.85,coyote:.10,buf:.13,float:3.6,see:.62,dive:10.5,rest:2.6,hint:1,swing:.4,ice:1,ram:1,moth:1,hot:1,slide:1.05,look:1}};
+G.MODES={gentle:{away:8,count:.95,luck:5,pace:.62,near:.22,far:.55,coyote:.17,buf:.22,float:5.2,see:1.35,dive:7.6,rest:5,hint:.45,swing:.7,ice:1.7,ram:.62,moth:4,hot:2.3,slide:.86,look:1.45,soft:true},brave:{away:14,count:.5,luck:3,pace:1.0,near:.48,far:.85,coyote:.10,buf:.13,float:3.6,see:.62,dive:10.5,rest:2.6,hint:1,swing:.4,ice:1,ram:1,moth:1,hot:1,slide:1.05,look:1}};
 G.mode='gentle';Object.defineProperty(G,'D',{get:()=>G.MODES[G.mode]});
 // ---- Places. Each has its own painting; `own` and `yo` say which part of the world it draws. Neighbours share a strip that is the same in both. ----
 // Four storeys: the boat tunnels, the streets on the water, the houses and roofs, and what stands above the roofs. Six wide.
@@ -108,7 +108,7 @@ G.paper=[-76.72,-75.92,-75.12,-74.32,-73.52].map((x,i)=>({x,y:3.50,w:.62,real:i=
 G.shutAt={x:-51.2,y:1.18,w:9.86,h:4.70};G.trayAt={x:-49.6,y:2.76,w:3.0};G.wheelW={x:-82.94,y:28.83,w:3.16};
 G.stoveAt={x:-1.11,y:1.46,w:2.12};G.flueAt={x:-1.0,y:13.5,w:1.34};G.statueAt={x:37.35,y:.55,w:1.10};G.valveAt={x:39.6,y:-9.22,w:1.45};G.iceAt={x:39.45,y:22.48,w:1.0};
 // The three wind gates: middle and size of the ring, and what holds each one shut.
-G.windGates=[{id:'roofs',place:'roofs',x:-54.64,y:17.62,r:1.50,R:2.2},{id:'attic',place:'attic',x:-34.62,y:16.86,r:1.50,R:2.0},{id:'tunnels',place:'tun4',x:43.62,y:-7.55,r:1.48,R:2.0}];
+G.windGates=[{id:'roofs',place:'roofs',x:-54.71,y:17.37,r:1.57,R:2.2},{id:'attic',place:'attic',x:-34.62,y:16.94,r:1.50,R:2.0},{id:'tunnels',place:'tun4',x:43.61,y:-7.61,r:1.455,R:2.0}];
 G.oilAt=[{x:-58.0,y:15.52},{x:-50.9,y:15.52}];G.bowlAt={x:-19.9,y:12.06,w:1.05};G.screenAt={x0:-24.0,x1:-16.45,y0:12.35,y1:15.65};G.carpAt={x:35.62,y0:-14.9,y1:-10.3,w:1.9,hook:-5.5};
 G.moonAt={x:5.0,y:28.86,r:2.95,R:4.25};
 // Doorways with steps between the street and the tunnels.
@@ -117,13 +117,15 @@ G.stairs=[{id:'market',up:{place:'market',x:-43.68,y:-.14},down:{place:'tun1',x:
 G.lifts=[{id:'tea',place:'tea',x:15.4,y0:1.15,y1:20.4,a:12.6,b:17.0,w:2.5},{id:'loft',place:'loft',x:-88.9,y0:3.0,y1:13.6,soft1:24.9,a:-91.4,b:-86.6,w:2.5},{id:'garden',place:'garden',x:43.7,y0:.1,y1:9.6,a:41.6,b:46.4,w:2.5}];
 // Folded boats. They lie on the water; wind pushes them along.
 G.boats=[{id:'canal',place:'bridge',x:-41.0,a:-41.6,b:-14.6,w:2.6},{id:'pond',place:'garden',x:27.4,a:26.9,b:43.4,w:2.6},{id:'tun',place:'tun3',x:-12.8,a:-13.6,b:21.6,w:2.6}];
-G.isle={x:72.93,y:13.6,w:20.3,knot:[78.6,11.42],post:[70.1,1.55]};
+G.isle={x:72.93,y:13.6,w:20.3,knot:[78.6,11.42],post:[70.42,1.50]};
+// The festival drum on the market square: everybody listens to it, the brass heron too.
+G.drumAt={x:-59.4,y:S,w:2.0};G.silkAt={x:-37.3,y:19.78};
 G.folk=[{place:'market',x:-66.2,y:S},{place:'bridge',x:-27.1,y:3.9,g:2},{place:'garden',x:47.7,y:1.36,g:3}];
 // Things that only stand about: picture, x, foot, width, order, mirrored, [left, right, bottom, top] of what is seen of it.
-G.decor={pagoda:[['hill-a',-57,12.3,31,-.4]],moon:[['hill-a',4.5,12.0,41,-.4,1]],icehall:[['hill-b',56,14.0,31,-.4]],loft:[['tower',-76.46,16.35,4.5,1.6,0,[-999,999,18.62,999]]],
+G.decor={pagoda:[['hill-b',-57,8.2,30,-.4,1]],moon:[['hill-b',4.5,6.6,38,-.4,1]],icehall:[['hill-b',54.2,6.2,32.4,-.4]],loft:[['tower',-76.46,16.35,4.5,1.6,0,[-999,999,18.62,999]]],
  // the heads of the stairs, and what the people keep on their roofs and have hidden under the town
- market:[['stairhead',-43.68,-.14,1.78]],tea:[['stairhead',22.9,2.35,2.15]],tun1:[['parade4',-64.4,-8.5,2.7]],tun2:[['bench4',-39.1,-9.45,1.9]],tun3:[['drum4',-7.0,-9.05,1.9],['crate4',9.0,-8.1,1.75]],
- attic:[['silks4',-37.3,19.78,3.3],['moonseat4',-20.4,19.78,2.9]],terrace:[['doves4',49.5,10.6,1.55]],roofs:[['pots4',-45.1,11.72,2.0]]};
+ tun2:[['bench4',-39.1,-9.45,1.9]],tun3:[['crate4',9.0,-8.1,1.75]],
+ terrace:[['doves4',49.5,10.6,1.55]],roofs:[['pots4',-45.1,11.72,2.0]]};
 // Moths come in twos.
 const twice=L=>L.flatMap(f=>f.kind==='moth'?[{...f,n:0},{...f,x:f.x+1.1,y:f.y+.5,n:1}]:[f]);
 G.foeSpots=twice([{kind:'heron',place:'market',x:-61,y:S,a:-68.5,b:-57.4},{kind:'heron',place:'tea',x:4,y:S,a:-4.0,b:7.4},{kind:'heron',place:'dock',x:64,y:.6,a:57.6,b:73.4},{kind:'heron',place:'terrace',x:41,y:13.7,a:37.8,b:44.7},

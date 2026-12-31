@@ -7,7 +7,7 @@ const NL=G.NL=9;                                                    // small lig
 G.scr={value:new T.Vector2(1600,900)};G.lit={value:null};
 // What every painted surface needs. Each place has its own set; the characters use the set of the place they are in.
 const V4=(...a)=>new T.Vector4(...a),shared={Rp:{value:null},Wv:{value:[0,1,2].map(()=>V4(0,-99,0,0))},rain:{value:0},uH:{value:null},wk:{value:V4(0,-99,-9,0)},Fl:{value:Array.from({length:NL},()=>V4(0,-99,.4,0))},Fc:{value:Array.from({length:NL},()=>new T.Color(0))}};
-const mural=()=>({dz:{value:new T.Vector2(-900,-901)},br:{value:0},A:{value:null},Dk:{value:null},Gl:{value:null},Mk:{value:null},Zk:{value:null},V0:{value:null},V1:{value:null},vk:{value:new T.Vector3(0,0,0)},wr:{value:V4(0,0,1,1)},wf:{value:V4(0,1,1,99)},ra:{value:V4(0,0,1,1)},wq:{value:V4(0,0,0,0)},rb:{value:V4(0,0,1,1)},wet:{value:V4(6.1,-.2,-9,0)},MB:{value:V4(-13,9,XW,YH)},under:{value:0},own:{value:new T.Vector2(-99,99)},yo:{value:new T.Vector2(-99,99)},pool:{value:V4(999,1000,0,-1)},Lp:{value:Array.from({length:10},()=>V4(0,-99,1,0))},...shared});
+const mural=()=>({dz:{value:new T.Vector2(-900,-901)},br:{value:0},A:{value:null},Dk:{value:null},Gl:{value:null},Mk:{value:null},Zk:{value:null},Cl:{value:null},Wk:{value:null},V0:{value:null},V1:{value:null},vk:{value:new T.Vector3(0,0,0)},wr:{value:V4(0,0,1,1)},wf:{value:V4(0,1,1,99)},ra:{value:V4(0,0,1,1)},wq:{value:V4(0,0,0,0)},rb:{value:V4(0,0,1,1)},wet:{value:V4(6.1,-.2,-9,0)},MB:{value:V4(-13,9,XW,YH)},under:{value:0},own:{value:new T.Vector2(-99,99)},yo:{value:new T.Vector2(-99,99)},pool:{value:V4(999,1000,0,-1)},Lp:{value:Array.from({length:10},()=>V4(0,-99,1,0))},...shared});
 const M=G.mural=mural();
 const LOOK=G.LOOK=G.COMMON+G.NOISE+`
 #ifdef VTX
@@ -15,7 +15,7 @@ const LOOK=G.LOOK=G.COMMON+G.NOISE+`
 #else
 #define TX(s,u,b) texture2D(s,u,b)
 #endif
-uniform sampler2D A,Gl,Mk,Zk,Rp;uniform float uEve,rain;uniform vec4 Wv[3];uniform sampler2D uH;uniform vec3 vk;uniform vec4 wf,wr,ra,wq,rb,wet,pool,MB,wk,Lp[10],Fl[${NL}];uniform vec3 Fc[${NL}];uniform float under,br;uniform vec2 dz;
+uniform sampler2D A,Gl,Mk,Zk,Rp,Cl,Wk;uniform float uEve,rain;uniform vec4 Wv[3];uniform sampler2D uH;uniform vec3 vk;uniform vec4 wf,wr,ra,wq,rb,wet,pool,MB,wk,Lp[10],Fl[${NL}];uniform vec3 Fc[${NL}];uniform float under,br;uniform vec2 dz;
   vec2 muv(vec2 P){return vec2((P.x-MB.x)/MB.z,1.-(MB.y-P.y)/MB.w);}
   vec3 lin(vec3 c){return pow(max(c,0.),vec3(2.2));}
   float soft(vec2 p){return noise(p)*.62+noise(p*2.17+4.3)*.38;}
@@ -30,8 +30,8 @@ uniform sampler2D A,Gl,Mk,Zk,Rp;uniform float uEve,rain;uniform vec4 Wv[3];unifo
   float rip(vec2 q){float t=mod(uT*9.,42.),i=floor(t);return mix(ripc(q,i),ripc(q,mod(i+1.,42.)),t-i)-.5;}
   vec3 lamps(vec2 P){vec3 g=vec3(0.);for(int i=0;i<10;i++){vec2 d=(P-Lp[i].xy)*vec2(1.,1.12);float w=Lp[i].w,e=exp(-dot(d,d)/(Lp[i].z*Lp[i].z));g+=w<0.?vec3(.16,.62,2.7)*(-w*e):vec3(w*e);}return g;}
   // The picture at P in the light of this moment. sharp: 1 for the mural itself.
-  vec4 look(vec2 P,vec2 uv,vec4 m,float bias){vec3 dk,gw;
-    vec4 a=TX(A,uv,bias);vec3 raw=a.rgb,L=TX(Gl,uv,bias).rgb;float wm=m.r,f=fest(P),k=gone(P);
+  vec4 lookA(vec4 a,vec2 P,vec2 uv,vec4 m,float bias){vec3 dk,gw;
+    vec3 raw=a.rgb,L=TX(Gl,uv,bias).rgb;float wm=m.r,f=fest(P),k=gone(P);
     // Water: the painted colours lie still, the filmed ripples bend them sideways. Wider the nearer it is.
     float wh=0.;if(wm>.02){float dp=clamp((wf.x-P.y)/5.2,0.,1.);vec2 q=vec2(P.x/11.3,dp);wh=rip(q);vec2 o=vec2(wh*(.35+1.25*dp)/36.,wh*.05*dp);float ok=texture2D(Mk,uv+o).r;vec3 b=TX(A,uv+o,bias+.5).rgb;b*=1.+wh*(1.5+.8*dp);b+=vec3(.10,.17,.36)*smoothstep(.10,.34,wh)*(.35+.65*dp);
       // The lanterns above lie in it as long trembling streaks.
@@ -47,7 +47,13 @@ uniform sampler2D A,Gl,Mk,Zk,Rp;uniform float uEve,rain;uniform vec4 Wv[3];unifo
     // Her star and the sparks: small lights that move. The painted depth tells which way each part faces.
     vec3 al=day/(dot(day,vec3(.3,.6,.1))+.30);vec2 e=vec2(.0022,.0052);float dx=texture2D(Mk,uv+vec2(e.x,0.)).b-texture2D(Mk,uv-vec2(e.x,0.)).b,dy=texture2D(Mk,uv+vec2(0.,e.y)).b-texture2D(Mk,uv-vec2(0.,e.y)).b;vec3 n=normalize(vec3(-dx*7.,-dy*7.,1.));
     for(int i=0;i<${NL};i++){if(Fl[i].w<.004)continue;vec3 l=vec3(Fl[i].xy-P,Fl[i].z);float d2=dot(l,l);c+=al*Fc[i]*Fl[i].w*max(dot(n,normalize(l)),0.)/(.30+d2*1.5)*smoothstep(16.,4.,d2);}
-    return vec4(c,a.a);}`;
+    return vec4(c,a.a);}
+  vec4 look(vec2 P,vec2 uv,vec4 m,float bias){return lookA(TX(A,uv,bias),P,uv,m,bias);}
+  // Wind: gusts travel along the street, every strand answers a little later and in its own way. What she brushes past swings after her.
+  vec2 plantWind(vec2 P,float k){float g=uGust,gu=noise(vec2(P.x*.28-uT*(.50+g*1.9),P.y*.10+uT*.05)),lean=g*(.22+gu*1.15),ph=noise(vec2(P.x*.75,P.y*.22+7.))*5.;
+    float x=lean*.20+(sin(uT*1.15+ph+P.x*.35)*.62+sin(uT*2.05+ph*1.7)*.38)*(.042+.030*gu+.045*lean)+sin(uT*(6.2+2.*gu)+ph*2.3+P.y*3.1)*.016*lean;
+    float y=-abs(x)*.22+sin(uT*1.6+ph*1.3+P.x*.9)*.010;
+    vec2 d=P-uGirl.xy-vec2(0.,.55);x+=sign(uGirl.z+.0001)*.17*exp(-dot(d,d)*1.7)*min(1.,abs(uGirl.z)*.35);vec2 e=P-uPip.xy;x+=e.x*exp(-dot(e,e)*3.)*.20;return vec2(x,y)*k;}`;
 const LOOKV=G.LOOKV='#define VTX\n'+LOOK;
 const uni=(m=M)=>({...U,...m});
 
@@ -101,36 +107,20 @@ G.build=async(scene,quality)=>{
   G.sailStep=()=>{};
   // ---- The places ------------------------------------------------------------------------------------
   const board=add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({...pre,uniforms:{lit:G.lit},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D lit;varying vec2 v;void main(){gl_FragColor=texture2D(lit,v);}'})),0);
-  // Outlines of small sprays of leaves, for the wind to move.
-  const sprays=(()=>{const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,512,512);x.fillStyle='#fff';x.filter='blur(1.1px)';let s=11;const r=(a,b)=>{s=(s*16807)%2147483647;return a+(b-a)*s/2147483647;};
-    for(let j=0;j<4;j++)for(let i=0;i<4;i++){const n=4+Math.floor(r(0,4)),a0=r(0,6.28);for(let k=0;k<n;k++){const a=a0+k/n*6.28+r(-.3,.3),l=r(30,54),w=l*r(.24,.36);x.save();x.translate(i*128+64+Math.cos(a)*7,j*128+64+Math.sin(a)*7);x.rotate(a);x.beginPath();x.moveTo(0,0);x.bezierCurveTo(l*.25,-w,l*.7,-w*.9,l,0);x.bezierCurveTo(l*.7,w*.9,l*.25,w,0,0);x.fill();x.restore();}}
-    const k=new T.CanvasTexture(c);k.colorSpace=T.NoColorSpace;k.anisotropy=4;return k;})();
   const mk1=midPart(MID[0]);const read=(tx,w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.translate(0,h);x.scale(1,-1);x.drawImage(tx.image,0,0,w,h);return x.getImageData(0,0,w,h).data;};
   const small=G.small,tiles=G.tiles=[];
   G.addPlace=async def=>{
     const XW=def.w||G.XW,YH=def.h||G.YH,m=mural(),q={def,m,vids:[],grass:[],lc:0,x0:def.x0,x1:def.x0+XW,y1:def.y1,y0:def.y1-YH};m.MB.value.set(def.x0,def.y1,XW,YH);m.under.value=def.dim;m.yo.value.set(...def.yo);m.own.value.set(def.own[0],def.alone||def.own[1]);m.wet.value.w={painted:0,plain:1}[def.light];m.br.value=0;m.wf.value.x=def.wt??-99;
-    const im={},src=q.src={},get=async(k,n,linear)=>{const b=await G.raw(n);src[k]=[n,b,{linear}];return im[k]=await G.tex(n,{linear,src:b});};await Promise.all([['A',small&&!document.getElementById('a:'+def.art)?def.art+'-s':def.art],['Gl',def.art+'-l']].map(([k,n])=>get(k,n,false)));await Promise.all([get('Mk',def.art+'-m',true),get('Zk',def.art+'-z',true)]);im.Zk.generateMipmaps=false;im.Zk.minFilter=T.LinearFilter;
+    const im={},src=q.src={},get=async(k,n,linear)=>{const b=await G.raw(n);src[k]=[n,b,{linear}];return im[k]=await G.tex(n,{linear,src:b});};await Promise.all([['A',small&&!document.getElementById('a:'+def.art)?def.art+'-s':def.art],['Gl',def.art+'-l']].map(([k,n])=>get(k,n,false)));await Promise.all([get('Mk',def.art+'-m',true),get('Zk',def.art+'-z',true),get('Cl',def.art+'-c',false),get('Wk',def.art+'-w',true)]);im.Zk.generateMipmaps=false;im.Zk.minFilter=T.LinearFilter;
     for(const k in im)m[k].value=im[k];q.im=im;
-    // The picture, standing in gentle relief. It holds still: only separate leaves move, below.
+    // The picture, standing in gentle relief. Its plants and cloths move in the wind.
     const near=q.near=add(new T.Mesh(new T.PlaneGeometry(XW,YH,quality<1?120:240,quality<1?48:96),new T.ShaderMaterial({...pre,uniforms:uni(m),
       vertexShader:LOOKV+`varying vec2 vUv,vP;void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xy;vWp=w.xyz;w.z=relief(uv);gl_Position=projectionMatrix*viewMatrix*w;}`,
-      fragmentShader:LOOK+`uniform vec2 own,yo;varying vec2 vUv,vP;void main(){const float Q=${def.tower?'.75':'0.'};if(vP.x<own.x||vP.x>=own.y||vP.y<yo.x-Q||vP.y>=yo.y+Q)discard;vec4 m=texture2D(Mk,vUv);vec4 c=look(vP,vUv,m,-.35);if(c.a<.004)discard;float f=Q>0.?smoothstep(-Q*.8,Q*.8,vP.y-yo.x+(noise(vP*vec2(.8,1.6))-.5)*.7):1.;gl_FragColor=vec4(c.rgb,1.)*c.a*f;}`})),0,nearS);near.position.set(def.x0+XW/2,def.y1-YH/2,0);
-    // Leaves and blossom: small sprays cut from the picture itself, each swinging stiffly on its own stalk.
-    {const w=360,h=144,mk=read(im.Mk,w,h),al=read(im.A,w,h),at=(D,i,j,c)=>i<0||j<0||i>=w||j>=h?0:D[(j*w+i)*4+c]/255,P=[],R=[],st=quality<1?.24:.165;
-      for(let y=.1;y<YH-.1;y+=st)for(let x=.1;x<XW-.1;x+=st){const X=x+rnd(-.5,.5)*st,Y=y+rnd(-.5,.5)*st,i=Math.floor(X/XW*w),j=Math.floor(Y/YH*h),s=at(mk,i,j,1);if(at(al,i,j,3)<.5||rnd()>s*1.35-.12)continue;
-        if(def.y1-Y<def.yo[0]||def.y1-Y>def.yo[1])continue;const e=8,down=at(al,i,j+e,3)*(1-at(mk,i,j+e,1)),up=at(al,i,j-e,3)*(1-at(mk,i,j-e,1));P.push(def.x0+X,def.y1-Y,rnd(.20,.36)*(.75+.4*s),down>up+.15?-1:1);R.push(rnd(0,6.28),rnd(),Math.floor(rnd(0,16)),Math.min(1,s*1.5));}
-      const n=P.length/4,g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);g.setAttribute('at',new T.InstancedBufferAttribute(new Float32Array(P),4));g.setAttribute('bt',new T.InstancedBufferAttribute(new Float32Array(R),4));g.instanceCount=n;q.sprays=n;
-      q.leaves=add(new T.Mesh(g,new T.ShaderMaterial({...pre,uniforms:{...uni(m),lit:G.lit,sp:{value:sprays}},vertexShader:LOOKV+`attribute vec4 at,bt;uniform vec2 own;varying vec2 vS;varying vec4 vR;varying float vK;void main(){
-        vec2 c=at.xy;float s=at.z,ph=bt.x;vec2 L=position.xy*s;
-        // Gusts travel along; every spray answers a little late and in its own way.
-        float g=uGust,gu=noise(vec2(c.x*.30-uT*(.55+g*2.2),c.y*.22+uT*.05)),lean=g*(.25+gu*1.1);
-        float a=(sin(uT*1.55+ph)*.6+sin(uT*2.7+ph*1.7)*.4)*(.055+.05*gu)+lean*.42+sin(uT*(8.+4.*bt.y)+ph)*.075*lean;a*=at.w*-1.*-1.;
-        vec2 pv=vec2(0.,at.w*s*1.1),rest=c+L,p=L-pv;float C=cos(a),S=sin(a);p=vec2(C*p.x-S*p.y,S*p.x+C*p.y)+pv;
-        vec2 o=vec2(lean*.055+sin(uT*.9+c.x*.8+c.y*.5)*.010,sin(uT*1.3+ph)*.006);
-        {vec2 d=c-uGirl.xy-vec2(0.,.45);o.x+=sign(d.x+.001)*.10*exp(-dot(d,d)*2.6)*min(1.,abs(uGirl.z)*.4);vec2 e=c-uPip.xy;o+=e*exp(-dot(e,e)*3.)*.14*(1.+.4*sin(uT*17.+ph));}
-        p+=o*bt.w;vec2 uv=muv(rest);float z=relief(muv(c));vR=projectionMatrix*viewMatrix*vec4(rest,z,1.);vK=1.+clamp(a*at.w,-.3,.3)*.55;
-        float cell=bt.z;vS=(vec2(mod(cell,4.),floor(cell/4.))+position.xy*.5+.5)/4.;vWp=vec3(c,0.);gl_Position=projectionMatrix*viewMatrix*vec4(c+p,z,1.);if(c.x<own.x-.12||c.x>=own.y+.12)gl_Position=vec4(2.,2.,2.,1.);}`,
-        fragmentShader:'uniform sampler2D lit,sp;varying vec2 vS;varying vec4 vR;varying float vK;void main(){float k=texture2D(sp,vS).r;if(k<.02)discard;vec2 s=vR.xy/vR.w*.5+.5;vec4 c=texture2D(lit,clamp(s,.001,.999));k*=smoothstep(.35,.9,c.a);gl_FragColor=vec4(c.rgb*k*vK,c.a*k);}'})),.5);}
+      fragmentShader:LOOK+`uniform vec2 own,yo;varying vec2 vUv,vP;void main(){const float Q=${def.tower?'.75':'0.'};if(vP.x<own.x||vP.x>=own.y||vP.y<yo.x-Q||vP.y>=yo.y+Q)discard;vec4 m=texture2D(Mk,vUv),wk0=texture2D(Wk,vUv);vec2 gx=dFdx(vUv)*.79,gy=dFdy(vUv)*.79;vec4 a=TX(A,vUv,-.35);
+        if(wk0.g>.004){vec2 q=plantWind(vP,wk0.g*1.3),s=clamp(vUv-vec2(q.x/MB.z,q.y/MB.w),.0005,.9995);float g1=textureLod(Wk,s,0.).g;q=mix(q,plantWind(vP-q,g1*1.3),.6);s=clamp(vUv-vec2(q.x/MB.z,q.y/MB.w),.0005,.9995);g1=textureLod(Wk,s,0.).g;q=mix(q,plantWind(vP-q,g1*1.3),.6);s=clamp(vUv-vec2(q.x/MB.z,q.y/MB.w),.0005,.9995);float m0=wk0.r,m1=textureLod(Wk,s,0.).r;
+          vec4 b=textureGrad(Cl,vUv,gx,gy),n=textureGrad(A,s,gx,gy);a.rgb*=a.a;b.rgb*=b.a;n.rgb*=n.a;a=mix(mix(a,b,m0),n,m1);a.rgb/=max(a.a,.004);
+          a.rgb*=1.+clamp(q.x*1.1,-.14,.20)*m1;}
+        vec4 c=lookA(a,vP,vUv,m,-.35);if(c.a<.004)discard;float f=Q>0.?smoothstep(-Q*.8,Q*.8,vP.y-yo.x+(noise(vP*vec2(.8,1.6))-.5)*.7):1.;gl_FragColor=vec4(c.rgb,1.)*c.a*f;}`})),0,nearS);near.position.set(def.x0+XW/2,def.y1-YH/2,0);
     // What light there is round her: read from the painting itself.
     {const S=[72,29],a=read(im.A,...S),b=im.Dk?read(im.Dk,...S):a.map((v,i)=>i%4===3?v:v*[.54,.57,.74][i%4]),at=(D,x,y,o)=>{const u=clamp((x-def.x0)/XW*S[0]-.5,0,S[0]-1.01),v=clamp((def.y1-y)/YH*S[1]-.5,0,S[1]-1.01),i=Math.floor(u),j=Math.floor(v),f=u-i,g=v-j;for(let c=0;c<3;c++){const q=(I,J)=>Math.pow(D[(J*S[0]+I)*4+c]/255,2.2);o[c]=(q(i,j)*(1-f)+q(i+1,j)*f)*(1-g)+(q(i,j+1)*(1-f)+q(i+1,j+1)*f)*g;}return o;};q.probe={day:(x,y,o)=>at(a,x,y,o),dusk:(x,y,o)=>at(b,x,y,o)};}
     // The water was filmed. Two copies half a loop apart take turns, so the loop never shows.
@@ -162,7 +152,7 @@ G.build=async(scene,quality)=>{
     if(G.hold||a.paused||b.paused||b.seeking||a.seeking)continue;const e=(((b.currentTime/D-p)%1)+1)%1-.5;if(Math.abs(e)>.05){if(p>.5&&p<.53||!q.met){q.met=true;b.currentTime=((p+.5)%1)*D;}}else{const r=Math.abs(e)<.008?1:Math.round((1-clamp(e*3,-.08,.08))*50)/50;if(b.playbackRate!==r)b.playbackRate=r;}}};
   // For recordings: put the water at an exact moment.
   G.sync=async time=>{for(const q of playing()){const D=q.dur();await Promise.all(q.vids.map((v,i)=>new Promise(r=>{v.pause();const at=(time+i*D/2)%D;const z=setTimeout(r,900);v.onseeked=()=>{clearTimeout(z);r();};v.currentTime=at;})));q.vids.forEach((v,i)=>{q.m['V'+i].value.needsUpdate=true;});}G.vidStep();};
-  G.cull=(cam,vh)=>{const hw=vh*cam.aspect/2+2.5,hh=vh/2+2;for(const q of tiles){const on=Math.max(q.x0,q.def.own[0])<cam.position.x+hw&&Math.min(q.x1,q.def.own[1])>cam.position.x-hw&&q.yo[0]<cam.position.y+hh&&q.yo[1]>cam.position.y-hh&&!q.away;q.near.visible=q.leaves.visible=on;if(!!q.seen!==on){q.seen=on;G.vidPlay();}for(const g of q.grass)g.visible=on;for(const w of q.fronts||[])w.visible=on;}const cy=cam.position.y,up=cy+vh/2>-4.4;far.visible=up;{const s=(cam.position.z+10.8)/cam.position.z,hw=vh*cam.aspect/2*s+1;for(const m of mids)m.visible=up&&m.userData.x0<cam.position.x+hw&&m.userData.x1>cam.position.x-hw;}fore.forEach(f=>f.visible=up);};
+  G.cull=(cam,vh)=>{const hw=vh*cam.aspect/2+2.5,hh=vh/2+2;for(const q of tiles){const on=Math.max(q.x0,q.def.own[0])<cam.position.x+hw&&Math.min(q.x1,q.def.own[1])>cam.position.x-hw&&q.yo[0]<cam.position.y+hh&&q.yo[1]>cam.position.y-hh&&!q.away;q.near.visible=on;if(!!q.seen!==on){q.seen=on;G.vidPlay();}for(const g of q.grass)g.visible=on;for(const w of q.fronts||[])w.visible=on;}const cy=cam.position.y,up=cy+vh/2>-4.4;far.visible=up;{const s=(cam.position.z+10.8)/cam.position.z,hw=vh*cam.aspect/2*s+1;for(const m of mids)m.visible=up&&m.userData.x0<cam.position.x+hw&&m.userData.x1>cam.position.x-hw;}fore.forEach(f=>f.visible=up);};
 
   // ---- Lanterns ------------------------------------------------------------------------------------
   const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),q=x.createRadialGradient(64,64,0,64,64,64);for(let i=0;i<=16;i++){const r=i/16;q.addColorStop(r,`rgba(255,255,255,${Math.pow(1-r,2.6).toFixed(4)})`);}x.fillStyle=q;x.fillRect(0,0,128,128);return new T.CanvasTexture(c);})();G.glowTex=glowTex;
@@ -173,7 +163,6 @@ G.build=async(scene,quality)=>{
     const lu={map:{value:tm},lit:{value:0},moon:{value:post?0:1},...uni(pl.m)},m=new T.Mesh(g,new T.ShaderMaterial({...over,uniforms:lu,vertexShader:'varying vec2 vUv,vL;varying vec3 vWp;void main(){vUv=uv;vL=position.xy;vWp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vWp,1.);}',
       fragmentShader:LOOK+`uniform sampler2D map;uniform float lit,moon;varying vec2 vUv,vL;void main(){vec4 c=texture2D(map,vUv);if(c.a<.01)discard;float k=gone(vWp.xy),cv=inCave(vWp);k=max(k,cv*.85);float side=.75+.5*smoothstep(.15,-.2,vL.x);vec3 a=c.rgb;float gls=smoothstep(.0,.05,a.g-a.r)*smoothstep(-.02,.05,a.b-a.r+.04);vec3 o=a*mix(vec3(1.15,.98,.80)*side,vec3(.20,.22,.42),k);
         o=mix(o,mix(vec3(1.7,.86,.26)*(.65+.9*dot(a,vec3(.33))),vec3(.50,.92,1.75)*(.30+1.02*dot(a,vec3(.33))),moon),gls*min(lit,1.));o+=a*mix(vec3(1.1,.55,.18)*.35,vec3(.3,.55,1.1)*.5,moon)*lit*(1.-gls);gl_FragColor=vec4(o,c.a);}`})),cy=post?H/2:-len-H/2;m.position.y=cy;m.renderOrder=2;m.frustumCulled=false;o.add(m);
-    if(!post){const r=new T.Mesh(new T.PlaneGeometry(.032,len+.05),new T.MeshBasicMaterial({color:0x7f8ca6,transparent:true,depthTest:false,depthWrite:false}));r.position.y=-len/2;r.renderOrder=1;o.add(r);}
     const fy=cy+(post?H*.24:-H*.06),fw=post?.28:.62,sp=(s,c,op)=>{const q=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:c,blending:T.AdditiveBlending,depthWrite:false,depthTest:false,transparent:true,opacity:0}));q.scale.set(s,s*1.1,1);q.position.set(0,fy,0);q.userData.o=op;q.renderOrder=2;o.add(q);return q;};
     const halo=post?[sp(fw*1.5,0xffa94e,1.0),sp(fw*.6,0xffe2a0,1.7),sp(2.6,0xff8a2e,.30),sp(6.5,0xff7a30,.10)]:[sp(1.5,0x9cc8ff,.16),sp(.5,0xf2f8ff,.05),sp(3.2,0x4f90ff,.26),sp(7.0,0x3f78ff,.11)];
     const q={pl,spots:[],o,halo,lu,L:{intensity:0},lit:post?0:1,on:!post,a:rnd(-.03,.03),v:0,x,y,z,post,reach,len:len+H*.5,fy,seed:rnd(0,99),pos:new T.Vector3(x,y+fy,z),flash:0,wait:0};lamps.push(q);return q;};
@@ -182,10 +171,13 @@ G.build=async(scene,quality)=>{
       const safe=G.caved(q.pos.x,q.pos.y-1)||q.pl.def.under,dark=safe||G.woken?0:G.shade(q.pos.x,q.pos.y);if(q.on&&dark>.45){q.on=false;q.v+=1.1;G.puff?.(q.pos);}
       q.lit=damp(q.lit,q.on?1:0,q.on?6:9,dt);q.flash=damp(q.flash,0,2.6,dt);
       if(!q.post){const wind=(Math.sin(time*.9+q.seed)*.35+Math.sin(time*2.1+q.seed*3)*.2)*(.16+U.uGust.value*4.4);let push=0;for(const [c,r] of [[girl,.55],[pip,.6]]){const dx=q.pos.x-c.x,dy=q.pos.y-(c.y+(c===girl?1:0));if(Math.hypot(dx,dy*.7)<r)push+=(c===girl?1:.35)*(c.vx*1.5+Math.sign(dx)*1.2);}
-        q.v+=(-9.8/Math.max(.45,q.len)*Math.sin(q.a)*.55+wind+push)*dt;q.v*=Math.exp(-.75*dt);q.a=clamp(q.a+q.v*dt,-1.1,1.1);q.o.rotation.z=q.a;}
+        q.v+=(-9.8/Math.max(.45,q.len)*Math.sin(q.a)*.55+wind+push)*dt;q.v*=Math.exp(-.75*dt);q.a=clamp(q.a+q.v*dt,-1.1,1.1);
+        // It hovers: slowly up and down, dips when she swings from it, rocks round its own middle, and sheds a little light.
+        q.dip=damp(q.dip||0,girl.rib?.q===q?1:0,6,dt);const by=Math.sin(time*.95+q.seed)*.085-q.dip*.16,t=q.a*.45+Math.sin(time*.6+q.seed*2)*.035;q.by=by;q.o.rotation.z=t;q.o.position.set(q.x-Math.sin(q.a)*-q.fy*.5+q.fy*Math.sin(t),q.y+by+q.fy*(1-Math.cos(t)),q.z);
+        if(rnd()<dt*(1.1+q.dip*26+(q.flash||0)*14)&&Math.abs(q.x-girl.x)<16&&Math.abs(q.y-girl.y)<10){const e=rnd(0,6.28),r=rnd(.35,.75);G.spark?.(q.pos.x+Math.cos(e)*r,q.pos.y+Math.sin(e)*r,.05,rnd(-.15,.15),rnd(-.35,.25),[.55,.85,1.5],rnd(.7,1.5),0,.6);}}
       const f=!q.post?q.lit*(.86+.10*Math.sin(time*1.7+q.seed))*(1+q.flash*1.3):q.lit*(1+.07*Math.sin(time*11+q.seed)+.05*Math.sin(time*23.7+q.seed*2)+.10*(Math.sin(time*2.3+q.seed)>.9?-1:0))*(1+q.flash*1.2),night=.45+.55*Math.max(U.uDread.value,safe?1:0);
       q.L.intensity=17.5*f;q.lu.lit.value=f;for(const s of q.halo){const o=s.userData.o*f*(s===q.halo[2]||s===q.halo[3]?night:1);s.material.opacity=Math.min(1,o);s.material.color.setHex(q.post?(s===q.halo[1]?0xfff0c0:s===q.halo[0]?0xffb35a:0xff8a2e):s===q.halo[1]?0xf2f8ff:s===q.halo[0]?0xa8d0ff:0x4f90ff).multiplyScalar(Math.max(1,o));}
-      q.pos.set(q.x-Math.sin(q.a)*q.fy*(q.post?0:1),q.post?q.y+q.fy:q.y+q.fy*Math.cos(q.a),q.z);for(const [m,i] of q.spots)m.Lp.value[i].set(q.pos.x+Math.sin(q.a)*.4,q.pos.y,q.reach,q.post?f:-f*.62);});};
+      q.pos.set(q.post?q.x:q.x+Math.sin(q.a)*q.fy*.5,q.post?q.y+q.fy:q.y+q.fy+q.by,q.z);for(const [m,i] of q.spots)m.Lp.value[i].set(q.pos.x+Math.sin(q.a)*.4,q.pos.y,q.reach,q.post?f:-f*.62);});};
   // ---- Pools: a small ripple tank that bends the filmed water ---------------------------------------
   const NX=128,NZ=40,h=new Float32Array(NX*NZ),hv=new Float32Array(NX*NZ),tank=new Float32Array(NX*NZ*4);let pool=G.pools[0]||{A:999,B:1000,a:999,b:1000,level:-99,back:0,front:-1,wz:.3,place:''};
   const ht=new T.DataTexture(tank,NX,NZ,T.RGBAFormat,T.FloatType);ht.minFilter=ht.magFilter=T.NearestFilter;if(G.floatLinear!==false)ht.minFilter=ht.magFilter=T.LinearFilter;shared.uH.value=ht;
