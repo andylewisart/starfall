@@ -43,7 +43,7 @@ sound.onclick = () => {
   sound.setAttribute('aria-label',theme.muted?'Play music':'Mute music');
   if(!theme.muted) theme.play().catch(()=>{});
 };
-play.onclick = () => location.assign('Level%201/The%20Lantern%20Vale.html'+(theme.muted?'?muted':''));
+play.onclick = () => location.assign('the-lantern-vale/');
 window.addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey) return;
   if (['Enter','Space','ArrowUp','KeyW'].includes(e.code)) {
