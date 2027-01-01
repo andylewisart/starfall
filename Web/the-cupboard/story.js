@@ -21,11 +21,17 @@ S.join=join;K.off=true;G.who=0;body.add('alone');for(const k in ID){const p=ID[k
 
 // ---- Loading: the rooms come in while she plays, each a little before she can get there. ----------------------------
 let chain=Promise.resolve();const got=id=>!!G.placeOf(id)&&S.have.has(id);S.have=new Set([G.places[0].id,G.places[1].id]);
-const bring=ids=>{for(const id of ids)chain=chain.then(async()=>{if(!S.have.has(id)&&await G.bring(id))S.have.add(id);});return chain;};
-S.rest=()=>{const d=has(),ph=d?.ph;chain=chain.then(()=>G.midsRest()).catch(()=>{});
+// What the camera sees from a spot. Nobody may look into a room that has not arrived.
+const BOX=p=>p.box||(p.box=[Math.max(p.own[0],p.x0),Math.min(p.own[1],p.x0+36),Math.max(p.yo[0],p.y1-14.6),Math.min(p.yo[1],p.y1+.2)]),inView=(x,y)=>G.places.filter(p=>{const [a,b,lo,hi]=BOX(p);return Math.max(0,a-x,x-b)<11.5&&lo<y+8.2&&hi>y-3.4;}).map(p=>p.id),far=(p,x,y)=>{const [a,b,lo,hi]=BOX(p);return Math.hypot(Math.max(0,a-x,x-b),Math.max(0,lo-y,y-hi)*1.25);};
+S.miss=(x,y)=>S.all||S.test?[]:inView(x,y).filter(id=>!got(id));
+// First what the saved adventure needs, then, outside, the rooms in the order of the story, and in the house whatever is nearest to her.
+let back=null;const bad={},next=()=>{const L=G.places.filter(p=>!S.have.has(p.id));if(!L.length)return null;const n=back?needs(back).filter(id=>!S.have.has(id)):[];if(n.length)return n[0];
+  const on=/^(quest|head|free)$/.test(S.ph),s=on?[G.girl.x,G.girl.y]:back&&S.ph==='title'?spot(back):null;if(on)back=null;const v=p=>(bad[p.id]||0)*60+(s?far(p,...s):0);return L.reduce((a,p)=>v(p)<v(a)?p:a).id;};
+S.rest=()=>{back=has();const d=back,ph=d?.ph;if(d&&!spot(d))back=null;chain=chain.then(()=>G.midsRest()).catch(()=>{});
   // A new adventure opens with a film, so that comes in before the far places do.
   if(!d&&!S.free&&S.films)chain=chain.then(()=>Promise.race([fetchFilm('open'),wait(25000)])).catch(()=>{});
-  const L=G.places.map(p=>p.id),n=d?needs(d):[];bring([...n,...L.filter(k=>!n.includes(k))]);chain.then(()=>{S.all=true;return G.rideBuild?.(G.scene);}).catch(()=>{});films(d&&!S.free?ph:'');};
+  let reeled=false;const reels=()=>{if(!reeled){reeled=true;films(d&&!S.free?ph:'');}};if(!back)reels();
+  chain=chain.then(async()=>{for(let id;(id=next());){if(await G.bring(id))S.have.add(id);else{bad[id]=(bad[id]||0)+1;await wait(2000);}if(!back||there(back))reels();}S.all=true;reels();return G.rideBuild?.(G.scene);}).catch(e=>console.error(e));};
 // A phone holds only the films that are near; a computer fetches them all, one after the other.
 const NEXT=[['open','room'],['c-pip','c-lucky','c-splash','c-blaze','c-frost'],['found','little','flash'],['winds']];let reel=Promise.resolve();
 const films=ph=>{const i=ph==='quest'?(TOP5()>3?2:1):ph==='head'?2:/^(ride|done)$/.test(ph)?3:0;for(const n of G.small?NEXT[i]:NEXT.slice(i).flat())if(!/^c-/.test(n)||lost(n.slice(2)))reel=reel.then(()=>fetchFilm(n)).catch(()=>{});};
@@ -55,13 +61,14 @@ skipE?.addEventListener('click',e=>{e.stopPropagation();skip(true);});cineE?.add
 const go=(ph,o)=>{S.ph=ph;S.t=0;S.k=0;S.quiet=0;ENTER[ph]?.(o);save();if(G.small)films(ph);};S.go=go;
 const put=(x,y,f=1)=>{G.at(x,y+.02);G.girl.face=f;G.girl.ground=true;G.girl.y=y;G.check={x,y};};S.put=put;
 const HEAD={x:-36.4,y:F3};
+const soon=on=>$('soon').classList.toggle('on',on);
 const ENTER={
  start(){G.live=true;G.lock=false;put(G.start.x,G.start.y,1);G.after(1.6,()=>S.ph==='start'&&say('start'));},
  // In through the flap: he is at home.
  quest(first){G.live=true;H.next=first?70:45;if(first){G.after(1.4,()=>say('h_hall'));}},
  // The head of the owl: three little rooms where he never comes.
  head(first){G.live=true;G.houseStop();if(first){put(HEAD.x,HEAD.y,1);G.unveil=.8;}},
- ride(){G.live=true;G.trip=null;G.focus=null;G.houseStop();const f=async()=>{await G.rideBuild(G.scene);if(S.ph==='ride')G.ride.start();};f();},
+ ride(){G.live=true;G.trip=null;G.focus=null;G.houseStop();const f=async()=>{if(!S.all&&!S.test){G.hold=true;soon(true);while(!S.all)await wait(150);soon(false);G.hold=false;}await G.rideBuild(G.scene);if(S.ph==='ride')G.ride.start();};f();},
  end(){G.ride.stop?.();G.live=false;cine('winds',finish);},
  free(){S.free=true;G.live=true;G.houseStop();H.off=true;G.eve=1;body.remove('alone');S.t=0;G.after(1.5,()=>say('free'));}};
 const COUNT=['','one','two','three','four','all'],FIRST={pip:'first_pip',splash:'first_spl',frost:'first_fro'};
@@ -77,7 +84,8 @@ const finish=()=>{S.done=true;const t=store.get(SAVE)||{};store.set(SAVE,{...t,v
 const fillCard=()=>{const q=G.tally,m=Math.floor(q.t/60),s=String(Math.floor(q.t%60)).padStart(2,'0'),set=(n,v)=>{const e=document.querySelector('#card [data-n='+n+']');if(e)e.textContent=v;};set('time',m+':'+s);set('seeds',S.seeds.size+' of '+G.seedSpots.length);set('hits',q.hits+q.lost);};
 // Everything as it was when she last rested.
 const placeFor=([x,y])=>G.roomAt(x,y+.5);
-const needs=d=>d.ph==='head'?['study','nursery']:d.ph==='ride'?['hall','observ','nursery']:d.ph==='quest'&&d.at?[...new Set([placeFor(d.at),'hall'])]:[];
+const spot=d=>!d||!/^(quest|head|ride|done|free)$/.test(d.ph)?null:d.ph==='ride'?[43,F3]:d.ph==='head'?(d.at&&G.part(d.at[1]+.5,d.at[0])===2?d.at:[HEAD.x,F3]):d.ph!=='quest'?[4,S0]:d.at&&(G.inside(d.at[0],d.at[1]+.5)||d.at[0]>80)?d.at:[8.2,S0];
+const needs=d=>{const s=spot(d);if(!s)return [];if(d.ph==='ride')return G.places.map(p=>p.id);const n=inView(...s),m=placeFor(s);return [...new Set([m,...n])].filter(Boolean);};
 const there=d=>needs(d).every(got);
 const ALL={inside:1,train:1,coal:1,tank:1,fire:1,ice:1,signal:1,furnace:1,ships:1,corks:7,shutters:7,'o-pip':1,'o-frost':1,'o-blaze':1,'o-splash':1,'o-lucky':1,ball:1,waterin:1,'door-s-furnace':1,'w-ball':1,'w-loft':1,'w-winter':1,'w-puddles':1,'w-kitchen':1,hoist:1,icedoor:1,'g-pip':1,'g-frost':1,'g-blaze':1,'g-splash':1,'g-lucky':1};S.ALL=ALL;
 const restore=d=>{S.seeds=new Set(d.seeds||[]);for(const s of G.seeds)if(S.seeds.has(s.n)){s.got=1;s.m.visible=s.h.visible=false;}Object.assign(G.tally,d.tally||{});
@@ -227,7 +235,7 @@ const menu=G.menu=n=>{if(open)$(open).classList.remove('on');open=n;body.toggle(
 const pause=G.pause=()=>{if(now||open||G.live===false||S.ph==='title')return;G.hold=true;G.quiet?.(true);menu('pause');},resume=()=>{menu(null);G.quiet?.(false);G.hold=false;};
 const begin=d=>{G.wake?.();menu(null);S.ph='intro';if(!d){store.del(SAVE);cine('open',()=>go('start'));return;}
   // Wait until the place where she rested is here.
-  const start=()=>{G.lock=false;$('soon').classList.remove('on');restore(d);};if(there(d)){start();return;}$('soon').classList.add('on');const z=setInterval(()=>{if(there(d)){clearInterval(z);start();}},200);};
+  const start=()=>{G.lock=false;soon(false);restore(d);};if(there(d)){start();return;}soon(true);const z=setInterval(()=>{if(there(d)){clearInterval(z);start();}},200);};
 const again=ph=>{const d=store.get(SAVE)||{};store.set(SAVE,{...d,v:1,ph});try{sessionStorage.setItem('starfall-go','1');}catch{}location.reload();};
 const ACT={play:()=>begin(null),cont:()=>begin(has()),resume,mode:()=>{opt.mode=opt.mode==='gentle'?'brave':'gentle';setOpt();paintOpts();},music:()=>{opt.music=opt.music?0:1;setOpt();paintOpts();},sound:()=>{opt.sound=opt.sound?0:1;setOpt();paintOpts();},
  lantern:()=>{resume();if(!G.trip&&!now&&!G.ride?.on)G.trip={k:'lost',t:0};},title:()=>{save();location.reload();},again:()=>{store.del(SAVE);location.reload();},ride:()=>again('ride'),free:()=>again('free')};
@@ -241,5 +249,7 @@ addEventListener('keydown',e=>{const c=e.code;if(now){e.stopImmediatePropagation
 let pads={};const padMenu=()=>{requestAnimationFrame(padMenu);let l=[];try{l=navigator.getGamepads?.()||[];}catch{}const n={};for(const p of l){if(!p?.connected||p.mapping!=='standard')continue;const b=i=>p.buttons[i]?.pressed,y=p.axes[1]||0;n.up=n.up||b(12)||y<-.6;n.dn=n.dn||b(13)||y>.6;n.a=n.a||b(0)||b(2);n.b=n.b||b(1);n.s=n.s||b(9);}
   const hit=k=>n[k]&&!pads[k];if(now){if(hit('a')||hit('b')||hit('s'))skip(false);}else if(open){if(hit('up'))move(-1);if(hit('dn'))move(1);if(hit('a')||hit('s')&&open!=='pause'){body.add('pad');G.wake?.();document.activeElement?.closest?.('#'+open)&&document.activeElement.click();}else if((hit('b')||hit('s'))&&open==='pause')resume();}else if(hit('s'))pause();pads=n;};requestAnimationFrame(padMenu);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!now&&!open&&G.live&&S.ph!=='title'&&!S.test)pause();});
+// A short wait instead of a hole in the house, if she is faster than the connection.
+let held=false;setInterval(()=>{if(S.test||now||open||!/^(start|quest|head|free)$/.test(S.ph)||G.lock&&!held||S.all&&!held)return;const miss=S.miss(G.girl.x,G.girl.y).length>0;if(miss){held=true;G.hold=true;soon(true);}else if(held){held=false;G.hold=false;soon(false);}},80);
 S.menuOpen=()=>open;S.filming=()=>now?.n;S.reset=()=>store.del(SAVE);
 })(window.W);
