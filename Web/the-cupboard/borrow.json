@@ -240,10 +240,5 @@
  "lucky2.mp3": "Web/moon-gate/sound/lucky2.mp3",
  "lucky3.mp3": "Web/moon-gate/sound/lucky3.mp3",
  "sea.mp3": "Web/silvercurrent/sound/sea.mp3",
- "drum.mp3": "Web/moon-gate/sound/drum.mp3",
- "m-quiet.mp3": "Music/04 - Under the Mirror Pool.mp3",
- "m-awake.mp3": "Windfall/Source/audio/three-bubbles-up.mp3",
- "m-head.mp3": "Web/moon-gate/sound/m-hum.mp3",
- "m-chase.mp3": "Windfall/Source/audio/title.mp3",
- "m-out.mp3": "Music/01 - A Lantern of Leaves.mp3"
+ "drum.mp3": "Web/moon-gate/sound/drum.mp3"
 }
