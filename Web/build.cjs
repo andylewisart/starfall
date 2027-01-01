@@ -35,5 +35,6 @@ require('./the-lantern-vale/build.cjs')(site);
 require('./snowbell-mountain/build.cjs')(site);
 require('./silvercurrent/build.cjs')(site);
 require('./moon-gate/build.cjs')(site);
+require('./the-cupboard/build.cjs')(site);
 require('./share.cjs')(site);
 require('./moved.cjs')(site);
