@@ -27,6 +27,7 @@ S.miss=(x,y)=>S.all||S.test?[]:inView(x,y).filter(id=>!got(id));
 // First what the saved adventure needs, then, outside, the rooms in the order of the story, and in the house whatever is nearest to her.
 let back=null;const bad={},next=()=>{const L=G.places.filter(p=>!S.have.has(p.id));if(!L.length)return null;const n=back?needs(back).filter(id=>!S.have.has(id)):[];if(n.length)return n[0];
   const on=/^(quest|head|free)$/.test(S.ph),s=on?[G.girl.x,G.girl.y]:back&&S.ph==='title'?spot(back):null;if(on)back=null;const v=p=>(bad[p.id]||0)*60+(s?far(p,...s):0);return L.reduce((a,p)=>v(p)<v(a)?p:a).id;};
+S.soonAt=()=>back&&/^(title|intro)$/.test(S.ph)?spot(back):null;const ripe=d=>{const s=spot(d);return there(d)&&(!s||G.ready(...s));};
 S.rest=()=>{back=has();const d=back,ph=d?.ph;if(d&&!spot(d))back=null;chain=chain.then(()=>G.midsRest()).catch(()=>{});
   // A new adventure opens with a film, so that comes in before the far places do.
   if(!d&&!S.free&&S.films)chain=chain.then(()=>Promise.race([fetchFilm('open'),wait(25000)])).catch(()=>{});
@@ -54,7 +55,7 @@ const cine=S.cine=async(n,then)=>{if(now)return;const c=G.CINE?.[n];S.seen=S.see
     try{await roll();}catch{vid.muted=true;try{await roll();}catch{me.skip=true;}}clearTimeout(slow);capE.classList.remove('on');capE.dataset.w='';
     cineE.classList.add('up');let stuck=0,last=-1;while(!me.skip&&!vid.ended){if(flow){const q=ahead();if(q>14)G.load?.hold(false);else if(q<5)G.load?.hold(true);}const t=vid.currentTime,l=c.cap?.find(q=>t>=q[0]&&t<q[1]);const w=stuck>14?'One moment…':l?l[2]:'';if(capE.dataset.w!==w){capE.dataset.w=w;if(w)capE.innerHTML=w;capE.classList.toggle('on',!!w);}stuck=t===last&&!vid.paused&&!document.hidden?stuck+1:0;last=t;if(vid.paused&&!vid.ended&&!document.hidden)vid.play().catch(()=>{});if(stuck>(flow?300:90))break;await wait(66);}}
   cineE.classList.remove('up');capE.classList.remove('on');capE.dataset.w='';skipE.classList.remove('sure');await wait(me.skip?120:320);vid.pause();vid.removeAttribute('src');vid.load();if(have[n]){URL.revokeObjectURL(have[n]);delete have[n];delete pre[n];}G.load?.hold(false);
-  now=null;G.hold=false;G.lock=false;then?.();if(now)return;G.quiet?.(false);await wait(60);if(now)return;cineE.classList.remove('dark');body.remove('film');};
+  now=null;G.hold=false;G.lock=false;then?.();if(now)return;G.quiet?.(false);await wait(60);for(let i=0;i<80&&!now&&G.girl&&!G.ready(G.girl.x,G.girl.y);i++)await wait(50);if(now)return;cineE.classList.remove('dark');body.remove('film');};
 const skip=S.skip=sure=>{if(!now)return;if(sure||skipE.classList.contains('sure'))now.skip=true;else{skipE.classList.add('sure');clearTimeout(skip.t);skip.t=setTimeout(()=>skipE.classList.remove('sure'),2600);}};
 skipE?.addEventListener('click',e=>{e.stopPropagation();skip(true);});cineE?.addEventListener('pointerdown',()=>skip(false));
 // ---- Scenes ---------------------------------------------------------------------------------------------------------------------------
@@ -233,9 +234,9 @@ let open=null;const btns=()=>open?[...$(open).querySelectorAll('button')].filter
 const names={gentle:'Gentle',brave:'Brave'},paintOpts=()=>{for(const b of document.querySelectorAll('[data-o]')){const k=b.dataset.o;b.innerHTML=k==='mode'?'<span>Adventure</span><b>'+names[opt.mode]+'</b>':k==='music'?'<span>Music</span><b>'+(opt.music?'On':'Off')+'</b>':'<span>Sounds</span><b>'+(opt.sound?'On':'Off')+'</b>';}for(const e of document.querySelectorAll('.modewhy'))e.textContent=opt.mode==='gentle'?'He hears badly, more time to hide, dragons come back quickly':'He hears everything, less time to hide, dragons stay away longer';};
 const menu=G.menu=n=>{if(open)$(open).classList.remove('on');open=n;body.toggle('menu',!!n);if(n){$(n).classList.add('on');paintOpts();setTimeout(()=>btns()[0]?.focus({preventScroll:true}),40);}};
 const pause=G.pause=()=>{if(now||open||G.live===false||S.ph==='title')return;G.hold=true;G.quiet?.(true);menu('pause');},resume=()=>{menu(null);G.quiet?.(false);G.hold=false;};
-const begin=d=>{G.wake?.();menu(null);S.ph='intro';if(!d){store.del(SAVE);cine('open',()=>go('start'));return;}
+const begin=d=>{G.wake?.();menu(null);S.ph='intro';if(!d){back=null;store.del(SAVE);cine('open',()=>go('start'));return;}
   // Wait until the place where she rested is here.
-  const start=()=>{G.lock=false;soon(false);restore(d);};if(there(d)){start();return;}soon(true);const z=setInterval(()=>{if(there(d)){clearInterval(z);start();}},200);};
+  const start=()=>{G.lock=false;soon(false);restore(d);};if(ripe(d)){start();return;}soon(true);const z=setInterval(()=>{if(ripe(d)){clearInterval(z);start();}},100);};
 const again=ph=>{const d=store.get(SAVE)||{};store.set(SAVE,{...d,v:1,ph});try{sessionStorage.setItem('starfall-go','1');}catch{}location.reload();};
 const ACT={play:()=>begin(null),cont:()=>begin(has()),resume,mode:()=>{opt.mode=opt.mode==='gentle'?'brave':'gentle';setOpt();paintOpts();},music:()=>{opt.music=opt.music?0:1;setOpt();paintOpts();},sound:()=>{opt.sound=opt.sound?0:1;setOpt();paintOpts();},
  lantern:()=>{resume();if(!G.trip&&!now&&!G.ride?.on)G.trip={k:'lost',t:0};},title:()=>{save();location.reload();},again:()=>{store.del(SAVE);location.reload();},ride:()=>again('ride'),free:()=>again('free')};
