@@ -4,7 +4,7 @@
 const S=-2.6,F1=9.6,F2=21.8,F3=34.8,HY=-90,TY=200;Object.assign(G,{LOW:S,TOP:S,HY,TY,FL:[S,F1,F2,F3]});G.XW=36;G.YH=14.4;
 // ---- Gentle or brave ----------------------------------------------------------------------------------------------------
 // away: how long a frightened dragon stays away. see: how quick an owl is. moth, hot, ice: how long things last. ram: how fast the servant trots. slide: how fast the train goes. ear: how well he hears. hide: seconds to hide.
-G.MODES={gentle:{away:8,count:.95,luck:5,pace:.62,near:.22,far:.55,coyote:.17,buf:.22,float:5.2,see:1.35,dive:7.6,rest:5,hint:.45,swing:.7,ice:1.7,ram:.62,moth:4,hot:2.3,slide:.86,look:1.45,ear:.55,hide:8,melt:2.2,soft:true},brave:{away:14,count:.5,luck:3,pace:1.0,near:.48,far:.85,coyote:.10,buf:.13,float:3.6,see:.62,dive:10.5,rest:2.6,hint:1,swing:.4,ice:1,ram:1,moth:1,hot:1,slide:1.05,look:1,ear:1,hide:5,melt:1}};
+G.MODES={gentle:{away:8,count:.95,luck:5,pace:.62,near:.22,far:.55,coyote:.17,buf:.22,float:5.2,see:.74,dive:8.6,rest:3.2,hint:.45,swing:.7,ice:1.7,ram:.62,moth:4,hot:2.3,slide:.86,look:1.45,ear:.55,hide:8,melt:2.2,soft:true},brave:{away:14,count:.5,luck:3,pace:1.0,near:.48,far:.85,coyote:.10,buf:.13,float:3.6,see:.34,dive:12,rest:1.5,hint:1,swing:.4,ice:1,ram:1,moth:1,hot:1,slide:1.05,look:1,ear:1,hide:5,melt:1}};
 G.mode='gentle';Object.defineProperty(G,'D',{get:()=>G.MODES[G.mode]});
 // ---- Places. Each has its own painting; `own` and `yo` say which part of the world it draws. Neighbours share a strip that is the same in both. ----
 // Five storeys: cellars, ground floor, first and second floor with the roofs beside them, and the head of the owl. Seven wide.
@@ -62,7 +62,7 @@ G.ground=[
  // the dome
  [-10.4,20.4,21.78,'wood'],[.6,9.3,23.76,'wood'],[1.1,8.8,28.4,'wood'],[-9.55,-3.25,25.9,'wood'],[13.25,19.5,25.9,'wood'],
  // the little room
- [-10.4,20.4,F3,'wood'],[-8.7,-1.9,36.7,'cloth'],[13.4,18.45,37.3,'wood'],
+ [-10.4,20.4,F3,'wood'],[-8.7,-1.9,36.7,'cloth'],[13.4,18.72,37.3,'wood'],
  // the pipe cellar
  [19.2,27.7,-8.92],[30.25,35.7,-11.1,'wood'],[38.3,45.1,-9.17],[26.8,30.85,-14.04],[36.3,40.4,-14.04],[47.3,53.6,-11.62],
  // the ship hall: a raised basin, the lookout on the mast

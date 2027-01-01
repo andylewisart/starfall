@@ -138,9 +138,11 @@ const disStep=(dt,g)=>{const w=G.watched,on=!!w&&!G.ride?.on&&!G.finished,free=G
   G.watched=null;};
 
 // ---- The brass heron: it strides up and down and pecks at every light, and at everybody who carries one -------------------------------------------------------------
+// Is there ground under its feet there? Nobody made of brass walks on air.
+const firm=(f,x)=>G.floor(x,f.y+.1,f.y+.2)>f.y-.35;
 K.heron={make(f){f.act=actor('heron',G.placeOf(f.place),2.9);f.s='walk';f.face=1;f.v=0;f.rest=1;f.top=2.0;f.rot=0;block(f,1.9,2.6);},
  step(f,dt,g,time){f.t+=dt;f.rest=Math.max(0,f.rest-dt);f.wet=Math.max(0,(f.wet||0)-dt);f.hot=damp(f.hot||0,f.s==='hot'?1:0,4,dt);const dx=g.x-f.x,sp=1.25*G.D.ram*(f.wet>0?.35:1);let rate=0,clip='walk',rot=0;
-  const move=v=>{const nx=f.x+v*dt,w=G.faceAt(f.x,nx,f.y,.5);if(w){f.x=w.x-Math.sign(v)*.5;return w;}f.x=nx;return null;};
+  const move=v=>{const nx=f.x+v*dt,w=G.faceAt(f.x,nx,f.y,.5);if(w){f.x=w.x-Math.sign(v)*.5;return w;}if(!firm(f,nx+Math.sign(v)*.3)){f.v=0;return {x:nx};}f.x=nx;return null;};
   if(f.s==='walk'){const out=f.x<f.a?1:f.x>f.b?-1:0;if(out)f.face=out;f.v=damp(f.v,sp*f.face,4,dt);if(move(f.v)||!out&&(f.face>0?f.x>=f.b:f.x<=f.a)){f.face=-f.face;f.v=0;}rate=Math.abs(f.v)/1.25;
     // A bubble in front of its beak is too good to leave alone.
     const q=G.bubbles.find(q=>!q.dead&&!q.held&&!q.foe&&(q.x-f.x)*f.face>.2&&(q.x-f.x)*f.face<2.9&&Math.abs(q.y-f.y-1.2)<1.6);
@@ -164,7 +166,7 @@ K.heron={make(f){f.act=actor('heron',G.placeOf(f.place),2.9);f.s='walk';f.face=1
 G.hark=(x,y)=>{for(const f of foes)if(f.kind==='heron'&&f.s!=='ice'&&Math.abs(f.x-x)<16&&Math.abs(f.y-y)<5){f.s='hark';f.t=0;f.v=0;f.q=f.l=null;f.face=Math.sign(x-f.x)||1;}};
 // ---- All of them ------------------------------------------------------------------------------------------------------------------------------
 G.foesBuild=async(sc,id)=>{scene=sc;const L=G.foeSpots.filter(s=>s.place===id);if(!L.length)return;const cw=L.some(s=>s.kind==='cowl');await G.loadTx(['iceblock',...new Set(L.flatMap(s=>['foe-'+s.kind,'foe-'+s.kind+'-m'])),...(cw?['stool','foe-owl','foe-owl-m',...G.WHO.map(w=>'dis-'+w.id)]:[])]);for(const s of L){const f={n:foes.length%3,...s,y0:s.y,t:0,ice:0,v:0};K[s.kind].make(f);foes.push(f);if(G.girl)K[s.kind].step(f,1/60,G.girl,0);}};
-G.foeStep=(dt,time,g)=>{g.inv=G.live?Math.max(0,(g.inv||0)-dt):1;const here=G.here?.def.id,none=G.foesOff||G.ride?.on;for(const f of foes){const on=!none&&(f.place===here||Math.abs(f.y-g.y)<14&&Math.abs(f.x-g.x)<13);if(on!==f.seen){f.seen=on;for(const m of [f.act.m,f.act.s,f.im,f.beam,f.eye,f.g,f.stool,f.bird?.m])if(m&&!on)m.visible=false;}if(on)K[f.kind].step(f,dt,g,time);}disStep(dt,g);};
+G.stepFoe=(f,dt)=>K[f.kind].step(f,dt,G.girl,G.time?.()??0);G.foeAims=f=>K[f.kind].aim.lucky;G.foeStep=(dt,time,g)=>{g.inv=G.live?Math.max(0,(g.inv||0)-dt):1;const here=G.here?.def.id,none=G.foesOff||G.ride?.on;for(const f of foes){const on=!none&&(f.place===here||Math.abs(f.y-g.y)<14&&Math.abs(f.x-g.x)<13);if(on!==f.seen){f.seen=on;for(const m of [f.act.m,f.act.s,f.im,f.beam,f.eye,f.g,f.stool,f.bird?.m])if(m&&!on)m.visible=false;}if(on)K[f.kind].step(f,dt,g,time);}disStep(dt,g);};
 G.foeAim=(id,g,C)=>{for(const f of foes){if(!f.seen)continue;const a=K[f.kind].aim[id]?.(f);if(a)C.push(a);}};
 G.foesHome=()=>{for(const f of foes){if(f.q){f.q.foe=null;f.q=null;}if(f.kind==='heron'){f.s='walk';f.x=clamp(f.x,f.a,f.b);f.y=f.y0;f.v=0;f.rest=2;}else if(f.kind==='owl'){f.s='fly';f.wait=3;f.see=0;f.y=f.home;}}};
 

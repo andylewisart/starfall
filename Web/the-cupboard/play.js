@@ -83,7 +83,7 @@ const stepGirl=dt=>{if(G.trip){girl.py=girl.y;girl.air+=dt;G.enterPlace(girl.x,g
   if(g.buf>0&&g.coyote>0){g.go=false;g.haul=null;if(g.swim>0){g.inv=Math.max(g.inv,.4);splash(.8);}g.vy=JUMP*(g.swim>0?1.13:wet?G.poolAt(g.x,g.y,.3)?.cliff?1.04:.88:1);g.ground=false;g.swim=g.flail=0;g.coyote=0;g.buf=0;g.held=true;g.y+=.02;if(wet)splash(1);}
   if(g.held&&!(keys.jump||pad.jump)&&!g.haul){g.held=false;if(g.vy>4)g.vy*=.52;}
   // Held in the air, Pip wraps her in a bubble and they drift.
-  if(g.auto>0){g.auto-=dt;g.wantFloat=true;if(g.ground)g.auto=0;}const pipDown=keys.pip||pad.pip||g.auto>0,can=!g.ground&&!wet&&g.air>.10&&g.floatT>0&&pipDown&&(G.who===0&&!(G.pip.away>0)||g.auto>0)&&(g.floating||hit.pip||g.wantFloat);if(!pipDown)g.wantFloat=false;else if(hit.pip&&!g.ground)g.wantFloat=true;
+  if(g.auto>0){g.auto-=dt;g.wantFloat=true;if(g.ground)g.auto=0;}const pipDown=keys.pip||pad.pip||g.auto>0,can=!g.ground&&!wet&&g.air>.10&&g.floatT>0&&pipDown&&(G.who===0&&!G.pip.post&&!(G.pip.away>0)||g.auto>0)&&(g.floating||hit.pip||g.wantFloat);if(!pipDown)g.wantFloat=false;else if(hit.pip&&!g.ground)g.wantFloat=true;
   if(can&&!g.floating){play('float',.30,1);play('bubble',.30,1.25);}g.floating=can;if(g.ground)g.floatT=G.D.float;else if(g.floating)g.floatT-=dt;const lift=g.auto>0?null:G.draft?.(g.x,g.y+.8);if(g.floating&&lift&&lift[1]>0)g.floatT=Math.max(g.floatT,1.2);g.bounced=Math.max(0,(g.bounced||0)-dt);
   // Out of the water and up to the edge: the leap leans towards it, unless she steers away.
   if(g.haul){const h=g.haul,d=h.x-g.x;h.t-=dt;if(g.inSea||h.t<=0||g.floating||g.rib||g.ground&&h.t<1.3||want&&Math.abs(d)>.3&&Math.sign(want)!==Math.sign(d))g.haul=null;else g.vx=damp(g.vx,clamp(d*5,-3.6,3.6),9,dt);}
@@ -135,7 +135,7 @@ const poseFilm=dt=>{const g=girl,m=FM,sp=Math.abs(g.vx),want=m.want,f=FL.now.c?t
   const air=!g.ground;
   if(!FL.now.c)enter('idle','idle',0,0);
   // Thrown into the air by the night, or falling a long way: arms and legs fly. In the night itself she treads water.
-  const fly=air&&!g.rib&&!g.floating&&has('fall')&&(g.flail>0||m.s==='fall'?g.vy<14:g.vy<-8.5&&g.air>.62)&&g.y-G.floor(g.x,g.y,g.y)>.5;
+  const fly=air&&!(g.swim>0)&&!g.rib&&!g.floating&&has('fall')&&(g.flail>0||m.s==='fall'?g.vy<14:g.vy<-8.5&&g.air>.62)&&g.y-G.floor(g.x,g.y,g.y)>.5;
   m.tilt=damp(m.tilt||0,m.s==='fall'?.20*Math.sin(m.ft*5.2)-.10*clamp(g.vy/10,-1,1):m.s==='swim'?.05*Math.sin(m.ft*3.1+.7)+(g.lean||0):0,m.s==='fall'?9:12,dt);
   if(fly){if(m.s!=='fall'){m.s='fall';m.ft=0;m.spin=false;FL.go('fall',at('fall',film.lor.clips.fall.ids[0]),.10);}m.ft+=dt;m.air='hop';m.af=AIR.hop.top+12;m.rise=false;if(want)g.face=Math.sign(want);FL.run(dt,g.flail>0?44:36);}
   else if(g.swim>0&&has('swim')){if(m.s!=='swim'){m.s='swim';m.ft=0;m.spin=false;FL.go('swim',at('swim',film.lor.clips.swim.ids[0]),.16);}m.ft+=dt;if(want)g.face=Math.sign(want);FL.run(dt,want?40:30);}

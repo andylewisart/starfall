@@ -33,7 +33,7 @@ const fillStep=(dt,g)=>{let any=false,loud=0;for(const f of FILLS){const w=f.w[0
 G.floodStep=(dt,time,g)=>{fillStep(dt,g);const w=G.waterOf(g.x,g.y),fl=w&&FILLS.find(f=>f.id===w.id);fm.visible=!!w&&g.y<w.L+.1&&!G.trip&&!(fl&&fl.m?.visible);if(fm.visible){hu.fl.value.set(w.L,g.x,2.1,0);fm.scale.set(4.2,3.6,1);fm.position.set(g.x,w.L-1.7,0);}
   // Glints on the crests, wherever water lies near her.
   if(rnd()<dt*4){const q=G.waters.find(q=>q.L>q.lo&&g.x>q.a-8&&g.x<q.b+8&&Math.abs(q.L-g.y)<7);if(q){const x=clamp(g.x+rnd(-9,9),q.a+.4,q.b-.4),f=G.fest(x,q.L);G.spark(x,q.L+rnd(-.9,.1),.1,0,rnd(.02,.1),[.7+1.1*f,.95+.1*f,1.5-.9*f],rnd(.3,.7),0,1);}}
-  {let d=99;for(const q of G.waters)if(q.L>q.lo)d=Math.min(d,Math.max(0,q.a-g.x,g.x-q.b)+Math.abs(q.L-g.y)*.7);G.loopVol.sea=.12*Math.exp(-d/7);}};
+  {let d=99;for(const q of G.waters)if(q.L>q.lo&&(q.L<-4.6)===(g.y<-4.6))d=Math.min(d,Math.max(0,q.a-g.x,g.x-q.b)+Math.abs(q.L-g.y)*.7);G.loopVol.sea=.12*Math.exp(-d/7);}};
 G.floodOff=()=>{};
 G.swell=swell;
 // She swims. Left and right as always; down and she dives, up or the jump button and she rises; at the surface a jump takes her right out of the water.

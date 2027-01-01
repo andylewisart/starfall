@@ -42,10 +42,12 @@ const place=(q,k)=>k?.def.id===q;
 
 const K={};
 // ---- The ram beetle: it runs straight at whatever it sees, and cannot stop ----------------------------------------------
+// Is there ground under its feet there? Nobody made of brass walks on air.
+const firm=(f,x)=>G.floor(x,f.y+.1,f.y+.2)>f.y-.35;
 K.beetle={make(f){f.act=actor('beetle',G.placeOf(f.place),2.9);f.s='walk';f.face=1;f.top=1.62;f.v=0;f.rest=1;f.rot=0;block(f,2.75,2.0);},
  sent(f,dir){f.face=dir||f.face;f.s='run';f.t=0;f.run=0;f.v=f.face*2;},
  step(f,dt,g,time){f.t+=dt;f.slow=Math.max(0,(f.slow||0)-dt);f.mad=Math.max(0,(f.mad||0)-dt);f.rest=Math.max(0,f.rest-dt);f.hot=damp(f.hot||0,f.mad>0?1:0,4,dt);const sl=f.slow>0?.42:1,dx=g.x-f.x;let rate=0,bob=0;
-  const move=v=>{const nx=f.x+v*dt,w=G.faceAt(f.x,nx,f.y,1.02);if(w){f.x=w.x-Math.sign(v)*1.02;return w;}f.x=nx;return null;};
+  const move=v=>{const nx=f.x+v*dt,w=G.faceAt(f.x,nx,f.y,1.02);if(w){f.x=w.x-Math.sign(v)*1.02;return w;}if(f.s!=='up'&&!firm(f,nx+Math.sign(v)*.45)){if(f.s==='run'){f.s='skid';f.t=0;}if(f.s==='walk')f.face=-Math.sign(v);f.v=0;return null;}f.x=nx;return null;};
   if(f.s==='walk'&&f.nap){f.v=0;rate=0;}else if(f.s==='walk'){const out=f.x<f.a-.1?1:f.x>f.b+.1?-1:0;if(out)f.face=out;f.v=damp(f.v,.95*f.face*sl,5,dt);if(move(f.v)||!out&&(f.face>0?f.x>=f.b:f.x<=f.a)){f.face=-f.face;f.v=0;}rate=.95*sl;
     if(f.rest<=0&&!G.trip&&!(g.inv>0)&&Math.abs(g.y-f.y)<1.5&&Math.abs(dx)<6.8&&!f.nap&&(dx*f.face>-.3||Math.abs(dx)<2.4)&&clear(f,g)&&!G.finished){f.face=Math.sign(dx)||f.face;f.s='wind';f.t=0;f.v=0;sfx('gears',.5,1);if(!G.seenRam){G.seenRam=true;G.say('ram');}}}
   else if(f.s==='wind'){rate=2.6;bob=Math.sin(f.t*52)*.022;f.x-=f.face*dt*.35;if(rnd()<dt*20)G.soft(f.x-f.face*.9,f.y+.1,-f.face*rnd(.5,1.6),rnd(.2,.7),.10,.42,rnd(.4,.7),.34);if(f.t>.82/sl/G.D.ram)K.beetle.sent(f);}
@@ -65,7 +67,7 @@ K.beetle={make(f){f.act=actor('beetle',G.placeOf(f.place),2.9);f.s='walk';f.face
   if(f.s==='wind'||f.s==='run')G.glows.push({x:f.x+f.face*.95,y:f.y+.75,k:.6,c:0xffa030,m:2,pr:2});},
  aim:{frost:f=>f.s!=='ice'&&[f.x,f.y+.8,-1.7,()=>{iceIn(f,8.5);G.say('iceram');}],blaze:f=>f.s==='ice'?[f.x,f.y+.8,.2,()=>{f.life=f.t+.1;}]:[f.x,f.y+.8,-1.5,()=>{f.mad=2.6;sfx('gears',.5,1.35);if(f.s==='flip'){f.t=f.long>99?f.t:99;}else K.beetle.sent(f,f.face);G.say('hotram');}],
   splash:f=>f.s!=='ice'&&[f.x,f.y+.9,-1.3,()=>{f.slow=9;f.mad=0;if(f.s==='run'){f.s='skid';f.t=0;}for(let i=0;i<12;i++)G.drop(f.x+rnd(-1,1),f.y+1.4,rnd(-1.5,1.5),rnd(.5,2.4),rnd(.5,1.1));G.say('wetram');}],
-  lucky:f=>f.s!=='ice'&&[f.x,f.y+.7,-1.2,d=>{if(f.s==='flip'){f.v=d*7;f.push=1.4;f.t=Math.min(f.t,3.5);}else{f.v+=d*3;f.x+=d*.4;if(f.s==='run'&&Math.sign(f.v)===d)f.mad=Math.max(f.mad,.8);}}]}};
+  lucky:f=>f.s!=='ice'&&[f.x,f.y+.7,-1.2,d=>{if(f.s==='flip'){f.v=d*7;f.push=1.4;f.t=Math.min(f.t,3.5);}else{f.v+=d*3;if(!G.faceAt(f.x,f.x+d*.4,f.y,1.02)&&firm(f,f.x+d*.85))f.x+=d*.4;if(f.s==='run'&&Math.sign(f.v)===d)f.mad=Math.max(f.mad,.8);}}]}};
 
 // ---- The brass owl: it watches with a beam of light, and dives at what it finds --------------------------------------------------
 const beamMat=pl=>new T.ShaderMaterial({...over,blendDst:T.OneFactor,uniforms:{...U,...pl.m,c:{value:new T.Color(1,.8,.4)},a:{value:0}},vertexShader:'attribute float e;varying vec2 v;varying vec3 vWp;void main(){v=vec2(uv.x,e);vWp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vWp,1.);}',
@@ -118,7 +120,7 @@ K.cinder={make(f){f.act=actor('cinder',G.placeOf(f.place),2.95);f.s='hide';f.t=-
   else if(S==='sit'){rate=f.mad>0?2:1.2;f.face=Math.sign(g.x-f.x)||f.face;if(f.t>(f.mad>0?.35:.85)&&!G.trip){const dx=clamp(g.x+g.vx*.3-f.x,-2.7,2.7);far||G.finished?K.cinder.leap(f,clamp(f.x,C.a+1,C.b-1)):K.cinder.leap(f,f.x+dx,.62);}}
   else if(S==='bub'){const q=f.q;if(!q||q.dead){f.q=null;f.vx=0;f.vy=0;f.s='air';}else{f.x=q.x;f.y=q.y-.42;q.on=true;q.life=Math.max(q.life,q.t+.5);if(f.t>11)G.popBubble(q);}}
   else if(S==='lump'){hot=0;f.act.go('out');if(f.y>G.floor(f.x,f.y,f.y)+.05){f.vy=(f.vy||0)-22*dt;f.y=Math.max(G.floor(f.x,f.y,f.y),f.y+f.vy*dt);}else f.vy=0;if(f.t>13||inC){f.s='hide';f.t=-1;for(let i=0;i<8;i++)G.soft(f.x+rnd(-.3,.3),f.y+rnd(.1,.5),rnd(-.4,.4),rnd(.1,.5),.15,.5,.9,.4);}}
-  else if(S==='ice'){hot=.25;if(f.t>f.life){iceOut(f);K.cinder.out(f);}}
+  else if(S==='ice'){hot=.25;const h=G.floor(f.x,f.y,f.y);if(f.y>h+.02){f.vy=Math.min(0,f.vy||0)-22*dt;f.y=Math.max(h,f.y+f.vy*dt);}else f.vy=0;if(f.t>f.life){iceOut(f);K.cinder.out(f);}}
   if(f.s!=='lump')f.act.go('hot');f.lit=damp(f.lit||0,hot,7,dt);const seen=f.s!=='hide',fx=f.act.u.fx.value;fx.w=damp(fx.w,seen?1:0,seen?14:20,dt);fx.x=f.mad>0?.5:0;fx.y=f.ice||0;f.act.pose(f.x,f.y,f.face,f.s==='air'?-f.vx*.03:0,f.s==='ice'?0:dt,f.s==='lump'?1.4:rate);f.act.shade(f.x,f.y,G.floor(f.x,f.y+.1,f.y+.1),1.15);if(!seen)f.act.s.visible=false;drawIce(f,dt);
   f.g.visible=f.lit>.03&&seen;f.g.position.set(f.x,f.y+.55,0);f.g.material.opacity=.42*f.lit;if(f.lit>.05&&seen)G.glows.push({x:f.x,y:f.y+.6,k:f.lit*(.85+.15*Math.sin(time*17)),c:0xff8434,m:3.4,pr:2});
   if((f.s==='air'||f.s==='sit')&&meet(f,.34,.86)){if(G.hurt(Math.sign(g.x-f.x)||1,'cinder')&&f.s==='sit')f.t=-.6;}
@@ -146,7 +148,7 @@ K.moth={make(f){f.act=actor('moth',G.placeOf(f.place),3.5);f.s='fly';f.face=-1;f
 
 // ---- All of them ------------------------------------------------------------------------------------------------------------------------------
 G.foesBuild=async(sc,id)=>{scene=sc;const L=G.foeSpots.filter(s=>s.place===id);if(!L.length)return;await G.loadTx(['iceblock',...new Set(L.flatMap(s=>['foe-'+s.kind,'foe-'+s.kind+'-m']))]);for(const s of L){const f={...s,y0:s.y,t:0,ice:0,v:0};K[s.kind].make(f);foes.push(f);if(G.girl)K[s.kind].step(f,1/60,G.girl,0);}};
-G.foeStep=(dt,time,g)=>{g.inv=G.live?Math.max(0,(g.inv||0)-dt):1;const here=G.here?.def.id;for(const f of foes){const on=f.place===here||Math.abs(f.y-g.y)<14&&Math.abs(f.x-g.x)<13;if(on!==f.seen){f.seen=on;for(const m of [f.act.m,f.act.s,f.im,f.beam,f.eye,f.g])if(m&&!on)m.visible=false;}if(on)K[f.kind].step(f,dt,g,time);}};
+G.stepFoe=(f,dt)=>K[f.kind].step(f,dt,G.girl,G.time?.()??0);G.foeAims=f=>K[f.kind].aim.lucky;G.foeStep=(dt,time,g)=>{g.inv=G.live?Math.max(0,(g.inv||0)-dt):1;const here=G.here?.def.id;for(const f of foes){const on=f.place===here||Math.abs(f.y-g.y)<14&&Math.abs(f.x-g.x)<13;if(on!==f.seen){f.seen=on;for(const m of [f.act.m,f.act.s,f.im,f.beam,f.eye,f.g])if(m&&!on)m.visible=false;}if(on)K[f.kind].step(f,dt,g,time);}};
 G.foeAim=(id,g,C)=>{for(const f of foes){if(!f.seen)continue;const a=K[f.kind].aim[id]?.(f);if(a)C.push(a);}};
 G.foesHome=()=>{for(const f of foes){if(f.q){f.q.foe=null;f.q=null;}if(f.kind==='beetle'){f.s='walk';f.x=f.a+1;f.y=f.y0;f.v=0;f.rest=2;f.mad=f.slow=0;}else if(f.kind==='owl'){f.s='fly';f.wait=3;f.see=0;f.y=f.home;}else if(f.kind==='cinder'){f.s='hide';f.t=-2;}}};
 

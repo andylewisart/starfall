@@ -56,9 +56,9 @@ K.owl={make(f){const pl=G.placeOf(f.place);f.act=actor('owl',pl,3.4);f.s='fly';f
  step(f,dt,g,time){f.t+=dt;f.wait=Math.max(0,f.wait-dt);f.blind=Math.max(0,(f.blind||0)-dt);const S=f.s;let rate=1,want=0,rot=0;const hr=()=>{f.x+=f.vx*dt;f.y+=f.vy*dt;};
   const mid=(f.a+f.b)/2;
   if(S==='fly'){const w=.42+(f.ph%.1),tx=mid+(f.b-f.a)/2*Math.sin(time*w+f.ph)*(f.blind>0?.35:1),ty=f.home+.28*Math.sin(time*1.7+f.ph)+(f.blind>0?.5*Math.sin(time*5):0);f.vx=damp(f.vx,clamp((tx-f.x)*1.6,-2.3,2.3),3,dt);f.vy=damp(f.vy,clamp((ty-f.y)*2.2,-2.6,2.6),4,dt);hr();if(Math.abs(f.vx)>.35)f.face=Math.sign(f.vx);
-    want=f.blind>0?0:1;f.ang=-PI/2+f.face*(.42+.40*Math.sin(time*.9+f.ph*2));
-    const dx=g.x-f.x,dy=g.y+.8-f.y,d=Math.hypot(dx,dy);let da=Math.atan2(dy,dx)-f.ang;da=Math.atan2(Math.sin(da),Math.cos(da));const ok=!G.trip&&want&&f.wait<=0&&!(g.inv>0)&&!G.finished&&d<8.4&&Math.abs(da)<.25&&!G.caved(g.x,g.y)&&reach(f.x,f.y,Math.atan2(dy,dx),d)>=d-.9;
-    f.see=clamp(f.see+(ok?dt/G.D.see:-dt/.8),0,1);if(ok&&!G.seenOwl){G.seenOwl=true;G.say('owl');}if(f.see>=1){f.s='spot';f.t=0;f.see=1;f.vx=f.vy=0;sfx('owl',.55,rnd(.95,1.05));}}
+    want=f.blind>0?0:1;f.ang=-PI/2+f.face*(.42+.40*Math.sin(time*.9+f.ph*2));{const hx=g.x-f.x,hy=g.y+.8-f.y,hd=Math.hypot(hx,hy),sw=Math.atan2(hx,-hy),q=want&&f.wait<=0&&!G.trip&&!(g.inv>0)&&hd<(G.D.soft?9:9.5)&&hy<-.6&&Math.abs(sw)<1.2&&!G.caved(g.x,g.y)&&!G.hideAt?.(g.x,g.y)&&reach(f.x,f.y,Math.atan2(hy,hx),hd)>=hd-.9;f.cur=damp(f.cur||0,q?(G.D.soft?.72:.92):0,q?(G.D.soft?1.0:2.0):1.6,dt);if(q)f.sw=sw;f.ang+=(-PI/2+(f.sw||0)-f.ang)*f.cur;}
+    const dx=g.x-f.x,dy=g.y+.8-f.y,d=Math.hypot(dx,dy);let da=Math.atan2(dy,dx)-f.ang;da=Math.atan2(Math.sin(da),Math.cos(da));const ok=!G.trip&&want&&f.wait<=0&&!(g.inv>0)&&!G.finished&&d<9&&Math.abs(da)<.27&&!G.caved(g.x,g.y)&&reach(f.x,f.y,Math.atan2(dy,dx),d)>=d-.9;
+    f.see=clamp(f.see+(ok?dt/G.D.see:-dt/1.9),0,1);if(ok&&!G.seenOwl){G.seenOwl=true;G.say('owl');}if(f.see>=1){f.s='spot';f.t=0;f.see=1;f.vx=f.vy=0;sfx('owl',.55,rnd(.95,1.05));}}
   else if(S==='spot'){want=1;const dx=g.x-f.x;f.face=Math.sign(dx)||f.face;f.ang=Math.atan2(g.y+.8-f.y,dx);f.vy=damp(f.vy,1.2,6,dt);f.vx=damp(f.vx,-f.face*.8,6,dt);hr();rate=2;if(f.t>.55)K.owl.sent(f,g);}
   else if(S==='dive'){hr();f.gone+=G.D.dive*dt;rot=clamp(f.vy*.07,-.75,.75)*f.face;rate=.35;const fl=G.floor(f.x,f.y,f.y+.3),pw=G.waters.find(w=>f.x>w.a&&f.x<w.b&&f.y>w.L-1&&f.y<w.L+9),lo=pw?Math.max(fl,pw.L):fl;if(f.gone>f.far||f.y<lo+.65||G.faceAt(f.x,f.x+f.vx*dt,f.y-.3,.5,.7)){f.s='climb';f.t=0;}}
   else if(S==='climb'){f.vx=damp(f.vx,clamp(mid-f.x,-2.5,2.5),2,dt);f.vy=damp(f.vy,3.2,3,dt);hr();rate=1.7;rot=.25*f.face;if(f.y>=f.home-.15||f.t>5){f.s='fly';f.wait=G.D.rest;f.see=0;}}
@@ -128,7 +128,7 @@ K.cowl={make(f){const pl=G.placeOf(f.place);f.act=actor('cowl',pl,2.6);f.s='busy
  aim:{frost:f=>K.cowl.can(f)&&[f.x,f.y+1.1,-1.4,()=>{iceIn(f,9*G.D.ice);G.say('icecowl');}],blaze:f=>f.s==='ice'?[f.x,f.y+1.1,.2,()=>{f.life=f.t+.1;}]:K.cowl.can(f)&&[f.x,f.y+1.1,-.4,()=>{f.s='shoo';f.t=.6;f.red=1;sfx('owl',.45,1.4);G.say('hotcowl');}],
   splash:f=>K.cowl.can(f)&&[f.x,f.y+1.1,-1.0,()=>{f.blind=12;if(f.s==='watch'){f.s='back';f.t=0;}for(let i=0;i<14;i++)G.drop(f.x+rnd(-.5,.5),f.y+1.9,rnd(-1.4,1.4),rnd(.4,2),rnd(.5,1.1));G.say('wetcowl');}],
   lucky:f=>K.cowl.can(f)&&[f.x,f.y+1.1,-1.2,d=>{f.spin=.5;f.to=Math.sign(f.x-G.girl.x)||d;f.away=G.D.soft?16:9;if(f.s==='watch'&&f.to===f.face)f.to=f.face;sfx('gears',.4,1.5);G.say('spincowl');}]}};
-G.cowls=()=>foes.filter(f=>f.kind==='cowl');G.cowlLeave=f=>K.cowl.leave(f);G.cowlAlarm=(f,p)=>K.cowl.alarm(f,p);
+G.stepFoe=(f,dt)=>K[f.kind].step(f,dt,G.girl,G.time?.()??0);G.cowls=()=>foes.filter(f=>f.kind==='cowl');G.cowlLeave=f=>K.cowl.leave(f);G.cowlAlarm=(f,p)=>K.cowl.alarm(f,p);
 // What the counting owl gets to see: one paper lantern in her hand, and nobody else. Whoever calls a second friend then has two.
 const dis={},DW={pip:.60,frost:.60,blaze:.60,splash:.60,lucky:.62};let disW=-1,cnt=0,tick=0;
 // It counts whatever moves. As long as she stands still they hang there like lanterns; with one dragon she may walk on.
@@ -143,8 +143,8 @@ const disStep=(dt,g)=>{const w=G.watched,on=!!w&&!G.ride?.on&&!G.finished,free=G
 // ---- The brass servant: it dusts, it trots, and whatever lies or flies about is put away. A loose dragon goes into the nearest little cage. -------------------------
 K.tidy={make(f){f.act=actor('tidy',G.placeOf(f.place),2.9);f.s='trot';f.face=1;f.v=0;f.rest=1;f.top=1.36;f.rot=0;f.work=rnd(4,8);block(f,2.5,2.1);},
  step(f,dt,g,time){f.t+=dt;f.rest=Math.max(0,f.rest-dt);f.wet=Math.max(0,(f.wet||0)-dt);f.hot=damp(f.hot||0,f.s==='hot'?1:0,4,dt);const dx=g.x-f.x,ahead=dx*f.face,sp=1.7*G.D.ram;let rate=0,clip='trot',rot=0;const near=Math.abs(dx)<11&&Math.abs(g.y-f.y)<5;
-  const move=v=>{const nx=f.x+v*dt,w=G.faceAt(f.x,nx,f.y,.7);if(w){f.x=w.x-Math.sign(v)*.7;return w;}f.x=nx;return null;},back=(s='trot')=>{f.s=s;f.t=0;};
-  const he=G.H;if(/^(trot|dust)$/.test(f.s)&&/^(walk|look|take|listen)$/.test(he?.s)&&Math.abs(f.y-he.fl)<2.5){f.v=0;f.face=Math.sign(he.x-f.x)||1;f.act.go('trot');f.act.pose(f.x,f.y,f.face,0,dt,0);if(f.act.shade)f.act.shade(f.x,f.y,f.y,1.4);f.rest=Math.max(f.rest,1);return;}
+  const firm=x=>G.floor(x,f.y+.1,f.y+.1)>f.y-.4,move=v=>{const d=Math.sign(v),nx=f.x+v*dt,w=G.faceAt(f.x,nx,f.y,.7);if(w){f.x=w.x-d*.7;return w;}if(d&&f.y<=f.y0+.3&&firm(f.x)&&!firm(nx+d*.35))return {edge:1};f.x=nx;return null;};if(/^(trot|dust|grab|hot|slip|tip)$/.test(f.s)&&f.y>f.y0+.05&&!firm(f.x)){f.s='drop';f.t=0;f.v=0;f.vx=f.face*1.1;}const back=(s='trot')=>{f.s=s;f.t=0;};
+  const he=G.H;if(/^(trot|dust)$/.test(f.s)&&/^(walk|look|take|listen|hark)$/.test(he?.s)&&Math.abs(f.y-he.fl)<2.5){f.v=0;f.face=Math.sign(he.x-f.x)||1;f.act.go('trot');f.act.pose(f.x,f.y,f.face,0,dt,0);if(f.act.shade)f.act.shade(f.x,f.y,f.y,1.4);f.rest=Math.max(f.rest,1);return;}
   if(f.s==='trot'){const out=f.x<f.a?1:f.x>f.b?-1:0;if(out)f.face=out;f.v=damp(f.v,sp*f.face,4,dt);if(move(f.v)||!out&&(f.face>0?f.x>=f.b:f.x<=f.a)){f.face=-f.face;f.v=0;}rate=Math.abs(f.v)/1.5;if(near&&(f.tk=(f.tk||0)-dt*rate)<0){f.tk=.42;sfx('clank',.05,2.7);}
     if(f.rest<=0&&!G.trip&&!(g.inv>0)&&!G.finished&&ahead>.3&&ahead<2.9&&g.y-f.y<1.5&&g.y-f.y>-.6){back('grab');f.v=0;f.hit=false;sfx('gears',.3,1.7);if(!G.seenTidy){G.seenTidy=true;G.say('tidy');}}
     else if((f.work-=dt)<0&&!(ahead>0&&ahead<5)){f.work=rnd(6,11);back('dust');f.v=0;}}
@@ -155,8 +155,8 @@ K.tidy={make(f){f.act=actor('tidy',G.placeOf(f.place),2.9);f.s='trot';f.face=1;f
   else if(f.s==='slip'){f.v=damp(f.v,0,.9,dt);if(move(f.v))f.v*=-.6;rot=.10*Math.sin(f.t*13)*Math.exp(-f.t*.5);rate=.2;if(f.t>3.4){back();f.rest=1.6;}}
   else if(f.s==='tip'){f.v=damp(f.v,0,2.2,dt);move(f.v);rot=-f.sd*(1.35*sstep(0,.35,f.t)*(1-sstep(5.1,5.6,f.t))+.06*Math.sin(f.t*17)*sstep(.4,.6,f.t)*(1-sstep(4.8,5.1,f.t)));rate=f.t<5?2.6:.5;if(f.t>5.7){back();f.rest=1.4;}}
   else if(f.s==='bub'){const q=f.q;if(!q||q.dead){f.q=null;f.s='drop';f.t=0;f.v=0;}else{f.x=q.x;f.y=q.y-.75;rate=2.4;rot=Math.sin(time*1.7)*.25;}}
-  else if(f.s==='drop'){f.v-=22*dt;const py=f.y;f.y+=f.v*dt;const fl=Math.max(f.y0,G.floor(f.x,f.y,py));if(f.y<=fl){f.y=fl;f.v=0;sfx('clank',.4,1);back();f.rest=1;}}
-  else if(f.s==='ice'){f.v=0;if(f.t>f.life){iceOut(f);back();f.rest=1.1;}}
+  else if(f.s==='drop'){f.v-=22*dt;f.x+=(f.vx||0)*dt;if(f.x<f.a-.3||f.x>f.b+.3)f.x+=(clamp(f.x,f.a,f.b)-f.x)*Math.min(1,dt*1.6);rot=.18*Math.sin(f.t*9);const py=f.y;f.y+=f.v*dt;const fl=Math.max(f.y0,G.floor(f.x,f.y,py));if(f.y<=fl){f.y=fl;f.v=0;f.vx=0;sfx('clank',.4,1);back();f.rest=1;}}
+  else if(f.s==='ice'){f.v=0;const py=f.y;f.vi=(f.vi||0)-22*dt;f.y+=f.vi*dt;const fl=Math.max(f.y0,G.floor(f.x,f.y,py));if(f.y<=fl){if(f.vi<-4)sfx('clank',.5,.8);f.y=fl;f.vi=0;}if(f.t>f.life){iceOut(f);back();f.rest=1.1;}}
   if(f.s!=='ice'&&f.s!=='tip'&&onTop(f,.75,1.36)){spring(f,1.36,12.2);sfx('clank',.3,1.6);f.rest=1.4;if(f.s==='grab')back();}
   const fx=f.act.u.fx.value;fx.x=f.hot;fx.y=f.ice||0;fx.z=f.wet>0?.2:0;f.act.go(clip);if(f.s==='grab'&&f.t<=dt*1.5)f.act.t=0;f.rot=damp(f.rot,rot,f.s==='tip'?16:12,dt);f.act.pose(f.x,f.y,f.face,f.rot,f.s==='ice'?0:dt,rate);f.act.shade(f.x,f.y,G.floor(f.x,f.y+.1,f.y+.2),2.4);drawIce(f,dt);
   for(const q of G.bubbles)if(f.s!=='bub'&&f.s!=='ice'&&!q.held&&!q.dead&&!q.foe&&!q.cargo&&Math.hypot(q.x-f.x,q.y-f.y-.8)<q.r+.9){q.foe=f;f.q=q;f.s='bub';f.t=0;q.R=1.45;q.life=q.t+7;q.up=.6;q.wob=1;q.to=null;sfx('bubble',.4,.8);G.say('bubtidy');break;}

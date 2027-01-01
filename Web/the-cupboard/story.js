@@ -7,7 +7,7 @@ const [PIP,FROST,BLAZE,SPLASH,LUCKY]=G.team,ID={pip:PIP,frost:FROST,blaze:BLAZE,
 const lost=k=>!was['g-'+k],TOP5=()=>IDX.filter(k=>!lost(k)).length,with5=()=>IDX.filter(k=>!ID[k].post).length;
 const S=G.story={ph:'title',t:0,seeds:new Set(),quiet:0,films:true};
 const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch{return null;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}},del(k){try{localStorage.removeItem(k);}catch{}}};
-const SAVE='starfall-ch5',SET='starfall-ch5-set',opt=Object.assign({mode:'gentle',music:1,sound:1},store.get(SET)||{});G.mode=G.MODES[opt.mode]?opt.mode:'gentle';
+S.looking=false;const SAVE='starfall-ch5',SET='starfall-ch5-set',opt=Object.assign({mode:'gentle',music:1,sound:1},store.get(SET)||{});G.mode=G.MODES[opt.mode]?opt.mode:'gentle';
 const setOpt=()=>{G.mode=opt.mode;G.volM=opt.music;G.volS=opt.sound;store.set(SET,opt);};setOpt();
 G.tally=Object.assign(G.tally||{},{hits:0,falls:0,lost:0,t:0});
 // ---- What she still has to do, kept between visits -------------------------------------------------------------------------
@@ -152,12 +152,16 @@ const LINE={
  h_tank:{spl:'That tank’s bone dry, dude. I can fix dry.',lor:'The water tank is empty.'},
  h_fire:'The little engine is stone cold. It needs a fire.',
  h_gap:{fro:'A leaking pipe, and a gap in the rails. I see a bridge.',lor:'The rails are broken, right where that pipe is dripping.'},
- h_signal:'The signal is stuck on stop. It would take a real storm to turn it.',
+ h_red:'Red. The train can’t leave while that’s red. Where does the wire go? All the way up!',
+ h_signal:'This is where the wire ends! It’s stuck on red. It would take a real storm to turn it.',
  wagon:{pip:'Ta-daa! Parked it.'},
  tank:{spl:'Full to the brim, dude.'},
  fire:'It’s purring!',
  gap:{fro:'Cold, smooth and perfectly level.'},
- signal:'Green! The way is clear!',
+ signal:'Green! Down there too! Now the train can go!',
+ hark:'He heard that! Hide!',
+ book:'Two little lights, every single night. He drew them all. And then the lamps go out. And there aren’t any more.',
+ scope:'It’s full of cobwebs. And it’s looking at a closed curtain. He used to look. And then he stopped.',
  ready:'Fire, water, wagon, bridge, signal. All aboard!',
  notyet:'We don’t leave without everybody.',
  h_music:'A music box as big as a barrel. I shouldn’t. Should I?',
@@ -189,8 +193,8 @@ const LINE={
 S.table=LINE;
 // Who says it now, what, and which recording that is.
 const voiceOf=k=>{const l=LINE[k];if(!l)return null;if(typeof l==='string')return ['lor',l,k];const P={pip:PIP,spl:SPLASH,fro:FROST};for(const w in l)if(w==='lor'||!P[w].post)return [w,l[w],w==='lor'?k+'_lor':k];return null;};
-let sayT=0;const ONCE=/^(owl|bubfoe|iceowl|hotowl|wetowl|tidy|bubtidy|icetidy|hottidy|wettidy|tiptidy|cinder|steamcin|icecowl|hotcowl|wetcowl|spincowl|icemoth|blowmoth|hit-dragons|h_|see-|moths|rest|notyet|noise|eyes|light|heavy|music2|ships|drop|ballwrong|corks|loft|snow|quietroom)/,once={};
-const say=G.say=k=>{const e=$('say'),v=voiceOf(k);if(LINE[k]&&!v)return;const w=v?v[1]:typeof SAY[k]==='function'?SAY[k]():SAY[k];if(!e||!w||S.ph==='title'||now)return;if(!v&&k!=='wait'&&sayT>.8&&LINE[S.saidNow])return;if(ONCE.test(k)){const again=k[1]==='_'?55:k==='notyet'?14:/^(noise|eyes|light|heavy|ballwrong|corks|snow)$/.test(k)?26:9999;if(once[k]&&G.time()-once[k]<again)return;once[k]=G.time()||1;}
+let sayT=0;const ONCE=/^(hark|owl|bubfoe|iceowl|hotowl|wetowl|tidy|bubtidy|icetidy|hottidy|wettidy|tiptidy|cinder|steamcin|icecowl|hotcowl|wetcowl|spincowl|icemoth|blowmoth|hit-dragons|h_|see-|moths|rest|notyet|noise|eyes|light|heavy|music2|ships|drop|ballwrong|corks|loft|snow|quietroom)/,once={};
+const say=G.say=k=>{const e=$('say'),v=voiceOf(k);if(LINE[k]&&!v)return;const w=v?v[1]:typeof SAY[k]==='function'?SAY[k]():SAY[k];if(!e||!w||S.ph==='title'||now)return;if(!v&&k!=='wait'&&sayT>.8&&LINE[S.saidNow])return;if(ONCE.test(k)){const again=k[1]==='_'?55:k==='notyet'?14:/^(noise|eyes|light|heavy|ballwrong|corks|snow|hark)$/.test(k)?26:9999;if(once[k]&&G.time()-once[k]<again)return;once[k]=G.time()||1;}
   e.textContent=w;for(const c of ['pip','spl','lor','fro'])e.classList.toggle(c,v?.[0]===c);e.classList.add('on');body.add('saying');sayT=Math.max(G.ride?.on?2.2:4.2,w.length*(G.ride?.on?.055:.075));S.saidNow=k;(S.log=S.log||[]).push(k);if(v)G.voice?.(v[2]);};S.lines=Object.keys(LINE);
 
 // ---- Where to go next: shown only when nothing has happened for a while ----------------------------------------------------------------------------
@@ -227,7 +231,7 @@ let saveT=0;G.levelStep=(dt,time,g)=>{if(!now){S.t+=dt;if(G.live&&S.ph!=='title'
   if((saveT+=dt)>8){saveT=0;save();}
   // At the edge of what has arrived so far.
   if(G.waitAt>0){G.waitAt-=dt;if(G.live&&sayT<=0&&!G.ride?.on)say('wait');}};
-G.tune=()=>{const p=S.ph,g=G.girl;if(p==='ride')return 'chase';if(/^(warn|walk|look|take|come|listen)$/.test(H.s)||(G.boxT>0))return '';if(p==='head')return 'head';if(p==='title'||p==='intro'||p==='start'||p==='end')return 'out';if(!G.inside(g.x,g.y))return 'out';return TOP5()>=3||p==='free'?'awake':'quiet';};
+G.tune=()=>{const p=S.ph,g=G.girl;if(p==='ride')return 'chase';if(/^(warn|walk|look|take|come|listen|hark)$/.test(H.s)||(G.boxT>0))return '';if(p==='head')return 'head';if(p==='title'||p==='intro'||p==='start'||p==='end')return 'out';if(!G.inside(g.x,g.y))return 'out';return TOP5()>=3||p==='free'?'awake':'quiet';};
 
 // ---- Menus: title, pause and the card at the end. Arrow keys, a controller, a mouse or a finger. --------------------------------------------------------------------
 let open=null;const btns=()=>open?[...$(open).querySelectorAll('button')].filter(b=>!b.hidden&&b.offsetParent!==null):[];
@@ -237,20 +241,26 @@ const pause=G.pause=()=>{if(now||open||G.live===false||S.ph==='title')return;G.h
 const begin=d=>{G.wake?.();menu(null);S.ph='intro';if(!d){back=null;store.del(SAVE);cine('open',()=>go('start'));return;}
   // Wait until the place where she rested is here.
   const start=()=>{G.lock=false;soon(false);restore(d);};if(ripe(d)){start();return;}soon(true);const z=setInterval(()=>{if(ripe(d)){clearInterval(z);start();}},100);};
-const again=ph=>{const d=store.get(SAVE)||{};store.set(SAVE,{...d,v:1,ph});try{sessionStorage.setItem('starfall-go','1');}catch{}location.reload();};
+const again=ph=>{const d=store.get(SAVE)||{};store.set(SAVE,{...d,v:1,ph});
+  // Everything is already here: straight on, without loading the house a second time.
+  if(S.all&&!now){menu(null);G.finished=false;S.done=false;S.free=false;G.hold=false;G.lock=false;G.trip=null;G.focus=null;G.shush?.();sayT=Math.min(sayT,.05);S.saidNow='';G.quiet?.(false);H.off=false;restore({...store.get(SAVE),ph});return;}
+  try{sessionStorage.setItem('starfall-go','1');}catch{}location.reload();};
 const ACT={play:()=>begin(null),cont:()=>begin(has()),resume,mode:()=>{opt.mode=opt.mode==='gentle'?'brave':'gentle';setOpt();paintOpts();},music:()=>{opt.music=opt.music?0:1;setOpt();paintOpts();},sound:()=>{opt.sound=opt.sound?0:1;setOpt();paintOpts();},
  lantern:()=>{resume();if(!G.trip&&!now&&!G.ride?.on)G.trip={k:'lost',t:0};},title:()=>{save();location.reload();},again:()=>{store.del(SAVE);location.reload();},ride:()=>again('ride'),free:()=>again('free')};
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-do]');if(!b)return;e.stopPropagation();tone('star',.2,1.2);ACT[b.dataset.do]?.();});
 S.title=()=>{const d=has(),c=document.querySelector('#title [data-do=cont]'),p=document.querySelector('#title [data-do=play]');G.lock=true;S.ph='title';G.live=true;c.hidden=!d;c.textContent=d&&/^(done|free)$/.test(d.ph)?'Explore the house':'Continue';p.textContent=d?'Start from the beginning':'Play';p.classList.toggle('quiet',!!d);if(d)S.free=/^(done|free)$/.test(d.ph);
   let quick=false;try{quick=sessionStorage.getItem('starfall-go');sessionStorage.removeItem('starfall-go');}catch{}if(quick&&d){begin(d);return;}menu('title');};
+// A close look at something she has found. Any key puts it back.
+const lookE=$('look');let lookT=0;const unlook=()=>{if(!S.looking||performance.now()-lookT<700)return;S.looking=false;G.lock=false;lookE.classList.remove('on');tone('cloth',.3,1.2);};
+S.look=(f,k)=>{if(S.looking||now||open||G.trip)return;S.looking=true;G.lock=true;G.girl.vx=0;lookT=performance.now();const i=lookE.querySelector('img'),n=f+'.webp';if(!i.src)i.src=(G.AT?.[n]||'art/')+n;lookE.classList.add('on');tone('cloth',.4,.9);say(k);};S.unlook=unlook;lookE?.addEventListener('pointerdown',e=>{e.stopPropagation();unlook();});
 const move=d=>{const b=btns();if(!b.length)return;const i=b.indexOf(document.activeElement);b[(i+d+b.length)%b.length].focus({preventScroll:true});tone('bubble',.10,1.8);};
-addEventListener('keydown',e=>{const c=e.code;if(now){e.stopImmediatePropagation();e.preventDefault();if(!e.repeat)skip(c==='Escape');return;}
+addEventListener('keydown',e=>{const c=e.code;if(now){e.stopImmediatePropagation();e.preventDefault();if(!e.repeat)skip(c==='Escape');return;}if(S.looking){e.stopImmediatePropagation();e.preventDefault();if(!e.repeat)unlook();return;}
   if(!open){if((c==='Escape'||c==='KeyP')&&!e.repeat){e.stopImmediatePropagation();e.preventDefault();pause();}return;}
   if(e.ctrlKey||e.metaKey||c==='KeyF')return;e.stopImmediatePropagation();G.wake?.();const d={ArrowUp:-1,ArrowLeft:-1,KeyW:-1,ArrowDown:1,ArrowRight:1,KeyS:1,Tab:e.shiftKey?-1:1}[c];if(d){e.preventDefault();move(d);}else if(c==='Enter'||c==='Space'||c==='KeyX'){e.preventDefault();if(!e.repeat)document.activeElement?.closest?.('#'+open)&&document.activeElement.click();}else if((c==='Escape'||c==='KeyP')&&open==='pause'){e.preventDefault();resume();}},true);
 let pads={};const padMenu=()=>{requestAnimationFrame(padMenu);let l=[];try{l=navigator.getGamepads?.()||[];}catch{}const n={};for(const p of l){if(!p?.connected||p.mapping!=='standard')continue;const b=i=>p.buttons[i]?.pressed,y=p.axes[1]||0;n.up=n.up||b(12)||y<-.6;n.dn=n.dn||b(13)||y>.6;n.a=n.a||b(0)||b(2);n.b=n.b||b(1);n.s=n.s||b(9);}
-  const hit=k=>n[k]&&!pads[k];if(now){if(hit('a')||hit('b')||hit('s'))skip(false);}else if(open){if(hit('up'))move(-1);if(hit('dn'))move(1);if(hit('a')||hit('s')&&open!=='pause'){body.add('pad');G.wake?.();document.activeElement?.closest?.('#'+open)&&document.activeElement.click();}else if((hit('b')||hit('s'))&&open==='pause')resume();}else if(hit('s'))pause();pads=n;};requestAnimationFrame(padMenu);
+  const hit=k=>n[k]&&!pads[k];if(S.looking){if(hit('a')||hit('b')||hit('s'))unlook();}else if(now){if(hit('a')||hit('b')||hit('s'))skip(false);}else if(open){if(hit('up'))move(-1);if(hit('dn'))move(1);if(hit('a')||hit('s')&&open!=='pause'){body.add('pad');G.wake?.();document.activeElement?.closest?.('#'+open)&&document.activeElement.click();}else if((hit('b')||hit('s'))&&open==='pause')resume();}else if(hit('s'))pause();pads=n;};requestAnimationFrame(padMenu);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!now&&!open&&G.live&&S.ph!=='title'&&!S.test)pause();});
 // A short wait instead of a hole in the house, if she is faster than the connection.
-let held=false;setInterval(()=>{if(S.test||now||open||!/^(start|quest|head|free)$/.test(S.ph)||G.lock&&!held||S.all&&!held)return;const miss=S.miss(G.girl.x,G.girl.y).length>0;if(miss){held=true;G.hold=true;soon(true);}else if(held){held=false;G.hold=false;soon(false);}},80);
+let held=false;setInterval(()=>{if(S.test||now||open||S.looking||!/^(start|quest|head|free)$/.test(S.ph)||G.lock&&!held||S.all&&!held)return;const miss=S.miss(G.girl.x,G.girl.y).length>0;if(miss){held=true;G.hold=true;soon(true);}else if(held){held=false;G.hold=false;soon(false);}},80);
 S.menuOpen=()=>open;S.filming=()=>now?.n;S.reset=()=>store.del(SAVE);
 })(window.W);

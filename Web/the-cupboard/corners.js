@@ -18,7 +18,7 @@ const freed=k=>!!was['g-'+k]||!!was['o-'+k],soft=()=>G.D.soft;
 // A bell pull that gives when she takes it.
 const bell=(pl,x,floor,o={})=>{const h=o.h||1.9,b={x,floor,top:floor+1.15+h,t:0,m:pic('bellrope',pl,x,floor+1.15+h/2,.30*h/1.9*1.15,2.56,undefined,h)};b.step=dt=>{b.t=Math.max(0,b.t-dt*1.7);const d=.42*Math.sin(Math.min(1,b.t)*PI);b.m.position.y=floor+1.15+h/2-d;b.dy=d;};b.pull=()=>{b.t=1;};return b;};
 // An owl's claw under the ceiling that holds a wheel.
-const claw=(pl,x,y,w=1.25,flip)=>{const m=pic('bracket',pl,x,y-w*.5,w,2.5);m.rotation.z=-PI/2;if(flip)m.scale.y=-1;return m;};
+const CORN=9.02;const claw=(pl,x,y,w=1.25,flip)=>{const m=pic('bracket',pl,x,y-w*.5,w,2.5);m.rotation.z=-PI/2;if(flip)m.scale.y=-1;return m;};
 G.tk.bell=bell;G.tk.claw=claw;
 
 // ---- Outside: the basket that goes up to the flap -------------------------------------------------------------------------------------------------------------
@@ -93,15 +93,16 @@ CK.forEach((c,i)=>hands.push({x:c.x,y:c.foot,r:.95,word:'Pull',on:()=>!!Q.ok&&!o
 G.swimHand=g=>Q.ok&&g.inSea?CK.findIndex((c,i)=>!out(i)&&Math.abs(c.x-g.x)<1.1&&c.y-g.y>.4&&c.y-g.y<3.2):-1;
 aim((id,g,C)=>{if(Q.ok&&(id==='blaze'||id==='frost'||id==='lucky')&&g.y<-4.5)CK.forEach((c,i)=>{if(!out(i)&&id==='blaze')C.push([c.x,c.y-.7,.2,()=>pullC(i)]);});});
 G.steppers.push((dt,time,g)=>{if(!Q.ok||!close(g,3,-11,24,11))return;{const i=G.swimHand(g);if(i>=0&&(G.hit_?.cast||G.keys?.cast)&&!Q.pc)pullC(i);Q.pc=!!G.keys?.cast;}
-  const w=G.waters.find(w=>w.id==='pud');CK.forEach((c,i)=>{c.t+=dt;if(!out(i))return;const run=c.t<9&&w.L<c.end;if(run||c.t<5){for(let n=0;n<dt*150;n++)G.drop(c.x+rnd(-.26,.26),c.end-rnd(0,.4),rnd(-.35,.35),rnd(-3.5,-1.5),rnd(.8,1.7));if(rnd()<dt*34)G.soft(c.x+rnd(-.7,.7),w.L+rnd(0,.35),rnd(-.9,.9),rnd(.1,.8),.2,.7,rnd(.5,1),.34);if(rnd()<dt*30)G.drop(c.x+rnd(-.6,.6),w.L+.05,rnd(-2.2,2.2),rnd(1,3.4),rnd(.5,1.2));}else if(rnd()<dt*1.3){G.drop(c.x,c.end,0,-.4,1);if(rnd()<.4)G.loopVol.drip=.2;}});
+  const w=G.waters.find(w=>w.id==='pud');CK.forEach((c,i)=>{c.t+=dt;if(!out(i))return;const run=c.t<9&&w.L<c.end;if(run||c.t<5){for(let n=0;n<dt*150;n++)G.drop(c.x+rnd(-.26,.26),c.end-rnd(0,.4),rnd(-.35,.35),rnd(-3.5,-1.5),rnd(.8,1.7));if(rnd()<dt*34)G.soft(c.x+rnd(-.7,.7),w.L+rnd(0,.35),rnd(-.9,.9),rnd(.1,.8),.2,.7,rnd(.5,1),.34);if(rnd()<dt*30)G.drop(c.x+rnd(-.6,.6),w.L+.05,rnd(-2.2,2.2),rnd(1,3.4),rnd(.5,1.2));}else if(rnd()<dt*.8){G.drop(c.x,c.end,0,-.4,1);if(g.y<-4.6&&rnd()<.4)tone('drip',.20*Math.exp(-Math.hypot(g.x-c.x,g.y-c.end)/9),rnd(.9,1.1));}});
   const y=Math.max(w.L,-15.2)+.10+.07*Math.sin(time*1.4);Q.d.position.set(7.75+.12*Math.sin(time*.6),y+Q.dh*.5-.42,0);Q.d.rotation.z=.05*Math.sin(time*1.1);if(rnd()<dt*.08&&close(g,7.7,w.L,6,5))tone('squeak',.25,1);
-  if(!freed('splash')&&w.L>-9.6){tone('squeak',.5,1.1);G.openLair('splash');G.story.save();}});
+  if(!freed('splash')&&(w.L>-9.6||was.corks&&g.ground&&Math.hypot(g.x-5.1,g.y+9.07)<2.1)){tone('squeak',.5,1.1);G.openLair('splash');G.story.save();}});
 {const f=deck(.72);G.steppers.push((dt,time,g)=>{if(!Q.ok){f.y=-999;return;}const px=f.x,py=f.y;f.x=Q.d.position.x-.12;f.y=Q.d.position.y+.02;ride(f,g,px,py);});}
 G.hints.push({k:'h_puddles',gentle:1.2,brave:3,on:g=>Q.ok&&!was.corks&&g.y<-5&&close(g,3,-11,11,7)});
 G.aims.splash=()=>{const g=G.girl;if(was['o-splash'])return [5.1,-9.07];if(g.y>-4.4)return [11.9,S];if(!soft())return [0,-14.16];const c=CK.find((c,i)=>!out(i));return c?[c.x,c.foot]:[5.1,-9.07];};
 
 // ---- The kitchen: scales, and three loaves of sugar. Blaze ---------------------------------------------------------------------------------------------------------------------------
 const Z=G.scales={x:71.3,y:3.9,r:2.6,a:0,v:0,hang:2.6,hook:true,free:0,L:deck(.95),Rr:deck(.95)},LO=[{n:1,w:1.0,x:65.9},{n:2,w:1.25,x:64.3},{n:3,w:1.5,x:62.75}];for(const l of LO){l.x0=l.x;l.y=2.66;l.on=0;l.vy=0;}
+on('porch',async pl=>{await need('cornice5');const t=G.tx.cornice5,h=1.25,w=h*t.w/t.h,a=-73.2,b=-38.4;for(let x=a;x<b-.02;x+=w){const l=Math.min(w,b-x),m=G.cut(t,[0,0,l/w,1],l,h,pl,2.43);m.position.set(x+l/2,CORN-h/2,0);}});
 on('yard',async pl=>{await need('pier');pic('pier',pl,84.55,2.75,1.95,2.42,undefined,10.7);});
 on('kitchen',async pl=>{await need('scalepost','beam','pan','loaf-1','loaf-2','loaf-3','hangboard','chain5','stool5');prop('stool5',pl,72.3,S,1.56,2.47);const h=Z.y+.35-S;Z.post=pic('scalepost',pl,Z.x,S+h/2,.95,2.50,undefined,h);Z.b=arm('beam',pl,Z.x,Z.y,Z.r*2+.3,2.53);Z.p=[0,1].map(()=>pic('pan',pl,0,0,2.05,2.52));Z.ph=Z.p[0].userData.h;Z.ch=pic('chain5',pl,0,0,.9,2.525,undefined,.10);Z.up=[0,1].map(()=>{const m=G.cut(G.tx.chain5,[0,0,.5,1],1,.09,pl,2.515);m.position.y=-900;m.rotation.z=PI/2;return m;});for(const l of LO){l.m=pic('loaf-'+l.n,pl,l.x,l.y,l.w,2.60);l.h=l.m.userData.h;}
   const H1=8.0-4.35;const hb=pic('hangboard',pl,77.1,0,3.3,2.38,undefined,H1/.865);hb.position.y=4.35+(H1/.865)*(.865-.5);Z.g=spr(0xffb060,2.4,0,2.54);Z.ok=true;});
