@@ -163,8 +163,7 @@
  "sea.mp3": "Web/silvercurrent/sound/sea.mp3",
  "cheer.mp3": "Web/snowbell-mountain/sound/cheer.mp3",
  "v-king.mp3": "Web/silvercurrent/sound/v-king.mp3",
- "m-town.mp3": "Music/01 - A Lantern of Leaves.mp3",
  "m-high.mp3": "Windfall/Source/audio/three-bubbles-up.mp3",
- "m-deep.mp3": "Music/04 - Under the Mirror Pool.mp3",
+ "m-deep.mp3": "Web/snowbell-mountain/sound/m-cold.mp3",
  "m-fly.mp3": "Windfall/Source/audio/title.mp3"
 }
