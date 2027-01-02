@@ -18,7 +18,7 @@ const FS=G.LOOK+`
 #ifndef BIAS
 #define BIAS 0.
 #endif
-uniform vec4 sh;uniform vec2 span;varying vec3 vS;
+uniform float uHouse;uniform vec4 sh;uniform vec2 span;varying vec3 vS;
 uniform sampler2D col,lit,mot;uniform vec2 cS,mS;
 #ifdef TWO
 uniform sampler2D colB,litB,motB;uniform vec2 cSB,mSB;
@@ -73,6 +73,8 @@ vec3 al=c.rgb/A;l/=A;float al1=dot(al,vec3(.22,.71,.07));
   {float mL=max(oL.r,max(oL.g,oL.b)),cp=.20+.42*al1;if(mL>cp)oL*=(cp+(mL-cp)*.22)/mL;oL=mix(oL,vec3(dot(oL,vec3(.4,.45,.15)))*tint,.22);o+=oL;}
   // The brightest parts roll off softly instead of burning out; thin bright edges may still glow.
   {float mx=max(o.r,max(o.g,o.b)),cap=.62+.75*al1;if(mx>cap)o*=(cap+(mx-cap)*.42)/mx;}
+  // In the brown and golden house a cool edge light from behind keeps everybody apart from the furniture.
+  o+=vec3(.50,.68,1.10)*(smoothstep(.02,.30,r.z)*.50+smoothstep(.03,.40,r.w)*.16)*uHouse*(1.-.8*uDread);
   o+=al*flash;
 #ifdef MIRROR
   {float w=texture2D(Mk,muv(vS.xy)).r*step(pool.x,vS.x)*step(vS.x,pool.y)*smoothstep(pool.w,pool.w+.22,vS.y)*smoothstep(.0,.05,vS.z)*sh.w;A*=w*.50*exp(-vS.z*.9);o=o*vec3(.62,.86,.90);}
@@ -94,7 +96,7 @@ class Film{
     this.two=two;const mk=(defines)=>new T.ShaderMaterial({uniforms:u,defines:two?{...defines,TWO:1}:defines,vertexShader:VS,fragmentShader:FS,transparent:true,depthWrite:false,depthTest:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendEquation:T.AddEquation});
     const geo=new T.PlaneGeometry(1,1),mesh=(d,n)=>{const q=new T.Mesh(geo,mk(d));q.frustumCulled=false;q.renderOrder=n;scene.add(q);return q;};this.o=mesh({},3);this.shadow=mesh({SHADOW:1,BIAS:'2.6'},4.4);this.mirror=mesh({MIRROR:1,BIAS:'.8'},5.5);
     // A soft dark patch on the ground right below, wider and fainter the higher the jump.
-    this.spot=new T.Mesh(geo,new T.ShaderMaterial({uniforms:{...U,...L,...G.mural,a:{value:1}},transparent:true,depthTest:false,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,vertexShader:'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float a;varying vec2 v;void main(){float r=dot(v,v),q=a*exp(-r*3.2)*smoothstep(1.,.6,r);gl_FragColor=vec4(vec3(.020,.030,.030)*q,q);}'}));this.spot.frustumCulled=false;this.spot.renderOrder=4.3;scene.add(this.spot);this.now={c:null,t:0};this.was={c:null,t:0};this.k=1;this.fade=.08;}
+    this.spot=new T.Mesh(geo,new T.ShaderMaterial({uniforms:{...U,...L,...G.mural,a:{value:1}},transparent:true,depthTest:false,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,vertexShader:'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float a;varying vec2 v;void main(){float r=dot(v,v),q=a*exp(-r*3.2)*smoothstep(1.,.6,r);gl_FragColor=vec4(vec3(.020,.030,.030)*q,q);}'}));this.spot.frustumCulled=false;this.spot.renderOrder=4.3;scene.add(this.spot);/* air between her and the furniture: the wall behind steps back a little */this.air=new T.Mesh(geo,new T.ShaderMaterial({uniforms:{a:{value:0}},transparent:true,depthTest:false,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,vertexShader:'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float a;varying vec2 v;void main(){float r=dot(v,v),q=a*exp(-r*2.6)*smoothstep(1.,.45,r);gl_FragColor=vec4(vec3(.055,.065,.15)*q,q);}'}));this.air.frustumCulled=false;this.air.renderOrder=2.66;this.air.visible=false;scene.add(this.air);this.now={c:null,t:0};this.was={c:null,t:0};this.k=1;this.fade=.08;}
   clip(n){return this.M.clips[n];}
   len(n){const c=this.clip(n);return c.t[c.n];}
   // Frame number (from the start of the clip) to time and back. Time runs in true beats, thirty a second.
@@ -108,6 +110,6 @@ class Film{
     [this.now,this.was].forEach((a,j)=>{if(!a.c||(j&&this.k>=1))return;const c=this.clip(a.c),S=c.two?c.two.sheet:this.one,F=(c.two||this.M).frames;if(this.two){const z=j?'B':'',D=c.two||this.M;u['col'+z].value=S.col;u['lit'+z].value=S.lit;u['mot'+z].value=S.mot;u['cS'+z].value.set(...D.size);u['mS'+z].value.set(...D.fsize);}let i=0;while(i<c.n-1&&a.t>=c.t[i+1])i++;const e=c.loop?(i+1)%c.n:Math.min(i+1,c.n-1),q=clamp((a.t-c.t[i])/(c.t[i+1]-c.t[i]),0,1);
       [i,e].forEach((n,s)=>{const f=F[c.a+n];u.fA.value[j*2+s].set(f[0],f[1],f[2],f[3]);u.fO.value[j*2+s].set(f[4],f[5],f[6],f[13]);const x0=j&&back?-(f[4]+f[2]*f[6]):f[4];b0.x=Math.min(b0.x,x0);b0.y=Math.min(b0.y,-(f[5]+f[3]*f[13]));b1.x=Math.max(b1.x,x0+f[2]*f[6]);b1.y=Math.max(b1.y,-f[5]);});
       const f=F[c.a+i];u.fM.value[j].set(f[7],f[8],f[9],f[10]);u.fMo.value[j].set(f[11],f[12]);if(j)u.mixK.value.y=e===i?0:q;else{u.mixK.value.x=e===i?0:q;const span=(c.t[i+1]-c.t[i]);u.blur.value=e===i?0:clamp((a.r||0)/60/span*.55,0,.6);}});
-    u.mixK.value.z=this.k>=1?1:sstep(0,1,this.k);b0.addScalar(-34);b1.addScalar(34);u.fx.value=face;this.o.position.set(x,y,z);this.shadow.position.set(x,y,z);this.mirror.position.set(x,y,z);this.shadow.visible=!quiet;if(quiet){this.mirror.visible=this.spot.visible=false;return;}const g=G.floor(x,y+.02,y+.05),pl=G.poolAt(x,y,.3),wet=!!pl&&y<pl.level+2.2;u.sh.value.set(g,Math.max(0,y-g),G.waterAt(x),1);const sp=G.spanAt(x,g);u.span.value.set(sp[0],sp[1]);this.mirror.visible=wet;const hi=Math.max(0,y-g),wd=1.25*(1+hi*.35);this.spot.scale.set(wd,wd*.20,1);this.spot.position.set(clamp(x+.06+hi*.5,sp[0]+.2,sp[1]-.2),g+.025,0);this.spot.material.uniforms.a.value=.62*Math.exp(-hi*.75);this.spot.visible=!(pl&&g<pl.level)&&sp[1]>sp[0];}
+    u.mixK.value.z=this.k>=1?1:sstep(0,1,this.k);b0.addScalar(-34);b1.addScalar(34);u.fx.value=face;this.o.position.set(x,y,z);this.shadow.position.set(x,y,z);this.mirror.position.set(x,y,z);this.shadow.visible=!quiet;{const k=(this.airK||0)*U.uHouse.value*(1-U.uDread.value*.7);this.air.visible=k>.02;this.air.material.uniforms.a.value=k;this.air.scale.set(4.6,4.2,1);this.air.position.set(x,y+.95,0);}if(quiet){this.mirror.visible=this.spot.visible=false;return;}const g=G.floor(x,y+.02,y+.05),pl=G.poolAt(x,y,.3),wet=!!pl&&y<pl.level+2.2;u.sh.value.set(g,Math.max(0,y-g),G.waterAt(x),1);const sp=G.spanAt(x,g);u.span.value.set(sp[0],sp[1]);this.mirror.visible=wet;const hi=Math.max(0,y-g),wd=1.25*(1+hi*.35);this.spot.scale.set(wd,wd*.20,1);this.spot.position.set(clamp(x+.06+hi*.5,sp[0]+.2,sp[1]-.2),g+.025,0);this.spot.material.uniforms.a.value=.62*Math.exp(-hi*.75);this.spot.visible=!(pl&&g<pl.level)&&sp[1]>sp[0];}
 }
 })(window.W);

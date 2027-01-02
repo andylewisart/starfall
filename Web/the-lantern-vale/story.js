@@ -21,7 +21,7 @@ G.who=0;for(const k in ID){const p=ID[k];p.post=G.play[k];[p.x,p.y]=p.post;}
 
 // ---- Loading: the parts of the vale come in while she plays. A phone lets go of the vale before it takes in the tree. ----------------------------
 let chain=Promise.resolve();const got=id=>!!G.placeOf(id)&&S.have.has(id);S.have=new Set(['hub']);
-const bring=ids=>{for(const id of ids)chain=chain.then(async()=>{if(!S.have.has(id)&&await G.bring(id))S.have.add(id);});return chain;};
+const bring=ids=>{for(const id of ids)chain=chain.then(async()=>{if(S.have.has(id))return;if(await G.bring(id))S.have.add(id);else setTimeout(()=>bring([id]),5000);});return chain;};
 const treeIn=()=>TREE.every(got);S.treeIn=treeIn;
 S.rest=()=>{const d=has(),inTree=d&&/^(tree|race|crown|door|wake)$/.test(d.ph)||S.free;
   // A new adventure opens with a film, so that comes in before the far places do.
@@ -29,22 +29,28 @@ S.rest=()=>{const d=has(),inTree=d&&/^(tree|race|crown|door|wake)$/.test(d.ph)||
   if(G.small){bring(inTree&&!S.free?TREE:['mill','hollow','pool','court']);}else bring(['mill','hollow','pool','court',...TREE]);chain.then(()=>S.all=true);films(d&&!S.free?d.ph:'');};
 // A phone holds only the films that are near; a computer fetches them all, one after the other.
 const NEXT=[['open','tag','hide'],['cap','lily','cock'],['tree','end']];let reel=Promise.resolve();
-const films=ph=>{const i=/^(quest)$/.test(ph)?1:/^(wake|door|tree|race|crown|done)$/.test(ph)?2:0;for(const n of G.small?NEXT[i]:NEXT.slice(i).flat())reel=reel.then(()=>fetchFilm(n)).catch(()=>{});if(!S.free&&i<2&&!ph)fetchFilm('open')?.catch(()=>{});};
+const films=ph=>{const i=/^(quest)$/.test(ph)?1:/^(wake|door|tree|race|crown|done)$/.test(ph)?2:0;for(const n of NEXT[i])reel=reel.then(()=>fetchFilm(n)).catch(()=>{});if(!S.free&&i<2&&!ph)fetchFilm('open')?.catch(()=>{});};
 const toTree=()=>{if(!G.small||treeIn())return;chain=chain.then(()=>{const h=G.placeOf('hub');for(const id of ['mill','hollow','pool','court']){const q=G.placeOf(id);if(q&&q!==G.here){G.dropPlace(q);S.have.delete(id);}}G.ownHub(-99,99);const B=G.bounds.top;B.min=-12.55;B.max=22.5;B.x0=-13;B.x1=23;});bring(TREE);};
 S.built=id=>{const p=G.placeOf(id);if(G.woken)for(const q of G.lamps)if(q.post&&q.pl===p&&!p.def.tree)q.on=true;};
 S.wellOpen=()=>/^(quest|free)$/.test(S.ph)&&got('hollow')&&got('pool');
 
 // ---- Films ---------------------------------------------------------------------------------------------------------------------
 const cineE=$('cine'),vid=cineE?.querySelector('video'),capE=$('cap'),skipE=$('skip'),pre={};
-const fetchFilm=n=>{const c=G.CINE?.[n];if(!c||pre[n])return pre[n];return pre[n]=G.raw(c.f).then(b=>URL.createObjectURL(new Blob([b],{type:'video/mp4'})));};
+const have={},fetchFilm=n=>{const c=G.CINE?.[n];if(!c||pre[n])return pre[n];const p=pre[n]=G.raw(c.f).then(b=>have[n]=URL.createObjectURL(new Blob([b],{type:'video/mp4'})));p.catch(()=>{if(pre[n]===p)delete pre[n];});return p;};
+// How many seconds of the running film have already arrived, and whether all of it has.
+const ahead=()=>{const b=vid.buffered,t=vid.currentTime;let e=t;for(let i=0;i<b.length;i++)if(b.start(i)<=t+.3&&b.end(i)>e)e=b.end(i);return e>=(vid.duration||1e9)-.4?99:e-t;};
 let now=null;const wait=ms=>new Promise(r=>setTimeout(r,ms));
 // n: which film. then: what has changed when it is over; it happens while the picture is still dark.
 const cine=S.cine=async(n,then)=>{if(now)return;const c=G.CINE?.[n];S.seen=S.seen||[];S.seen.push(n);if(!c||!vid||!S.films){then?.();return;}
   const me=now={n,skip:false},caps=WHO.caps(c.cap);G.lock=true;body.add('film');cineE.classList.remove('up');void cineE.offsetWidth;cineE.classList.add('dark');G.quiet?.(true);await wait(420);G.hold=true;
-  let url=null;const slow=setTimeout(()=>{if(now===me&&!cineE.classList.contains('up')){capE.innerHTML='One moment…';capE.classList.add('on');}},1400);try{url=await Promise.race([fetchFilm(n),(async()=>{while(!me.skip)await wait(120);return null;})()]);}catch{}clearTimeout(slow);capE.classList.remove('on');
-  if(url&&!me.skip){vid.src=url;vid.volume=clamp(opt.sound,0,1);vid.muted=!opt.sound;try{await vid.play();}catch{vid.muted=true;try{await vid.play();}catch{me.skip=true;}}
-    cineE.classList.add('up');let stuck=0,last=-1;while(!me.skip&&!vid.ended){if(me.rest){await wait(80);continue;}const t=vid.currentTime,left=vid.duration-t;if(left<.34)vid.volume=clamp(opt.sound,0,1)*clamp(left/.34,0,1);const l=caps?.find(q=>t>=q[0]&&t<q[1]);const w=l?l[2]:'';if(capE.dataset.w!==w){capE.dataset.w=w;capE.innerHTML=w;capE.classList.toggle('on',!!w);}stuck=t===last&&!vid.paused&&!document.hidden?stuck+1:0;last=t;if(vid.paused&&!vid.ended&&!document.hidden)vid.play().catch(()=>{});if(stuck>90)break;await wait(66);}}
-  if(me.skip)WHO.hush(vid);cineE.classList.remove('up');capE.classList.remove('on');capE.dataset.w='';skipE.classList.remove('sure');await wait(me.skip?260:320);vid.pause();vid.removeAttribute('src');vid.load();if(url){URL.revokeObjectURL(url);delete pre[n];}
+  // A film that is here plays from memory. One that is not runs while it arrives, and the pictures of far places wait for it.
+  let url=have[n];if(!url&&pre[n]&&G.part?.(c.f)>.8)url=await Promise.race([pre[n].catch(()=>null),wait(1600)])||null;const flow=!url;if(flow){G.drop?.(c.f);delete pre[n];url=(G.AT?.[c.f]||'art/')+c.f+'?now';G.load?.hold(true);}
+  if(url&&!me.skip){vid.src=url;vid.volume=clamp(opt.sound,0,1);vid.muted=!opt.sound;
+    // Pressing skip must work even while the first pictures are still on their way.
+    const roll=()=>Promise.race([vid.play(),(async()=>{while(!me.skip)await wait(100);})()]),slow=setTimeout(()=>{if(now===me&&!cineE.classList.contains('up')){capE.innerHTML='One moment…';capE.classList.add('on');}},1400);
+    try{await roll();}catch{vid.muted=true;try{await roll();}catch{me.skip=true;}}clearTimeout(slow);capE.classList.remove('on');capE.dataset.w='';
+    cineE.classList.add('up');let stuck=0,last=-1,dead=0,far=0;while(!me.skip&&!vid.ended){if(me.rest){await wait(80);continue;}if(flow){const q=ahead();if(q>14)G.load?.hold(false);else if(q<5)G.load?.hold(true);}const t=vid.currentTime,left=vid.duration-t;if(left<.34)vid.volume=clamp(opt.sound,0,1)*clamp(left/.34,0,1);const l=caps?.find(q=>t>=q[0]&&t<q[1]);if(flow&&vid.error&&!(dead++%45)){vid.src=url+dead;vid.currentTime=Math.max(0,far);vid.play().catch(()=>{});}if(t>0)far=t;const w=dead>45||stuck>150?'The connection stopped. Waiting…':stuck>14||dead?'One moment…':l?l[2]:'';if(capE.dataset.w!==w){capE.dataset.w=w;if(w)capE.innerHTML=w;capE.classList.toggle('on',!!w);}stuck=t===last&&!vid.paused&&!document.hidden?stuck+1:0;last=t;if(vid.paused&&!vid.ended&&!document.hidden)vid.play().catch(()=>{});if(stuck+dead>(flow?1400:90))break;await wait(66);}}
+  if(me.skip)WHO.hush(vid);cineE.classList.remove('up');capE.classList.remove('on');capE.dataset.w='';skipE.classList.remove('sure');await wait(me.skip?260:320);vid.pause();vid.removeAttribute('src');vid.load();if(have[n]){URL.revokeObjectURL(have[n]);delete have[n];delete pre[n];}G.load?.hold(false);
   now=null;G.hold=false;G.lock=false;G.hush=false;then?.();G.quiet?.(false);await wait(60);cineE.classList.remove('dark');body.remove('film');};
 const skip=S.skip=sure=>{if(!now)return;if(sure||skipE.classList.contains('sure'))now.skip=true;else{skipE.classList.add('sure');clearTimeout(skip.t);skip.t=setTimeout(()=>skipE.classList.remove('sure'),2600);}};
 // A film can wait, too.

@@ -77,7 +77,9 @@ G.roofs=[[14.4,19.35,1.5,2.41],[41.2,52.5,2.62,3.60]];                          
 G.caves=[[15.9,19.9,2.6],[41.6,52.4,3.7]];G.hides=[];G.hideFor=()=>null;
 G.poolAt=(x,y,m=0)=>G.pools.find(q=>x>q.a-m&&x<q.b+m&&Math.abs(y-q.level)<4)||null;
 G.floaters=[];                                                       // things that move or open, and hold her: {at(x) -> height or null, kind}
-G.floor=(x,y,was)=>{let best=-999;for(const [a,b,t] of G.ground)if(x>a-.13&&x<b+.13&&t<=was+.06&&t>best)best=t;for(const q of G.pools)if(x>q.a-.24&&x<q.b+.26){const t=pond(q,x);if(was-t<6&&t-was<(q.cliff?.06:1.7)){const h=Math.min(t,was+.32);if(h>best)best=h;}}
+// Down: she lets herself drop through a wooden shelf, when there is a floor below and nothing in between.
+G.skip={y:-999,t:0};G.canDrop=(x,y)=>{if(G.ride?.on||!G.ground.some(([a,b,t,k])=>k==='wood'&&b-a<6.5&&x>a-.1&&x<b+.1&&Math.abs(t-y)<.05))return false;let t=-99;for(const [a,b,q,k] of G.ground){if(x>a-.1&&x<b+.1&&Math.abs(q-y)<.05&&k!=='wood')return false;if(x>a&&x<b&&q<y-.3&&q>t)t=q;}return t>-90&&y-t<9&&G.roof(x,t+.1)>y-.2;};
+G.floor=(x,y,was)=>{let best=-999;const sk=G.skip.t>0?G.skip.y:-999;for(const [a,b,t] of G.ground)if(x>a-.13&&x<b+.13&&t<=was+.06&&t>best&&Math.abs(t-sk)>.06)best=t;for(const q of G.pools)if(x>q.a-.24&&x<q.b+.26){const t=pond(q,x);if(was-t<6&&t-was<(q.cliff?.06:1.7)){const h=Math.min(t,was+.32);if(h>best)best=h;}}
   if(G.coalAt(x,y)&&G.coals.y<=was+.06&&G.coals.y>best)best=G.coals.y;
   for(const f of G.floaters){const h=f.at(x);if(h!==null&&h<=was+.24&&h>best)best=h;}
   // Never out of the bottom of the world.

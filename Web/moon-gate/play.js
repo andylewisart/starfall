@@ -4,7 +4,7 @@
 /*SOUNDS*/
 const T=THREE,{U,damp,clamp,sstep}=G,$=id=>document.getElementById(id),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 try{
-const touch=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,small=G.small=touch||/[?&]small/.test(location.search);
+const touch=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,small=G.small=touch||/[?&]small/.test(location.search)||(!/[?&]big/.test(location.search)&&((/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1)||(navigator.deviceMemory||8)<=4||(()=>{try{const g=document.createElement('canvas').getContext('webgl2'),m=g.getParameter(g.MAX_TEXTURE_SIZE);g.getExtension('WEBGL_lose_context')?.loseContext();return m<16384;}catch{return false;}})()));
 const canvas=$('c'),R=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',stencil:false});
 R.shadowMap.enabled=false;R.toneMapping=T.NoToneMapping;R.autoClear=true;R.setClearColor(0x14101f,1);G.floatLinear=!!R.extensions.get('OES_texture_float_linear');
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(30,16/9,.5,220),VH0=8.7;
@@ -76,6 +76,7 @@ const stepGirl=dt=>{if(G.trip){girl.py=girl.y;girl.air+=dt;G.enterPlace(girl.x,g
   // Swinging forgives: a press that comes a little early still counts, and so does a held button, or a jump in mid-air beside a moon.
   g.miss=Math.max(0,(g.miss||0)-dt);g.sw=hit.cast&&!G.handAt?.(g)||hit.jump&&G.flood?.rib&&(g.ground?!want:g.coyote<=0)?G.D.swing:Math.max(0,(g.sw||0)-dt);g.swim=Math.max(0,(g.swim||0)-dt);if(g.flail>0)g.flail-=dt;
   {const up=!g.ground,again=up&&hit.jump&&g.coyote<=0&&g.air>.12&&g.y-G.floor(g.x,g.y,g.y)>.8;if(!(g.stun>0)&&(g.sw>0||again||(keys.cast||pad.cast)&&(up||G.rush)&&g.vy<7)&&G.ribbon(g)){g.sw=g.buf=0;return;}}
+  if(G.skip.t>0)G.skip.t-=dt;{const dn=keys.down||pad.y>.6;if(dn&&!g.dnW&&g.ground&&!(g.stun>0)&&!(g.swim>0)&&G.canDrop(g.x,g.y)){G.skip.y=g.y;G.skip.t=.34;g.ground=false;g.vy=-2.2;g.air=.12;g.coyote=0;g.held=false;play('leap',.14,.8);}g.dnW=dn;}
   if(hit.jump&&!(g.stun>0))g.buf=G.D.buf;g.buf-=dt;g.coyote=g.ground?G.D.coyote:g.coyote-dt;
   if(mode==='film'&&g.buf>0&&g.coyote>0){FM.next=Math.abs(g.vx)>1.6||want&&FM.s==='turn'?'leap':'hop';}
   if(g.buf>0&&g.coyote>0){g.go=false;g.haul=null;if(g.swim>0){g.inv=Math.max(g.inv,.4);splash(.8);}g.vy=JUMP*(g.swim>0?1.13:wet?G.poolAt(g.x,g.y,.3)?.cliff?1.04:.88:1);g.ground=false;g.swim=g.flail=0;g.coyote=0;g.buf=0;g.held=true;g.y+=.02;if(wet)splash(1);else G.foot(kindOf(g),.42,1.22);}
@@ -243,7 +244,7 @@ Object.assign(G,{mOut,mShaft,step,render,setMode:()=>{},size,cam,R,keys,hit,pad,
 
 // ---- Touch: a thumb on each side ---------------------------------------------------------------------------------------------
 {const on=()=>{document.body.classList.add('touch');document.body.classList.remove('pad');};if(touch)on();addEventListener('touchstart',on,{passive:true});
-  const st=$('stick'),kn=st.firstElementChild;let id=null,x0=0,y0=0;const mv=(x,y)=>{const d=clamp((x-x0)/46,-1,1),u=girl.inSea||G.ride?.on?clamp((y-y0)/40,-1,1):0;kn.style.transform=`translate(${d*38}px,${u*22}px)`;keys.left=d<-.28;keys.right=d>.28;keys.down=u>.42;pad.t=u<-.42;},end=e=>{if(e.pointerId!==id)return;id=null;kn.style.transform='';keys.left=keys.right=keys.down=pad.t=false;};
+  const st=$('stick'),kn=st.firstElementChild;let id=null,x0=0,y0=0;const mv=(x,y)=>{const d=clamp((x-x0)/46,-1,1),v=clamp((y-y0)/40,-1,1),u=girl.inSea||G.ride?.on?v:Math.max(0,v);kn.style.transform=`translate(${d*38}px,${u*22}px)`;keys.left=d<-.28;keys.right=d>.28;keys.down=u>(girl.inSea||G.ride?.on?.42:.78);pad.t=u<-.42;},end=e=>{if(e.pointerId!==id)return;id=null;kn.style.transform='';keys.left=keys.right=keys.down=pad.t=false;};
   st.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;const b=st.getBoundingClientRect();x0=clamp(e.clientX,b.left+b.width*.3,b.right-b.width*.3);y0=clamp(e.clientY,b.top+b.height*.35,b.bottom-b.height*.35);try{st.setPointerCapture(id);}catch{}mv(e.clientX,e.clientY);});st.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e.clientX,e.clientY);});for(const n of ['pointerup','pointercancel','lostpointercapture'])st.addEventListener(n,end);
   document.querySelectorAll('#pads button,#who button').forEach(b=>{const k=b.dataset.k,face=/^d\d$/.test(k),up=()=>{keys[k]=false;if(!face)b.classList.remove('on');};b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;hit[k]=true;if(!face)b.classList.add('on');});for(const n of ['pointerup','pointercancel','pointerleave'])b.addEventListener(n,up);});
   addEventListener('contextmenu',e=>e.preventDefault());}
@@ -253,12 +254,15 @@ vh=clamp((13.2/Math.max(.5,cam.aspect)),VH0,11.6);for(let i=0;i<90;i++)step(1/60
 {const x0=girl.x,y0=girl.y,px=new Uint8Array(4),gl=R.getContext();for(const [x,y] of [...(G.visit||[[-6,0],[4,4]]),[x0,y0]]){girl.x=camX=x;girl.y=y;camY=y+2;step(1/60);R.compile(scene,cam);render();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);await new Promise(r=>setTimeout(r));}
   G.lamps.forEach(l=>{l.on=!l.post;l.lit=l.post?0:1;});G.trip=null;G.at(x0,y0);girl.y=y0;U.uDread.value=0;for(let i=0;i<120;i++)step(1/60);}
 G.camNow=()=>camX;G.hud();G.pickHud();render();loaded(100);G.vidPlay();$('load').classList.add('gone');document.body.classList.add('ready');G.story.title();
-let last=performance.now(),bad=0,frames=0,since=last;
+let avg=16,avg0=16,resK0=1,tryAt=0,restT=0,tries=0,last=performance.now(),bad=0,frames=0,since=last;
 const loop=now=>{requestAnimationFrame(loop);if(G.hold)return;let dt=Math.min(.05,(now-last)/1000);const raw=now-last;last=now;if(dt<=0)return;
   const n=dt>.024?2:1;for(let i=0;i<n;i++)step(dt/n);fade=Math.min(1,fade+dt*1.2);render();
   frames++;if(now-since>500){fps=frames*1000/(now-since);frames=0;since=now;$('fps').textContent=Math.round(fps)+' a second · '+PW+'×'+PH;}
   // If this computer can't keep up, draw a little smaller rather than stutter.
-  if(raw>21&&raw<200&&now>6000){if(++bad>45&&resK>.5){resK*=.86;bad=0;size();}}else bad=Math.max(0,bad-.25);};
+  // Some devices simply show thirty a second, or the processor is the slow part: then a coarser picture helps nobody, and it goes back.
+  avg+=(Math.min(raw,100)-avg)*.05;
+  if(tryAt){if(now>tryAt){tryAt=0;if(avg>avg0*.88){resK=resK0;restT=now+60000*++tries*tries;size();}}}
+  else if(raw>21&&raw<200&&now>6000&&now>restT&&tries<3){if(++bad>45&&resK>.5){resK0=resK;avg0=avg;resK=Math.max(.5,resK*.76);tryAt=now+2600;bad=0;size();}}else bad=Math.max(0,bad-.25);};
 mOut.uniforms.fade.value=1;requestAnimationFrame(loop);
 // If the device takes the picture away, start again rather than leave a dead page.
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();G.hold=true;const l=$('load');l.classList.remove('gone');l.innerHTML='<p>This device ran out of room for the picture.</p><p><a href="" style="color:#ffb648">Start again</a></p>';});
@@ -266,5 +270,7 @@ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();G.hold=true;co
 const nap=()=>new Promise(r=>setTimeout(r,G.hold?0:30));
 G.bring=async id=>{const p=G.places.find(p=>p.id===id);for(let n=0;n<4;n++){try{const q=G.placeOf(id)||await G.addPlace(p);for(const t of Object.values(q.im)){await nap();R.initTexture(t);}await G.thingsBuild(scene,id);await nap();R.compile(scene,cam);G.hud();return true;}catch(e){console.error(e);await new Promise(r=>setTimeout(r,3000));}}return false;};
 G.story.rest();
-}catch(e){console.error(e);$('load').innerHTML='<p>This page could not start: '+String(e.message||e).replace(/[<&]/g,'')+'</p><p><a href="">Try again</a></p>';}
+// The waiting picture never holds a child for good: after twenty seconds it offers a fresh start. What was reached is kept.
+{const e=$('soon');let n=0,p=null;if(e)setInterval(()=>{if(!e.classList.contains('on')){n=0;p?.remove();p=null;return;}if(++n===20){p=document.createElement('p');p.innerHTML='<a href="" style="pointer-events:auto;color:#ffd27a">Start again</a>';e.append(p);p.firstChild.focus();}},1000);}
+}catch(e){console.error(e);$('load').innerHTML=/webgl/i.test(String(e.message||e))?'<p>This browser cannot draw the game.</p><p>Please try another browser or another device.</p>':'<p>This page could not start: '+String(e.message||e).replace(/[<&]/g,'')+'</p><p><a href="">Try again</a></p>';}
 })(window.W);

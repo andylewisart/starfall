@@ -80,7 +80,7 @@ G.thingStep=(dt,time,g)=>{if(G.skip.t>0)G.skip.t-=dt;
   trip(dt,g);if(G.unveil>0&&!G.trip){G.unveil-=dt;G.veil=Math.max(0,G.unveil/.8-.1);}else if(!G.trip&&G.veil>0)G.veil=Math.max(0,G.veil-2.2*dt);G.filmLight.cut.value.set(-999,0,1.6);
   for(const k of ['waterfall','sea','boil','drip','marble','toytrain','musicbox'])G.loopVol[k]=0;{const inn=G.inside(g.x,g.y),low=g.y<-4.2;G.loopVol.housebed=inn&&!low?.5:0;G.loopVol.rainbed=low?0:inn?.05:.34;G.loopVol.cellarbed=low?.5:0;}rainStep(dt,g);G.elemsStep(dt,time,g);waveStep(dt,g);if(G.ride?.on){G.ribbonDraw(dt,time,g);return;}
   stepSeeds(dt,time,g);for(const f of steppers)f(dt,time,g);lairStep();G.foeStep(dt,time,g);G.floodStep(dt,time,g);G.ribbonDraw(dt,time,g);
-  const low=g.y<-4.5;U.uIn.value=damp(U.uIn.value,low?.75:0,2,dt);G.nearSong=0;
+  const low=g.y<-4.5;U.uIn.value=damp(U.uIn.value,low?.75:0,2,dt);U.uHouse.value=damp(U.uHouse.value,G.inside(g.x,g.y)?1:0,3,dt);G.nearSong=0;
   // The house breathes: a draught now and then, and wind on the roofs.
   const out=!G.inside(g.x,g.y);if(rnd()<dt*(out?.22:.05))U.uGust.value=Math.max(U.uGust.value,out?.24:.10);};
 })(window.W);

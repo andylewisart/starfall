@@ -20,12 +20,12 @@ const pump=()=>{while(live.size<8&&line.length){const j=line.shift();live.add(j)
 const ask=(f,first)=>{let j=jobs.get(f);if(!j){j={f,first,n:0,parts:[],bad:0,lost:0};j.done=new Promise((ok,no)=>{j.ok=ok;j.no=no;});j.done.catch(()=>{});jobs.set(f,j);line.push(j);pump();}return j;};
 G.firstLoad=small=>{const l=G.FIRST?.[small?'small':'big']||[];for(const f of l)L.of+=SZ[f]||0;for(const f of l)ask(f,true);};
 setInterval(()=>{const t=performance.now();if(!live.size||L.held){last=t;for(const j of live)j.at=t;return;}if(t-last>gap){last=t;gap=Math.min(30000,gap*1.5);L.stuck=true;L.tick?.();for(const j of live)j.stop?.abort();}else for(const j of live)if(t-j.at>30000){j.at=t;j.stop?.abort();}},1000);
-const bytes=async id=>{const e=document.getElementById('a:'+id);if(!e){const f=id+(/\./.test(id)?'':'.webp'),b=await ask(f).done;jobs.delete(f);G.onGot?.(id);return b;}const s=atob(e.textContent.trim()),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);e.remove();G.onGot?.(id);return b;};
-G.raw=bytes;
+const bytes=async id=>{const e=document.getElementById('a:'+id);if(!e){const f=id+(/\./.test(id)?'':'.webp'),j=ask(f);let b;try{b=await j.done;}finally{if(jobs.get(f)===j)jobs.delete(f);}G.onGot?.(id);return b;}const s=atob(e.textContent.trim()),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);e.remove();G.onGot?.(id);return b;};
+G.raw=bytes;G.part=f=>{const j=jobs.get(f);return j?j.n/(SZ[f]||1e9):0;};
 G.tex=async(id,{linear=false,repeat=0,aniso=8,src}={})=>{
-  const bmp=await createImageBitmap(new Blob([src||await bytes(id)],{type:'image/webp'}),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'});
+  let bmp=await createImageBitmap(new Blob([src||await bytes(id)],{type:'image/webp'}),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'});const bw=bmp.width,bh=bmp.height;if(G.small&&/-[cw]$/.test(id)&&bw>512){const q=await createImageBitmap(bmp,{resizeWidth:bw>>1,resizeHeight:bh>>1,resizeQuality:'medium',premultiplyAlpha:'none',colorSpaceConversion:'none'});bmp.close();bmp=q;}
   const t=new T.Texture(bmp);t.flipY=false;t.colorSpace=linear?T.NoColorSpace:T.SRGBColorSpace;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=aniso;
-  if(repeat)t.wrapS=t.wrapT=repeat===2?T.MirroredRepeatWrapping:T.RepeatWrapping;t.needsUpdate=true;t.w=bmp.width;t.h=bmp.height;t.onUpdate=()=>{bmp.close();t.onUpdate=null;};return t;};
+  if(repeat)t.wrapS=t.wrapT=repeat===2?T.MirroredRepeatWrapping:T.RepeatWrapping;t.needsUpdate=true;t.w=bw;t.h=bh;t.onUpdate=()=>{bmp.close();t.onUpdate=null;};return t;};
 // ---- Shared by every material -------------------------------------------------
 const U=G.U={uT:{value:0},uWind:{value:0},uGust:{value:0},uK:{value:new T.Vector4(-60,3,15,0)},uKT:{value:null},uKF:{value:new T.Vector3(0,1,0)},uGirl:{value:new T.Vector4(0,0,0,0)},uHit:{value:new T.Vector4(0,-99,9,0)},uPip:{value:new T.Vector4(0,0,0,0)},uDread:{value:0},uOpen:{value:1},uIn:{value:0},uEve:{value:0},uSky:{value:new T.Color(0x9a90e0)}};
 const COMMON=`
