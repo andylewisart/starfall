@@ -1,0 +1,5 @@
+# The Pages build needs the actual films, sounds and pictures even without LFS enabled.
+*.mp4 -filter -diff -merge -text
+*.mp3 -filter -diff -merge -text
+*.wav -filter -diff -merge -text
+*.webp binary

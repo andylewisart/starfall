@@ -2,7 +2,7 @@
 // Runs after the levels are built. AT: file name -> where that level finds it.
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto');
-const LEVELS=['living-world','the-lantern-vale','snowbell-mountain','silvercurrent','moon-gate','the-cupboard','three-cold-kettles','three-lost-lights','three-brass-locks','sea-comes-back'];
+const LEVELS=['living-world','the-lantern-vale','snowbell-mountain','silvercurrent','moon-gate','the-cupboard','the-great-wheel','three-cold-kettles','three-lost-lights','three-brass-locks','sea-comes-back'];
 // How each generation of the engine asks for a file, and what it asks for afterwards.
 const ASK=[["(G.AT?.[j.f]||'art/')+j.f","(AT[j.f]||'art/'+j.f)"],["(G.AT?.[m.file]||'art/')+m.file","(AT[m.file]||'art/'+m.file)"],["fetch('art/'+j.f,","fetch(AT[j.f]||'art/'+j.f,"],["a.src='art/'+m.file","a.src=AT[m.file]||'art/'+m.file"],["fetch('art/'+id+(/\\./.test(id)?'':'.webp'))","fetch(AT[id+(/\\./.test(id)?'':'.webp')]||'art/'+id+(/\\./.test(id)?'':'.webp'))"]];
 module.exports=function share(site){

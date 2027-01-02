@@ -15,14 +15,14 @@ const LOOK=G.LOOK=G.COMMON+G.NOISE+`
 #else
 #define TX(s,u,b) texture2D(s,u,b)
 #endif
-uniform sampler2D A,Gl,Mk,Zk,Rp,Cl,Wk;uniform float uEve,rain;uniform vec4 Wv[3];uniform sampler2D uH;uniform vec3 vk;uniform vec4 wf,wr,ra,wq,rb,wet,pool,MB,wk,Lp[10],Fl[${NL}];uniform vec3 Fc[${NL}];uniform float under,br;uniform vec2 dz;
+uniform sampler2D A,Gl,Mk,Zk,Rp,Cl,Wk;uniform float uEve,rain;uniform vec4 Wv[6];uniform sampler2D uH;uniform vec3 vk;uniform vec4 wf,wr,ra,wq,rb,wet,pool,MB,wk,Lp[10],Fl[${NL}];uniform vec3 Fc[${NL}];uniform float under,br;uniform vec2 dz;
   vec2 muv(vec2 P){return vec2((P.x-MB.x)/MB.z,1.-(MB.y-P.y)/MB.w);}
   vec3 lin(vec3 c){return pow(max(c,0.),vec3(2.2));}
   float soft(vec2 p){return noise(p)*.62+noise(p*2.17+4.3)*.38;}
   // How much of the day is gone at a place: his shadow, the dread he brings, and slow clouds. Light that has been woken holds.
   float woke(vec2 P){return smoothstep(0.,3.5,wk.z-distance(P,wk.xy));}
   float relief(vec2 uv){return textureLod(Zk,uv,0.).r*1.5-1.;}
-  float fest(vec2 P){float f=uEve;for(int i=0;i<3;i++)f=max(f,smoothstep(0.,7.,Wv[i].z-length((P-Wv[i].xy)*vec2(1.,1.3))));return f;}
+  float fest(vec2 P){float f=uEve;for(int i=0;i<6;i++)f=max(f,smoothstep(0.,7.,Wv[i].z-length((P-Wv[i].xy)*vec2(1.,1.3))));return f;}
   float gone(vec2 P){float cl=smoothstep(.50,.80,soft(P*vec2(.085,.11)+vec2(uT*.035,uT*.008)))*.24*(1.-fest(P));float w=woke(P);float ks=kingAt(vec3(P,0.));return (1.-(1.-clamp(uDread*.90,0.,1.))*(1.-.92*ks)*(1.-cl))*(1.-.90*w*(1.-.80*uOpen*ks));}
   // A lantern's w below nothing is a moon: its light is blue. (What asks for lamps() colours it warm, so blue is made strong here.)
   // The filmed ripples: 42 small pictures in one sheet, endless to both sides, one flowing into the next.
