@@ -6,7 +6,7 @@ const [PIP,FROST,BLAZE,SPLASH,LUCKY]=G.team,ID={pip:PIP,frost:FROST,blaze:BLAZE,
 // In a little cage for a moment is not the same as not found yet.
 const lost=k=>!was['g-'+k],TOP5=()=>IDX.filter(k=>!lost(k)).length,with5=()=>IDX.filter(k=>!ID[k].post).length;
 const S=G.story={ph:'title',t:0,seeds:new Set(),quiet:0,films:true};
-const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch{return null;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}},del(k){try{localStorage.removeItem(k);}catch{}}};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch{return null;}},set(k,v){let no=false;try{localStorage.setItem(k,JSON.stringify(v));}catch{no=true;}const e=document.querySelector('#pause .nosave');if(e)e.hidden=!no;},del(k){try{localStorage.removeItem(k);}catch{}}};
 S.looking=false;const WHO=G.players,SAVE=WHO.key('starfall-ch5'),SET=WHO.set,opt=WHO.opt(5);G.mode=G.MODES[opt.mode]?opt.mode:'gentle';
 const setOpt=()=>{G.mode=opt.mode;G.volM=opt.music;G.volS=opt.sound;store.set(SET,opt);};setOpt();
 G.tally=Object.assign(G.tally||{},{hits:0,falls:0,lost:0,t:0});
@@ -240,7 +240,7 @@ G.still=()=>G.ride?.on?+(G.ride.out>0):/^(look|take|hark)$/.test(H.s)?2:+/^(warn
 // ---- Menus: title, pause and the card at the end. Arrow keys, a controller, a mouse or a finger. --------------------------------------------------------------------
 let open=null;const btns=()=>open?[...$(open).querySelectorAll('button,input')].filter(b=>!b.hidden&&b.offsetParent!==null):[];
 const names={gentle:'Gentle',brave:'Brave'},paintOpts=()=>{for(const b of document.querySelectorAll('[data-o]')){const k=b.dataset.o;b.innerHTML=k==='mode'?'<span>Adventure</span><b>'+names[opt.mode]+'</b>':k==='music'?'<span>Music</span><b>'+(opt.music?'On':'Off')+'</b>':'<span>Sounds</span><b>'+(opt.sound?'On':'Off')+'</b>';}for(const e of document.querySelectorAll('.modewhy'))e.textContent=opt.mode==='gentle'?'He hears badly, more time to hide, dragons come back quickly':'He hears everything, less time to hide, dragons stay away longer';};
-const menu=G.menu=n=>{if(open)$(open).classList.remove('on');open=n;body.toggle('menu',!!n);if(n){$(n).classList.add('on');paintOpts();setTimeout(()=>btns().find(b=>b.tagName==='BUTTON')?.focus({preventScroll:true}),40);}};
+const menu=G.menu=n=>{if(open)$(open).classList.remove('on');open=n;body.toggle('menu',!!n);if(n){$(n).classList.add('on');paintOpts();let tries=0;const pick=()=>{const e=$(n);if(open!==n||e.contains(document.activeElement))return;btns().find(b=>b.tagName==='BUTTON')?.focus({preventScroll:true});if(!e.contains(document.activeElement)&&tries++<40)setTimeout(pick,25);};setTimeout(pick,40);}};
 const pause=G.pause=()=>{if(now||open||G.live===false||S.ph==='title')return;G.hold=true;G.quiet?.(true);save();WHO.rest(S.free);menu('pause');},resume=()=>{menu(null);G.quiet?.(false);G.hold=false;};
 const begin=d=>{G.wake?.();menu(null);S.ph='intro';if(!d){S.free=false;back=null;store.del(SAVE);cine('open',()=>go('start'));return;}
   // Wait until the place where she rested is here.

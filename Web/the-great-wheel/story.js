@@ -6,7 +6,7 @@ const [PIP,FROST,BLAZE,SPLASH,LUCKY,GOLD]=G.team,ID={pip:PIP,frost:FROST,blaze:B
 // Five are with her from the beginning. Only Gold still has to be found.
 const lost=k=>k==='gold'&&!was['g-gold'];
 const S=G.story={ph:'title',t:0,seeds:new Set(),quiet:0,films:true};
-const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch{return null;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}},del(k){try{localStorage.removeItem(k);}catch{}}};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch{return null;}},set(k,v){let no=false;try{localStorage.setItem(k,JSON.stringify(v));}catch{no=true;}const e=document.querySelector('#pause .nosave');if(e)e.hidden=!no;},del(k){try{localStorage.removeItem(k);}catch{}}};
 const WHO=G.players,SAVE=WHO.key('starfall-ch6'),SET=WHO.set,opt=WHO.opt(6);G.mode=G.MODES[opt.mode]?opt.mode:'gentle';
 const setOpt=()=>{G.mode=opt.mode;G.volM=opt.music;G.volS=opt.sound;store.set(SET,opt);};setOpt();
 G.tally=Object.assign(G.tally||{},{hits:0,falls:0,lost:0,blown:0,held:0,t:0});
@@ -284,12 +284,12 @@ let saveT=0;G.levelStep=(dt,time,g)=>{if(!now){S.t+=dt;if(G.live&&S.ph!=='title'
   if((saveT+=dt)>8){saveT=0;save();}
   // At the edge of what has arrived so far.
   if(G.waitAt>0){G.waitAt-=dt;if(G.live&&sayT<=0&&!G.ride?.on)say('wait');}};
-G.tune=()=>{const p=S.ph,g=G.girl;if(p==='ride')return 'chase';if(p==='crown')return G.crown?.quiet?'':'crown';if(p==='giant')return 'giant';if(p==='beacon'||p==='end')return 'home';if(p==='free')return 'free';if(K.t>=0&&K.t<K.warn+5)return '';if(p==='title'||p==='intro'||p==='start')return 'out';return !was['g-gold']?'dark':G.doneN()>=2?'late':'gold';};
+G.tune=()=>{const p=S.ph,g=G.girl;if(p==='ride')return 'chase';if(p==='crown')return G.crown?.quiet?'':'crown';if(p==='giant')return 'giant';if(p==='beacon')return 'beacon';if(p==='end')return 'home';if(p==='free')return 'free';if(K.t>=0&&K.t<K.warn+5)return '';if(p==='title'||p==='intro'||p==='start')return 'out';return !was['g-gold']?'dark':G.doneN()>=2?'late':'gold';};
 
 // ---- Menus: title, pause and the card at the end. Arrow keys, a controller, a mouse or a finger. --------------------------------------------------------------------
 let open=null;const btns=()=>open?[...$(open).querySelectorAll('button,input')].filter(b=>!b.hidden&&b.offsetParent!==null):[];
 const names={gentle:'Gentle',brave:'Brave'},paintOpts=()=>{for(const b of document.querySelectorAll('[data-o]')){const k=b.dataset.o;b.innerHTML=k==='mode'?'<span>Adventure</span><b>'+names[opt.mode]+'</b>':k==='music'?'<span>Music</span><b>'+(opt.music?'On':'Off')+'</b>':'<span>Sounds</span><b>'+(opt.sound?'On':'Off')+'</b>';}for(const e of document.querySelectorAll('.modewhy'))e.textContent=opt.mode==='gentle'?'More time to hold together, dragons come back quickly':'His wings come down fast, dragons stay away longer';};
-const menu=G.menu=n=>{if(open)$(open).classList.remove('on');open=n;body.toggle('menu',!!n);if(n){$(n).classList.add('on');paintOpts();setTimeout(()=>btns().find(b=>b.tagName==='BUTTON')?.focus({preventScroll:true}),40);}};
+const menu=G.menu=n=>{if(open)$(open).classList.remove('on');open=n;body.toggle('menu',!!n);if(n){$(n).classList.add('on');paintOpts();let tries=0;const pick=()=>{const e=$(n);if(open!==n||e.contains(document.activeElement))return;btns().find(b=>b.tagName==='BUTTON')?.focus({preventScroll:true});if(!e.contains(document.activeElement)&&tries++<40)setTimeout(pick,25);};setTimeout(pick,40);}};
 const pause=G.pause=()=>{if(now||open||G.live===false||S.ph==='title')return;G.hold=true;G.quiet?.(true);save();WHO.rest(S.free);menu('pause');},resume=()=>{menu(null);G.quiet?.(false);G.hold=false;};
 const begin=d=>{G.wake?.();menu(null);S.ph='intro';if(!d){S.free=false;back=null;store.del(SAVE);cine('open',()=>go('start'));return;}
   // Wait until the place where she rested is here.

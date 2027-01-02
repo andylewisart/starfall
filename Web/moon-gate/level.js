@@ -124,7 +124,7 @@ G.isle={x:72.93,y:13.6,w:20.3,knot:[78.6,11.42],post:[70.42,1.50]};
 G.drumAt={x:-59.4,y:S,w:2.0};G.silkAt={x:-37.3,y:19.78};
 G.folk=[{place:'market',x:-66.2,y:S},{place:'bridge',x:-27.1,y:3.9,g:2},{place:'garden',x:47.7,y:1.36,g:3}];
 // Things that only stand about: picture, x, foot, width, order, mirrored, [left, right, bottom, top] of what is seen of it.
-G.decor={pagoda:[['hill-b',-57,8.2,30,-.4,1]],moon:[['hill-b',4.5,6.6,38,-.4,1]],icehall:[['hill-b',54.2,6.2,32.4,-.4]],loft:[['tower',-76.46,16.35,4.5,1.6,0,[-999,999,18.62,999]]],
+G.decor={gate:[['gatewall4',-88.89,3.34,4.394,1.6]],pagoda:[['hill-b',-57,8.2,30,-.4,1]],moon:[['hill-b',4.5,6.6,38,-.4,1]],icehall:[['hill-b',54.2,6.2,32.4,-.4]],loft:[['tower',-76.46,16.35,4.5,1.6,0,[-999,999,18.62,999]]],
  // the heads of the stairs, and what the people keep on their roofs and have hidden under the town
  tun2:[['bench4',-39.1,-9.45,1.9]],tun3:[['crate4',9.0,-8.1,1.75]],
  terrace:[['doves4',49.5,10.6,1.55]],roofs:[['pots4',-45.1,11.72,2.0]]};

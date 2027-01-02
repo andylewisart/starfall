@@ -2,7 +2,7 @@
 (function(G){
 'use strict';
 const {U,damp,clamp}=G;let ac=null,buf={},wg=null,sheet=null,last={};const S=.5;
-const one=['crash','breeze','wings','spray','bubble','pop','wand','star','float','leap','splash','watercall','waterrise','jet','wind','steam','fire','swoop','gears','clank','owl','wheel','icebreath','frost','icebridge','icefree','boil','waterfall','lostall','flood','sea','cheer','snap','ram','roar','gateburst','kingcall','land','gate','clink','drum','singers',...['pip','frost','blaze','splash','lucky'].flatMap(d=>[1,2,3].map(i=>d+i)),'paper','alarm','rain','flywind','choir','firework'];
+const one=['crash','breeze','wings','spray','bubble','pop','wand','star','float','leap','splash','watercall','waterrise','jet','wind','steam','fire','swoop','gears','clank','owl','wheel','icebreath','frost','icebridge','icefree','boil','waterfall','lostall','flood','sea','folk-aah','folk-laugh','folk-clap','folk-murmur','folk-call','kids-laugh','folk-big','snap','ram','roar','gateburst','kingcall','land','gate','clink','drum','singers',...['pip','frost','blaze','splash','lucky'].flatMap(d=>[1,2,3].map(i=>d+i)),'paper','alarm','rain','flywind','choir','firework'];
 const loops={};G.loopVol={boil:0,waterfall:0,singers:0,flood:0,sea:0,rain:0,flywind:0};                         // sounds that go on as long as she is near them
 const MUSIC=G.MUSIC={};                                            // name -> {file, vol}
 const songs={};G.want='';

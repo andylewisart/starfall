@@ -4,7 +4,7 @@
 const T=THREE,{U,clamp,sstep,damp}=G,$=id=>document.getElementById(id),PI=Math.PI,rnd=(a,b)=>G.rnd(a,b),tone=(n,v,r,low)=>G.sfx(n,v,r,low),K=G.K,HY=G.HY,TY=G.TY,TOP=G.TOP,body=document.body.classList;
 const [PIP,FROST,BLAZE,SPLASH,LUCKY]=G.team,ID={pip:PIP,frost:FROST,blaze:BLAZE,splash:SPLASH,lucky:LUCKY},FILM={pip:'pip',frost:'globe',blaze:'lid',splash:'splash',lucky:'scarf'},COLD=['clow','cmid','ctop'],was=G.was,TOP5=()=>Object.values(ID).filter(p=>!p.post).length;
 const S=G.story={ph:'title',t:0,seeds:new Set(),quiet:0,films:true};
-const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch{return null;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}},del(k){try{localStorage.removeItem(k);}catch{}}};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch{return null;}},set(k,v){let no=false;try{localStorage.setItem(k,JSON.stringify(v));}catch{no=true;}const e=document.querySelector('#pause .nosave');if(e)e.hidden=!no;},del(k){try{localStorage.removeItem(k);}catch{}}};
 const WHO=G.players,SAVE=WHO.key('starfall-ch2'),SET=WHO.set,opt=WHO.opt(2);G.mode=G.MODES[opt.mode]?opt.mode:'gentle';
 const setOpt=()=>{G.mode=opt.mode;G.volM=opt.music;G.volS=opt.sound;store.set(SET,opt);};setOpt();
 G.tally=Object.assign(G.tally||{},{hits:0,falls:0,lost:0,t:0});
@@ -175,7 +175,7 @@ G.tune=()=>{const p=S.ph,g=G.girl;if(p==='ride')return 'chase';if(p==='all'||p==
 // ---- Menus: title, pause and the card at the end. Arrow keys, a controller, a mouse or a finger. --------------------------------------------------------------------
 let open=null;const btns=()=>open?[...$(open).querySelectorAll('button,input')].filter(b=>!b.hidden&&b.offsetParent!==null):[];
 const names={gentle:'Gentle',brave:'Brave'},paintOpts=()=>{for(const b of document.querySelectorAll('[data-o]')){const k=b.dataset.o;b.innerHTML=k==='mode'?'<span>Adventure</span><b>'+names[opt.mode]+'</b>':k==='music'?'<span>Music</span><b>'+(opt.music?'On':'Off')+'</b>':'<span>Sounds</span><b>'+(opt.sound?'On':'Off')+'</b>';}for(const e of document.querySelectorAll('.modewhy'))e.textContent=opt.mode==='gentle'?'A slower avalanche, ice that lasts, dragons come back quickly':'A faster avalanche, ice melts sooner, dragons stay away longer';};
-const menu=G.menu=n=>{if(open)$(open).classList.remove('on');open=n;body.toggle('menu',!!n);if(n){$(n).classList.add('on');paintOpts();setTimeout(()=>btns().find(b=>b.tagName==='BUTTON')?.focus({preventScroll:true}),40);}};
+const menu=G.menu=n=>{if(open)$(open).classList.remove('on');open=n;body.toggle('menu',!!n);if(n){$(n).classList.add('on');paintOpts();let tries=0;const pick=()=>{const e=$(n);if(open!==n||e.contains(document.activeElement))return;btns().find(b=>b.tagName==='BUTTON')?.focus({preventScroll:true});if(!e.contains(document.activeElement)&&tries++<40)setTimeout(pick,25);};setTimeout(pick,40);}};
 const pause=G.pause=()=>{if(now||open||G.live===false||S.ph==='title')return;G.hold=true;G.quiet?.(true);save();WHO.rest(S.free);menu('pause');},resume=()=>{menu(null);G.quiet?.(false);G.hold=false;};
 const begin=d=>{G.wake?.();menu(null);S.ph='intro';if(!d){S.free=false;store.del(SAVE);cine('open',()=>go('start'));return;}
   // Wait until the place where she rested is here.

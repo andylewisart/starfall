@@ -86,8 +86,12 @@ const merge=(R,tx,W,H)=>{const rt=new T.WebGLRenderTarget(W,H,{depthBuffer:false
   const s=new T.Scene(),q=new T.Mesh(new T.PlaneGeometry(2,2),m);q.frustumCulled=false;s.add(q);R.setRenderTarget(rt);R.render(s,new T.OrthographicCamera(-1,1,1,-1,0,1));R.setRenderTarget(null);tx.forEach(t=>{t.dispose();t.image.close?.();});m.dispose();return rt.texture;};
 G.filmLoad=async(R,scene,w,M,M2)=>{
   const s=G.small&&!document.getElementById('a:flor')?'-s':'',z=w==='lor'?s:'';                       // half-size sheets for phones
-  const o={linear:true},[c,lf,lb,lh,lt,mx,my,mw]=await Promise.all([G.tex('f'+w+s,{aniso:4}),...['f','b','h','t'].map(n=>G.tex('f'+w+'-'+n+s,o)),...['x','y','w'].map(n=>G.tex('f'+w+'-'+n+z,o))]);
-  const lit=merge(R,[lf,lb,lh,lt],lf.w,lf.h),mot=merge(R,[mx,my,mw],mx.w,mx.h);if(M2){M2.sheet=await G.filmSheet(R,w+'2');for(const k in M2.clips)M.clips[k]={...M2.clips[k],two:M2};}return new Film(scene,M,c,lit,mot,!!M2);};
+  const o={linear:true},[c,lf,lb,lh,lt,mx,my,mw]=await Promise.all([G.tex('f'+w+(s||(w==='lor'&&G.lite?'-s':'')),{aniso:4}),...['f','b','h','t'].map(n=>G.tex('f'+w+'-'+n+s,o)),...['x','y','w'].map(n=>G.tex('f'+w+'-'+n+z,o))]);
+  const lit=merge(R,[lf,lb,lh,lt],lf.w,lf.h),mot=merge(R,[mx,my,mw],mx.w,mx.h);if(M2){M2.sheet=await G.filmSheet(R,w+'2');for(const k in M2.clips)M.clips[k]={...M2.clips[k],two:M2};}const F=new Film(scene,M,c,lit,mot,!!M2);
+  // The very first visit starts with the small colour sheet; the full one takes its place while the title shows.
+  if(w==='lor')G.sheetRest=async()=>{if(G.lite){const t=await G.tex('flor',{aniso:4});R.initTexture(t);for(const k of['col','colB'])if(F.u[k]?.value===c)F.u[k].value=t;F.one.col=t;G.lite=false;c.dispose();}
+    if(!s)try{localStorage.setItem('starfall-sheet',String(G.SIZES?.['flor.webp']||''));}catch(e){}};
+  return F;};
 // A second, smaller sheet with moves that only some chapters need.
 G.filmSheet=async(R,w)=>{const s=G.small&&!document.getElementById('a:f'+w)?'-s':'',o={linear:true},[c,lf,lb,lh,lt,mx,my,mw]=await Promise.all([G.tex('f'+w+s,{aniso:4}),...['f','b','h','t'].map(n=>G.tex('f'+w+'-'+n+s,o)),...['x','y','w'].map(n=>G.tex('f'+w+'-'+n,o))]);return {col:c,lit:merge(R,[lf,lb,lh,lt],lf.w,lf.h),mot:merge(R,[mx,my,mw],mx.w,mx.h)};};
 const f4=n=>({value:Array.from({length:n},()=>new T.Vector4())});

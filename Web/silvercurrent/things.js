@@ -207,7 +207,7 @@ G.leverNear=g=>lever.m&&G.live&&!G.trip&&g.ground&&!g.inSea&&Math.abs(g.x-G.leve
 G.thingCast=g=>{if(!G.leverNear(g))return false;if(!G.story.free){tone('clank',.3,1.4);say('lever');return true;}if(sea.moving)return true;const to=sea.to?0:1;tone('gears',.5,.9);tone('clank',.5,.8);G.tide(to);G.focus={x:-33.4,y:2.6,vh:11.4,t:5.6};done(to?'tide-in':'tide-out');return true;};
 
 // ---- The people of Silvercurrent, on their bench ----------------------------------------------------------------------------------------------------------------------
-const folk={};const folkStep=(dt,time,g)=>{if(!folk.a)return;const q=G.folkAt,n=chainN();if(n>(folk.n||0)&&Math.abs(g.x-q.x)<9&&g.y>-4&&g.y<30&&!G.trip){folk.n=n;G.cheer=Math.max(G.cheer||0,4.5);tone('cheer',.5,1);}const up=sea.in||G.story?.after?.()||G.cheer>0;if(up&&!folk.up&&sea.in&&Math.abs(g.x-q.x)<12)tone('cheer',.6,1);folk.up=up;folk.a.go(up?'cheer':'glum');folk.a.pose(q.x,q.y,1,0,dt,1);folk.a.shade(q.x,q.y,q.y,3.2);};
+const folk={};const folkStep=(dt,time,g)=>{if(!folk.a)return;const q=G.folkAt,n=chainN();if(n>(folk.n||0)&&Math.abs(g.x-q.x)<9&&g.y>-4&&g.y<30&&!G.trip){folk.n=n;G.cheer=Math.max(G.cheer||0,4.5);tone('folk-murmur',.5,1);}const up=sea.in||G.story?.after?.()||G.cheer>0;if(up&&!folk.up&&sea.in&&Math.abs(g.x-q.x)<12)tone('folk-clap',.6,1);folk.up=up;folk.a.go(up?'cheer':'glum');folk.a.pose(q.x,q.y,1,0,dt,1);folk.a.shade(q.x,q.y,q.y,3.2);};
 const lairStep=()=>{for(const p of G.team)if(p.lair&&p.gig<.05&&!p.gigS){p.gigS=true;const d=Math.hypot(p.x-G.girl.x,p.y-G.girl.y);if(d<13)G.giggle?.(p,clamp(1-d/14,.1,1));}else if(p.gig>.5)p.gigS=false;};
 
 // ---- Wish seeds ----------------------------------------------------------------------------------------------------------

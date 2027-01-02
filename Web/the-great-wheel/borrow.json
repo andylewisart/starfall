@@ -252,6 +252,14 @@
  "lucky3.mp3": "Web/moon-gate/sound/lucky3.mp3",
  "sea.mp3": "Web/silvercurrent/sound/sea.mp3",
  "drum.mp3": "Web/moon-gate/sound/drum.mp3",
+ "folk-aah.mp3": "Web/silvercurrent/sound/folk-aah.mp3",
+ "folk-big.mp3": "Web/silvercurrent/sound/folk-big.mp3",
+ "folk-call.mp3": "Web/moon-gate/sound/folk-call.mp3",
+ "folk-clap.mp3": "Web/silvercurrent/sound/folk-clap.mp3",
+ "folk-laugh.mp3": "Web/moon-gate/sound/folk-laugh.mp3",
+ "folk-murmur.mp3": "Web/silvercurrent/sound/folk-murmur.mp3",
+ "kids-laugh.mp3": "Web/snowbell-mountain/sound/kids-laugh.mp3",
+ "kids-squeal.mp3": "Web/snowbell-mountain/sound/kids-squeal.mp3",
  "basinfill.mp3": "Web/the-cupboard/sound/basinfill.mp3",
  "cellarbed.mp3": "Web/the-cupboard/sound/cellarbed.mp3",
  "curtain.mp3": "Web/the-cupboard/sound/curtain.mp3",
@@ -270,6 +278,5 @@
  "v-moths.mp3": "Web/moon-gate/sound/v-moths.mp3",
  "v-owl.mp3": "Web/the-lantern-vale/sound/v-owl.mp3",
  "v-rest.mp3": "Web/silvercurrent/sound/v-rest.mp3",
- "v-seeds.mp3": "Web/the-lantern-vale/sound/v-seeds.mp3",
- "m-out.mp3": "Web/the-cupboard/sound/m-out.mp3"
+ "v-seeds.mp3": "Web/the-lantern-vale/sound/v-seeds.mp3"
 }

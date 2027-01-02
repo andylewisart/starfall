@@ -271,7 +271,7 @@ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();G.hold=true;co
 // The rest of the vale arrives while she is already playing.
 const nap=()=>new Promise(r=>setTimeout(r,G.hold?0:30));
 G.bring=async id=>{const p=G.places.find(p=>p.id===id);for(let n=0;n<4;n++){try{const q=G.placeOf(id)||await G.addPlace(p);for(const t of Object.values(q.im)){await nap();R.initTexture(t);}await G.thingsBuild(scene,id);await nap();R.compile(scene,cam);G.hud();return true;}catch(e){console.error(e);await new Promise(r=>setTimeout(r,3000));}}return false;};
-G.story.rest();
+G.story.rest();G.sheetRest?.().catch(()=>{});
 // The waiting picture never holds a child for good: after twenty seconds it offers a fresh start. What was reached is kept.
 {const e=$('soon');let n=0,p=null;if(e)setInterval(()=>{if(!e.classList.contains('on')){n=0;p?.remove();p=null;return;}if(++n===20){p=document.createElement('p');p.innerHTML='<a href="" style="pointer-events:auto;color:#ffd27a">Start again</a>';e.append(p);p.firstChild.focus();}},1000);}
 }catch(e){console.error(e);$('load').innerHTML=/webgl/i.test(String(e.message||e))?'<p>This browser cannot draw the game.</p><p>Please try another browser or another device.</p>':'<p>This page could not start: '+String(e.message||e).replace(/[<&]/g,'')+'</p><p><a href="">Try again</a></p>';}

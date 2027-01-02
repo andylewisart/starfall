@@ -89,7 +89,7 @@ G.beam6={start(){const S=this.S={t:0,lit:0,k:0,a:2.2,av:0,ans:[0,0,0,0],n:0,ph:0
     if(S.ph===1){const w=(keys.left||keys.up||pad.t?1:0)-(keys.right||keys.down?1:0)-(Math.abs(pad.x||0)>.3?pad.x:0);S.idle=w?0:S.idle+dt;
       // Left alone it goes round by itself, and lingers where somebody could see it.
       let sp=w*1.25;if(S.idle>(G.D.soft?1.6:5)||!S.mv&&S.pt>2.2)sp=-.62;if(w)S.mv=true;let on=-1;Q.I.forEach((I,i)=>{const d=Math.abs(turn(S.a,ang(...v.home[i])));if(d<.24)on=i;});if(on>=0&&S.ans[on]<.01&&S.pt>1.4)sp*=.3;S.av=damp(S.av,sp,5,dt);S.a+=S.av*dt;
-      if(on>=0&&S.pt>1.4&&S.ans[on]<1){S.hold=(S.hold||0)+dt;if(S.hold>.35&&!S.ans[on]){S.ans[on]=.001;S.n++;S.hold=0;sfx('star',.6,[1,1.26,1.5,2][S.n-1]);sfx('cheer',.35+.08*S.n,1);if(S.n===1)G.story.talk(['beacon_2']);}}else S.hold=0;
+      if(on>=0&&S.pt>1.4&&S.ans[on]<1){S.hold=(S.hold||0)+dt;if(S.hold>.35&&!S.ans[on]){S.ans[on]=.001;S.n++;S.hold=0;sfx('star',.6,[1,1.26,1.5,2][S.n-1]);sfx(['folk-call','kids-laugh','folk-clap','folk-big'][S.n-1],.35+.06*S.n,1);if(S.n===1)G.story.talk(['beacon_2']);}}else S.hold=0;
       if(S.n>=4&&S.ans.every(a=>a>=1)&&!S.w4)S.w4=.001;if(S.w4&&(S.w4+=dt)>1.3){S.ph=2;S.pt=0;G.story.talk(['beacon_3']);}}
     G.loopVol.beam=.55*S.k;if(S.ph===2)S.a+=turn(S.a,free())*(1-Math.exp(-2.6*dt));
     for(let i=0;i<4;i++)if(S.ans[i]>0)S.ans[i]=Math.min(1,S.ans[i]+dt/1.3);

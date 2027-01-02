@@ -155,7 +155,7 @@ G.corner={vale:[-77.5,12],snow:[-77.6,36],silver:[62,1],moon:[48.4,24],hub:[-1.1
 // Arches in the towers with a winding stair behind them, and the door of the lighthouse. In the left half of an arch it goes down, in the right half up.
 const ar=(x,y)=>[{place:G.roomAt(x-.55,y+.5),x:x-.55,y},{place:G.roomAt(x+.55,y+.5),x:x+.55,y}],[p0,p1]=ar(-28.6,-9.62),[l0,l1]=ar(-25.9,4.7),[m0,m1]=ar(-25.2,16.5),[n0]=ar(-26.0,29.38),[q0,q1]=ar(25.9,4.64),[r0,r1]=ar(24.7,17.08),[s0]=ar(26.0,29.3);
 G.stairs=[{id:'s-pit',up:l0,down:p1},{id:'s-hubl',up:m0,down:l1},{id:'s-riml',up:n0,down:m1},{id:'s-hubr',up:r0,down:q1},{id:'s-rimr',up:s0,down:r1},{id:'s-light',up:{place:'lamp',x:112.5,y:12.47},down:{place:'light',x:115.8,y:-.98}}];
-G.lifts=[];G.boats=[];G.folk=[];G.windGates=[];G.decor={};
+G.lifts=[];G.boats=[];G.folk=[];G.windGates=[];G.decor={snowtown:[['rocks6',-54.66,31.96,11.44,-.4]],theatre:[['buds6',62.54,18.84,4.31,1.6]]};
 // Moths come in twos.
 const twice=L=>L.flatMap(f=>f.kind==='moth'?[{...f,n:0},{...f,x:f.x+1.1,y:f.y+.5,n:1}]:[f]);
 G.foeSpots=twice([{kind:'owl',x:-104,y:6.4,a:-116,b:-97},{kind:'owl',x:-48,y:6.8,a:-58,b:-38},{kind:'owl',x:-46,y:31.4,a:-57,b:-37},{kind:'owl',x:20,y:18.8,a:8,b:26},{kind:'owl',x:56,y:6.6,a:38,b:60},{kind:'owl',x:104,y:6.8,a:95,b:112},{kind:'owl',x:74,y:31.6,a:62,b:88},

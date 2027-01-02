@@ -18,7 +18,8 @@ L.hold=on=>{if(!!L.held===on)return;L.held=on;if(on)for(const j of live)if(/webp
 G.drop=f=>{const j=jobs.get(f);if(!j)return;jobs.delete(f);j.dead=true;const i=line.indexOf(j);if(i>=0){line.splice(i,1);j.no(Error('dropped'));}else j.stop?.abort();};
 const pump=()=>{while(live.size<8&&line.length){const j=line.shift();live.add(j);get(j).then(j.ok,j.no).finally(()=>{live.delete(j);pump();});}};
 const ask=(f,first)=>{let j=jobs.get(f);if(!j){j={f,first,n:0,parts:[],bad:0,lost:0};j.done=new Promise((ok,no)=>{j.ok=ok;j.no=no;});j.done.catch(()=>{});jobs.set(f,j);line.push(j);pump();}return j;};
-G.firstLoad=small=>{const l=G.FIRST?.[small?'small':'big']||[];for(const f of l)L.of+=SZ[f]||0;for(const f of l)ask(f,true);};
+const had=()=>{try{return localStorage.getItem('starfall-sheet')==String(SZ['flor.webp']);}catch(e){return false;}};
+G.firstLoad=small=>{let l=G.FIRST?.[small?'small':'big']||[];if(!small&&SZ['flor-s.webp']&&l.includes('flor.webp')&&!had()){G.lite=true;l=l.map(f=>f==='flor.webp'?'flor-s.webp':f);}for(const f of l)L.of+=SZ[f]||0;for(const f of l)ask(f,true);};
 setInterval(()=>{const t=performance.now();if(!live.size||L.held){last=t;for(const j of live)j.at=t;return;}if(t-last>gap){last=t;gap=Math.min(30000,gap*1.5);L.stuck=true;L.tick?.();for(const j of live)j.stop?.abort();}else for(const j of live)if(t-j.at>30000){j.at=t;j.stop?.abort();}},1000);
 const bytes=async id=>{const e=document.getElementById('a:'+id);if(!e){const f=id+(/\./.test(id)?'':'.webp'),j=ask(f);let b;try{b=await j.done;}finally{if(jobs.get(f)===j)jobs.delete(f);}G.onGot?.(id);return b;}const s=atob(e.textContent.trim()),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);e.remove();G.onGot?.(id);return b;};
 G.raw=bytes;G.part=f=>{const j=jobs.get(f);return j?j.n/(SZ[f]||1e9):0;};

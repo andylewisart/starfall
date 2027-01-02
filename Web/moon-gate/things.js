@@ -73,7 +73,7 @@ G.floaters.push({kind:'wood',at:x=>x>G.well.a-.1&&x<G.well.b+.1&&!(placeIn('tun3
 
 // ---- The people of Moon Gate. They hold their breath until their lanterns burn again ----------------------------------------------------------------------------
 const folk=[];const folkBuild=(p,F)=>{const n=F.g||'',q={...F,a:G.actor('hush'+n,p,2.4),b:G.actor('joyful'+n,p,2.4),k:0};q.a.go('glum');q.b.go('cheer');folk.push(q);};
-const folkStep=(dt,time,g)=>{for(const q of folk){const d=Math.abs(q.x-g.x),v=d<20&&Math.abs(q.y-g.y)<14;const up=G.fest(q.x,q.y+1)>.55&&!G.kingNear?.();if(up&&!q.up&&v){tone('cheer',.5,1);for(let i=0;i<16;i++)G.spark(q.x+rnd(-2.2,2.2),q.y+rnd(1,2.4),.1,rnd(-1,1),rnd(.8,3),[1.6,1.0,.4],rnd(.6,1.2),-1.2,1);}q.up=up;q.k=damp(q.k,up?1:0,3,dt);
+const folkStep=(dt,time,g)=>{for(const q of folk){const d=Math.abs(q.x-g.x),v=d<20&&Math.abs(q.y-g.y)<14;const up=G.fest(q.x,q.y+1)>.55&&!G.kingNear?.();if(up&&!q.up&&v){tone(['folk-aah','folk-laugh','folk-clap','kids-laugh','folk-murmur'][folk.indexOf(q)%5],.5,1);for(let i=0;i<16;i++)G.spark(q.x+rnd(-2.2,2.2),q.y+rnd(1,2.4),.1,rnd(-1,1),rnd(.8,3),[1.6,1.0,.4],rnd(.6,1.2),-1.2,1);}q.up=up;q.k=damp(q.k,up?1:0,3,dt);
     for(const [a,k] of [[q.a,1-q.k],[q.b,q.k]]){a.m.visible=a.s.visible=v&&k>.03;if(!a.m.visible)continue;a.u.fx.value.set(0,0,0,sstep(.25,.75,k));a.pose(q.x,q.y-.04,1,0,dt,1);a.shade(q.x,q.y,q.y,3.6);}}};
 // People who are only a picture still breathe.
 const still=[];const personBuild=(n,p,x,y,h,f=1)=>{const t=tx[n],w=h*t.w/t.h,m=prop(n,p,x,y-.03,w,2.39);still.push({m,x,y,h,f,ph:x*1.7});return m;};

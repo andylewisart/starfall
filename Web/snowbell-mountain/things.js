@@ -154,7 +154,7 @@ const liftStep=(dt,time,g)=>{const l=lift;if(!l.bk)return;l.w=damp(l.w,0,1.1,dt)
 G.liftReset=()=>{lift.y=lift.ready?LA.y0:LA.y1;};
 
 // ---- Three children who wait for snow --------------------------------------------------------------------------------------------------------------------------
-const kids={};const kidStep=(dt,time,g)=>{if(!kids.a)return;const q=G.kidsAt;const n=(was.one?1:0)+(was.two?1:0)+(was.three?1:0);if(n>(kids.n||0)&&Math.abs(g.x-q.x)<8&&Math.abs(g.y-q.y)<8&&!G.trip){kids.n=n;G.cheer=Math.max(G.cheer||0,4.5);tone('cheer',.55,1);}kids.a.go(G.snowK>.12||G.cheer>0?'cheer':'glum');kids.a.pose(q.x,q.y,1,0,dt,1);kids.a.shade(q.x,q.y,q.y,2.6);};
+const kids={};const kidStep=(dt,time,g)=>{if(!kids.a)return;const q=G.kidsAt;const n=(was.one?1:0)+(was.two?1:0)+(was.three?1:0);if(n>(kids.n||0)&&Math.abs(g.x-q.x)<8&&Math.abs(g.y-q.y)<8&&!G.trip){kids.n=n;G.cheer=Math.max(G.cheer||0,4.5);tone(n%2?'kids-laugh':'kids-squeal',.5,1);}kids.a.go(G.snowK>.12||G.cheer>0?'cheer':'glum');kids.a.pose(q.x,q.y,1,0,dt,1);kids.a.shade(q.x,q.y,q.y,2.6);};
 
 // ---- What each breath does to the things here -------------------------------------------------------------------------------------------------
 G.thingAim=(id,g,C)=>{const near=(x,y,r=5)=>Math.hypot(x-g.x,y-g.y-1)<r;
