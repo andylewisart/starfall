@@ -18,7 +18,7 @@ module.exports=function build(site){
   const sizes=Object.fromEntries([...fs.readdirSync(art).map(f=>[f,path.join(art,f)]),...Object.keys(AT).map(f=>[f,root(borrow[f])])].map(([f,p])=>[f,fs.statSync(p).size]));
   const fill={FILES:'G.FIRST='+J(set.FIRST)+';G.SIZES='+J(sizes)+';G.AT='+J(AT)+';',SOUNDS:'G.STEPS='+J(set.STEPS)+';G.OWN='+J(set.OWN)+';Object.assign(G.MUSIC,'+J(set.MUSIC)+');G.CINE='+J(set.CINE)+';G.hasFill='+fs.existsSync(here('film/fill.mp4'))+';',FX:'G.FX='+J(set.FX)+';',FOE:'G.FOE='+J(set.FOE)+';'};
   const js=f=>'<script>'+read(f).toString('utf8').replace(/<\/script/gi,'<\\/script').replace(/\/\*(FILES|SOUNDS|FX|FOE)\*\//g,(_,k)=>fill[k])+'</script>\n';
-  const parts=Object.entries(data).map(([id,v])=>'<script type="application/json" id="'+id+'">'+J(v)+'</script>\n').join('')+js(root('Bubblebound/Source/three.min.js'))
+  const parts=Object.entries(data).map(([id,v])=>'<script type="application/json" id="'+id+'">'+J(v)+'</script>\n').join('')+js(root('Bubblebound/Source/three.min.js'))+js(here('../players.js'))
     +['kit','level','world','film','bubble','elems','team','foes','king','water','things','rooms','gold','chains','isles','rim','crown','way','story','sound','play'].map(n=>js(here(n+'.js'))).join('');
   const page=read(here('page.html')).toString('utf8');
   if(!page.includes('<!--DATA-->'))throw Error('The page has no place for its scripts');

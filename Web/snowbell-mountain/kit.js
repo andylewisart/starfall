@@ -43,4 +43,4 @@ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ha
 float fbm(vec2 p){return noise(p)*.5+noise(p*2.1+7.)*.3+noise(p*4.3+3.)*.2;}`;
 G.COMMON=COMMON;G.NOISE=NOISE;
 G.damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));G.clamp=(x,a,b)=>Math.min(b,Math.max(a,x));G.sstep=(a,b,x)=>{const t=G.clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
-})(window.W={});
+})(window.W=window.W||{});

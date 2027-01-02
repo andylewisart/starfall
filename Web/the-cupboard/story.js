@@ -7,11 +7,11 @@ const [PIP,FROST,BLAZE,SPLASH,LUCKY]=G.team,ID={pip:PIP,frost:FROST,blaze:BLAZE,
 const lost=k=>!was['g-'+k],TOP5=()=>IDX.filter(k=>!lost(k)).length,with5=()=>IDX.filter(k=>!ID[k].post).length;
 const S=G.story={ph:'title',t:0,seeds:new Set(),quiet:0,films:true};
 const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch{return null;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}},del(k){try{localStorage.removeItem(k);}catch{}}};
-S.looking=false;const SAVE='starfall-ch5',SET='starfall-ch5-set',opt=Object.assign({mode:'gentle',music:1,sound:1},store.get(SET)||{});G.mode=G.MODES[opt.mode]?opt.mode:'gentle';
+S.looking=false;const WHO=G.players,SAVE=WHO.key('starfall-ch5'),SET=WHO.key('starfall-ch5-set'),opt=Object.assign({mode:'gentle',music:1,sound:1},store.get(SET)||{});G.mode=G.MODES[opt.mode]?opt.mode:'gentle';
 const setOpt=()=>{G.mode=opt.mode;G.volM=opt.music;G.volS=opt.sound;store.set(SET,opt);};setOpt();
 G.tally=Object.assign(G.tally||{},{hits:0,falls:0,lost:0,t:0});
 // ---- What she still has to do, kept between visits -------------------------------------------------------------------------
-const save=()=>{if(S.free||S.test||/^(title|intro)$/.test(S.ph))return;store.set(SAVE,{v:1,ph:S.ph==='end'?'ride':S.ph,was:{...was},at:G.check?[G.check.x,G.check.y]:null,seeds:[...S.seeds],tally:{hits:G.tally.hits,lost:G.tally.lost,t:G.tally.t}});};S.save=save;
+const save=()=>{if(S.free||S.test||/^(title|intro)$/.test(S.ph))return;store.set(SAVE,{v:1,ph:S.ph==='end'?'ride':S.ph,was:{...was},at:G.check?[G.check.x,G.check.y]:null,seeds:[...S.seeds],tally:{hits:G.tally.hits,lost:G.tally.lost,t:G.tally.t}});keep();};const keep=end=>{const d=store.get(SAVE);if(d)WHO.keep(5,d,end);};S.save=save;
 const has=()=>{const d=store.get(SAVE);return d&&d.v===1&&d.ph?d:null;};
 
 // ---- The friends -------------------------------------------------------------------------------------------------------------
@@ -81,7 +81,7 @@ S.did=k=>{S.quiet=0;
   if(k==='board'){if(TOP5()<5||with5()<5){say('notyet');return;}if(G.doneN()<5)return;G.girl.vx=0;cine('found',()=>go('head',true));return;}
   if(LINE[k]||SAY[k])say(k);
   if(/^(waiter|shutter|cork|furnace|ships|door)/.test(k))save();};
-const finish=()=>{S.done=true;const t=store.get(SAVE)||{};store.set(SAVE,{...t,v:1,ph:'done',seeds:[...S.seeds],tally:{hits:G.tally.hits,lost:G.tally.lost,t:G.tally.t}});G.hold=true;G.finished=true;fillCard();menu('card');};
+const finish=()=>{S.done=true;const t=store.get(SAVE)||{};store.set(SAVE,{...t,v:1,ph:'done',seeds:[...S.seeds],tally:{hits:G.tally.hits,lost:G.tally.lost,t:G.tally.t}});keep(true);G.hold=true;G.finished=true;fillCard();menu('card');};
 const fillCard=()=>{const q=G.tally,m=Math.floor(q.t/60),s=String(Math.floor(q.t%60)).padStart(2,'0'),set=(n,v)=>{const e=document.querySelector('#card [data-n='+n+']');if(e)e.textContent=v;};set('time',m+':'+s);set('seeds',S.seeds.size+' of '+G.seedSpots.length);set('hits',q.hits+q.lost);};
 // Everything as it was when she last rested.
 const placeFor=([x,y])=>G.roomAt(x,y+.5);
@@ -239,28 +239,29 @@ G.still=()=>G.ride?.on?+(G.ride.out>0):/^(look|take|hark)$/.test(H.s)?2:+/^(warn
 let open=null;const btns=()=>open?[...$(open).querySelectorAll('button')].filter(b=>!b.hidden&&b.offsetParent!==null):[];
 const names={gentle:'Gentle',brave:'Brave'},paintOpts=()=>{for(const b of document.querySelectorAll('[data-o]')){const k=b.dataset.o;b.innerHTML=k==='mode'?'<span>Adventure</span><b>'+names[opt.mode]+'</b>':k==='music'?'<span>Music</span><b>'+(opt.music?'On':'Off')+'</b>':'<span>Sounds</span><b>'+(opt.sound?'On':'Off')+'</b>';}for(const e of document.querySelectorAll('.modewhy'))e.textContent=opt.mode==='gentle'?'He hears badly, more time to hide, dragons come back quickly':'He hears everything, less time to hide, dragons stay away longer';};
 const menu=G.menu=n=>{if(open)$(open).classList.remove('on');open=n;body.toggle('menu',!!n);if(n){$(n).classList.add('on');paintOpts();setTimeout(()=>btns()[0]?.focus({preventScroll:true}),40);}};
-const pause=G.pause=()=>{if(now||open||G.live===false||S.ph==='title')return;G.hold=true;G.quiet?.(true);menu('pause');},resume=()=>{menu(null);G.quiet?.(false);G.hold=false;};
-const begin=d=>{G.wake?.();menu(null);S.ph='intro';if(!d){back=null;store.del(SAVE);cine('open',()=>go('start'));return;}
+const pause=G.pause=()=>{if(now||open||G.live===false||S.ph==='title')return;G.hold=true;G.quiet?.(true);WHO.rest(S.free);menu('pause');},resume=()=>{menu(null);G.quiet?.(false);G.hold=false;};
+const begin=d=>{G.wake?.();menu(null);S.ph='intro';if(!d){S.free=false;back=null;store.del(SAVE);cine('open',()=>go('start'));return;}
   // Wait until the place where she rested is here.
   const start=()=>{G.lock=false;soon(false);restore(d);};if(ripe(d)){start();return;}soon(true);const z=setInterval(()=>{if(ripe(d)){clearInterval(z);start();}},100);};
 const again=ph=>{const d=store.get(SAVE)||{};store.set(SAVE,{...d,v:1,ph});
   // Everything is already here: straight on, without loading the house a second time.
   if(S.all&&!now){menu(null);G.finished=false;S.done=false;S.free=false;G.hold=false;G.lock=false;G.trip=null;G.focus=null;G.shush?.();sayT=Math.min(sayT,.05);S.saidNow='';G.quiet?.(false);H.off=false;restore({...store.get(SAVE),ph});return;}
   try{sessionStorage.setItem('starfall-go','1');}catch{}location.reload();};
-const ACT={play:()=>begin(null),cont:()=>begin(has()),resume,mode:()=>{opt.mode=opt.mode==='gentle'?'brave':'gentle';setOpt();paintOpts();},music:()=>{opt.music=opt.music?0:1;setOpt();paintOpts();},sound:()=>{opt.sound=opt.sound?0:1;setOpt();paintOpts();},
- lantern:()=>{resume();if(!G.trip&&!now&&!G.ride?.on)G.trip={k:'lost',t:0};},title:()=>{save();location.reload();},again:()=>{store.del(SAVE);location.reload();},next:()=>{location.href='../the-great-wheel/';},ride:()=>again('ride'),free:()=>again('free')};
-document.addEventListener('click',e=>{const b=e.target.closest?.('[data-do]');if(!b)return;e.stopPropagation();tone('star',.2,1.2);ACT[b.dataset.do]?.();});
-S.title=()=>{const d=has(),c=document.querySelector('#title [data-do=cont]'),p=document.querySelector('#title [data-do=play]');G.lock=true;S.ph='title';G.live=true;c.hidden=!d;c.textContent=d&&/^(done|free)$/.test(d.ph)?'Explore the house':'Continue';p.textContent=d?'Start from the beginning':'Play';p.classList.toggle('quiet',!!d);if(d)S.free=/^(done|free)$/.test(d.ph);
-  let quick=false;try{quick=sessionStorage.getItem('starfall-go');sessionStorage.removeItem('starfall-go');}catch{}if(quick&&d){begin(d);return;}menu('title');};
+const anew=()=>WHO.fresh(5,SAVE);const ACT={...WHO.act,play:()=>has()?anew():begin(null),cont:()=>begin(has()),resume,mode:()=>{opt.mode=opt.mode==='gentle'?'brave':'gentle';setOpt();paintOpts();},music:()=>{opt.music=opt.music?0:1;setOpt();paintOpts();},sound:()=>{opt.sound=opt.sound?0:1;setOpt();paintOpts();},
+ lantern:()=>{resume();if(!G.trip&&!now&&!G.ride?.on)G.trip={k:'lost',t:0};},title:()=>{save();location.reload();},again:anew,next:()=>{WHO.next();location.href='../the-great-wheel/';},ride:()=>again('ride'),free:()=>again('free')};
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-do]');if(!b)return;e.stopPropagation();tone('star',.2,1.2);ACT[b.dataset.do]?.(b);});
+WHO.init(menu,()=>open);
+S.title=()=>{const d=has();G.lock=true;S.ph='title';G.live=true;if(d)S.free=/^(done|free)$/.test(d.ph);WHO.title(d,'Explore the house',begin);};
 // A close look at something she has found. Any key puts it back.
 const lookE=$('look');let lookT=0;const unlook=()=>{if(!S.looking||performance.now()-lookT<700)return;S.looking=false;G.lock=false;lookE.classList.remove('on');tone('cloth',.3,1.2);};
 S.look=(f,k)=>{if(S.looking||now||open||G.trip)return;S.looking=true;G.lock=true;G.girl.vx=0;lookT=performance.now();const i=lookE.querySelector('img'),n=f+'.webp';if(!i.src)i.src=(G.AT?.[n]||'art/')+n;lookE.classList.add('on');tone('cloth',.4,.9);say(k);};S.unlook=unlook;lookE?.addEventListener('pointerdown',e=>{e.stopPropagation();unlook();});
 const move=d=>{const b=btns();if(!b.length)return;const i=b.indexOf(document.activeElement);b[(i+d+b.length)%b.length].focus({preventScroll:true});tone('bubble',.10,1.8);};
 addEventListener('keydown',e=>{const c=e.code;if(now){e.stopImmediatePropagation();e.preventDefault();if(!e.repeat)skip(c==='Escape');return;}if(S.looking){e.stopImmediatePropagation();e.preventDefault();if(!e.repeat)unlook();return;}
+  if(open&&WHO.typing(e,move))return;
   if(!open){if((c==='Escape'||c==='KeyP')&&!e.repeat){e.stopImmediatePropagation();e.preventDefault();pause();}return;}
-  if(e.ctrlKey||e.metaKey||c==='KeyF')return;e.stopImmediatePropagation();G.wake?.();const d={ArrowUp:-1,ArrowLeft:-1,KeyW:-1,ArrowDown:1,ArrowRight:1,KeyS:1,Tab:e.shiftKey?-1:1}[c];if(d){e.preventDefault();move(d);}else if(c==='Enter'||c==='Space'||c==='KeyX'){e.preventDefault();if(!e.repeat)document.activeElement?.closest?.('#'+open)&&document.activeElement.click();}else if((c==='Escape'||c==='KeyP')&&open==='pause'){e.preventDefault();resume();}},true);
+  if(e.ctrlKey||e.metaKey||c==='KeyF')return;e.stopImmediatePropagation();G.wake?.();const d={ArrowUp:-1,ArrowLeft:-1,KeyW:-1,ArrowDown:1,ArrowRight:1,KeyS:1,Tab:e.shiftKey?-1:1}[c];if(d){e.preventDefault();move(d);}else if(c==='Enter'||c==='Space'||c==='KeyX'){e.preventDefault();if(!e.repeat)document.activeElement?.closest?.('#'+open)&&document.activeElement.click();}else if((c==='Escape'||c==='KeyP')&&open==='pause'){e.preventDefault();resume();}else if(c==='Escape'&&WHO.up(open))e.preventDefault();},true);
 let pads={};const padMenu=()=>{requestAnimationFrame(padMenu);let l=[];try{l=navigator.getGamepads?.()||[];}catch{}const n={};for(const p of l){if(!p?.connected||p.mapping!=='standard')continue;const b=i=>p.buttons[i]?.pressed,y=p.axes[1]||0;n.up=n.up||b(12)||y<-.6;n.dn=n.dn||b(13)||y>.6;n.a=n.a||b(0)||b(2);n.b=n.b||b(1);n.s=n.s||b(9);}
-  const hit=k=>n[k]&&!pads[k];if(S.looking){if(hit('a')||hit('b')||hit('s'))unlook();}else if(now){if(hit('a')||hit('b')||hit('s'))skip(false);}else if(open){if(hit('up'))move(-1);if(hit('dn'))move(1);if(hit('a')||hit('s')&&open!=='pause'){body.add('pad');G.wake?.();document.activeElement?.closest?.('#'+open)&&document.activeElement.click();}else if((hit('b')||hit('s'))&&open==='pause')resume();}else if(hit('s'))pause();pads=n;};requestAnimationFrame(padMenu);
+  const hit=k=>n[k]&&!pads[k];if(S.looking){if(hit('a')||hit('b')||hit('s'))unlook();}else if(now){if(hit('a')||hit('b')||hit('s'))skip(false);}else if(open){if(hit('up'))move(-1);if(hit('dn'))move(1);if(hit('a')||hit('s')&&open!=='pause'){body.add('pad');G.wake?.();document.activeElement?.closest?.('#'+open)&&document.activeElement.click();}else if((hit('b')||hit('s'))&&open==='pause')resume();else if(hit('b'))WHO.up(open);}else if(hit('s'))pause();pads=n;};requestAnimationFrame(padMenu);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!now&&!open&&G.live&&S.ph!=='title'&&!S.test)pause();});
 // A short wait instead of a hole in the house, if she is faster than the connection.
 let held=false;setInterval(()=>{if(S.test||now||open||S.looking||!/^(start|quest|head|free)$/.test(S.ph)||G.lock&&!held||S.all&&!held)return;const miss=S.miss(G.girl.x,G.girl.y).length>0;if(miss){held=true;G.hold=true;soon(true);}else if(held){held=false;G.hold=false;soon(false);}},80);
