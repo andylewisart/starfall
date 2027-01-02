@@ -8,8 +8,7 @@ fs.mkdirSync(site, {recursive:true});
 
 // The first page: who is playing, where they go on, and all six chapters.
 const page = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8')
-  .replace('/*players*/', () => fs.readFileSync(path.join(__dirname, 'players.js'), 'utf8'))
-  .replace('/*glow*/', () => fs.readFileSync(path.join(__dirname, 'glow.js'), 'utf8'));
+  .replace('/*players*/', () => fs.readFileSync(path.join(__dirname, 'players.js'), 'utf8'));
 fs.writeFileSync(path.join(site, 'index.html'), page);
 const front = path.join(__dirname, 'front');
 fs.mkdirSync(path.join(site, 'front'), {recursive:true});
