@@ -4,7 +4,7 @@
 const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto');
 const LEVELS=['living-world','the-lantern-vale','snowbell-mountain','silvercurrent','moon-gate','the-cupboard','the-great-wheel','three-cold-kettles','three-lost-lights','three-brass-locks','sea-comes-back'];
 // How each generation of the engine asks for a file, and what it asks for afterwards.
-const ASK=[["(G.AT?.[j.f]||'art/')+j.f","(AT[j.f]||'art/'+j.f)"],["(G.AT?.[m.file]||'art/')+m.file","(AT[m.file]||'art/'+m.file)"],["fetch('art/'+j.f,","fetch(AT[j.f]||'art/'+j.f,"],["a.src='art/'+m.file","a.src=AT[m.file]||'art/'+m.file"],["fetch('art/'+id+(/\\./.test(id)?'':'.webp'))","fetch(AT[id+(/\\./.test(id)?'':'.webp')]||'art/'+id+(/\\./.test(id)?'':'.webp'))"]];
+const ASK=[["(G.AT?.[j.f]||'art/')+j.f","(AT[j.f]||'art/'+j.f)"],["(G.AT?.[m.file]||'art/')+m.file","(AT[m.file]||'art/'+m.file)"],["(G.AT?.[f]||'art/')+f","(AT[f]||'art/'+f)"],["fetch('art/'+j.f,","fetch(AT[j.f]||'art/'+j.f,"],["a.src='art/'+m.file","a.src=AT[m.file]||'art/'+m.file"],["fetch('art/'+id+(/\\./.test(id)?'':'.webp'))","fetch(AT[id+(/\\./.test(id)?'':'.webp')]||'art/'+id+(/\\./.test(id)?'':'.webp'))"]];
 module.exports=function share(site){
   const first=new Map(),levels=LEVELS.filter(l=>fs.existsSync(path.join(site,l,'index.html'))).map(l=>{
     const page=path.join(site,l,'index.html'),art=path.join(site,l,'art'),html=fs.readFileSync(page,'utf8'),files={};

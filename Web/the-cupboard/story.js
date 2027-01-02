@@ -101,7 +101,7 @@ const STEP={
  title(){G.focus={x:-90.5,y:6.9,vh:14.2,t:.5};},intro(){},start(){},
  quest(dt,g){},
  head(dt,g){if(now||G.trip)return;if(!was.little&&at(g,1.5,F3,1.5)){g.vx=0;was.little=1;cine('little',()=>{put(2.2,F3,1);save();});}
-   if(was.little&&at(g,30.4,37.02,2.6)){g.vx=0;cine('flash',()=>go('ride'));}},
+   if(was.little&&at(g,30.4,37.02,2.6)){g.vx=0;G.songReady?.('chase');cine('flash',()=>go('ride'));}},
  ride(dt,g){if(G.ride.over&&!now){G.ride.over=false;go('end');}},
  end(){},free(){}};
 G.onLost=()=>{};
@@ -231,7 +231,9 @@ let saveT=0;G.levelStep=(dt,time,g)=>{if(!now){S.t+=dt;if(G.live&&S.ph!=='title'
   if((saveT+=dt)>8){saveT=0;save();}
   // At the edge of what has arrived so far.
   if(G.waitAt>0){G.waitAt-=dt;if(G.live&&sayT<=0&&!G.ride?.on)say('wait');}};
-G.tune=()=>{const p=S.ph,g=G.girl;if(p==='ride')return 'chase';if(/^(warn|walk|look|take|come|listen|hark)$/.test(H.s)||(G.boxT>0))return '';if(p==='head')return 'head';if(p==='title'||p==='intro'||p==='start'||p==='end')return 'out';if(!G.inside(g.x,g.y))return 'out';return TOP5()>=3||p==='free'?'awake':'quiet';};
+G.tune=()=>{const p=S.ph,g=G.girl;if(p==='ride')return 'chase';if(G.boxT>0)return '';if(p==='head'||p==='end')return p;if(p==='title'||p==='intro'||p==='start'||!G.inside(g.x,g.y))return 'out';return TOP5()>=3||p==='free'?'awake':'quiet';};
+// How still the music is: 1 the quiet version, while he is about or the ride has gone wrong; 2 softer still, while he looks.
+G.still=()=>G.ride?.on?+(G.ride.out>0):/^(look|take|hark)$/.test(H.s)?2:+/^(warn|walk|come|listen)$/.test(H.s);
 
 // ---- Menus: title, pause and the card at the end. Arrow keys, a controller, a mouse or a finger. --------------------------------------------------------------------
 let open=null;const btns=()=>open?[...$(open).querySelectorAll('button')].filter(b=>!b.hidden&&b.offsetParent!==null):[];
