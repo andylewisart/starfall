@@ -221,7 +221,7 @@
  "land.mp3": "Windfall/Source/audio/foley/land.mp3",
  "waterfall.mp3": "Web/three-cold-kettles/sound/fall.mp3",
  "clink.mp3": "Web/moon-gate/sound/clink.mp3",
- "lostall.mp3": "Web/moon-gate/sound/lostall.mp3",
+ "lostall.mp3": "Web/the-lantern-vale/sound/lostall.mp3",
  "alarm.mp3": "Web/moon-gate/sound/alarm.mp3",
  "paper.mp3": "Web/moon-gate/sound/paper.mp3",
  "pip1.mp3": "Web/moon-gate/sound/pip1.mp3",
@@ -240,5 +240,13 @@
  "lucky2.mp3": "Web/moon-gate/sound/lucky2.mp3",
  "lucky3.mp3": "Web/moon-gate/sound/lucky3.mp3",
  "sea.mp3": "Web/silvercurrent/sound/sea.mp3",
- "drum.mp3": "Web/moon-gate/sound/drum.mp3"
+ "drum.mp3": "Web/moon-gate/sound/drum.mp3",
+ "v-dive.mp3": "Web/silvercurrent/sound/v-dive.mp3",
+ "v-hit-dragons.mp3": "Web/the-lantern-vale/sound/v-hit-dragons.mp3",
+ "v-last.mp3": "Web/the-lantern-vale/sound/v-last.mp3",
+ "v-lost-dragons.mp3": "Web/the-lantern-vale/sound/v-lost-dragons.mp3",
+ "v-moths.mp3": "Web/moon-gate/sound/v-moths.mp3",
+ "v-owl.mp3": "Web/the-lantern-vale/sound/v-owl.mp3",
+ "v-rest.mp3": "Web/silvercurrent/sound/v-rest.mp3",
+ "v-seeds.mp3": "Web/the-lantern-vale/sound/v-seeds.mp3"
 }

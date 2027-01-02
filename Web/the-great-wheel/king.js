@@ -34,7 +34,7 @@ G.kingStep=(dt,camX,camY)=>{const k=U.uK.value,g=G.girl,m=G.king,mu=m.material.u
   if(far){const u=(t-.9)/4.9;m.position.set(camX+15-30*u,camY+3.5*vh+Math.sin(u*PI)*.5,-6);m.scale.set(-sx*.20,sx*.20,1);m.rotation.z=.04;mu.op.value=.82*sstep(-.02,.06,u);}
   else{m.position.set(camX-21+42*e,camY+(2.9+.5*b)*vh+Math.sin(t*1.3)*.25,-6);m.scale.setScalar(sx*(1+.12*b));m.rotation.z=-.05+.20*b+Math.sin(t*.9)*.03;mu.op.value=1;}
   // Over her he is a shape of his own: claws forward, both wings up, then down.
-  const A=K.a;if(A){const on=!far&&b>.02;A.m.visible=on;if(on){const M=A.M,c=M.clips.beat,hit=c.hit??9,tb=t-TB,ff=tb<0?Math.max(0,hit+tb*c.fps*(tb>-.35?1:.55)):hit+tb*c.fps;A.t=ff<=13?ff:Math.min(42,26+(ff-13));const s=1.0+.12*b;A.pose(camX-21+42*e,camY+(.1+.3*b)*vh,1,0,0,0);A.m.scale.set(s,s,1);A.u.fx.value.set(0,0,.9,sstep(.05,.5,b));mu.op.value=1-sstep(.05,.5,b);A.s.visible=false;}}
+  const A=K.a;if(A){const on=!far&&b>.02;A.m.visible=on;if(on){const M=A.M,c=M.clips.beat,hit=c.hit??9,tb=t-TB,ff=tb<0?Math.max(0,hit+tb*c.fps*(tb>-.35?1:.55)):hit+tb*c.fps;A.t=ff<=13?ff:Math.min(42,26+(ff-13));const s=1.0+.12*b;A.pose(camX-21+42*e,camY+(.1+.3*b)*vh,1,0,0,0);A.m.scale.set(s,s,1);A.u.fx.value.set(0,0,.9,sstep(.02,.10,b));mu.op.value=1-sstep(.10,.20,b);A.s.visible=false;}}
   {const n=G.FK.n;K.beat=(K.beat+dt*(far?15:19))%n;const q=Math.floor(K.beat);mu.ka.value.set(q,(q+1)%n,K.beat-q);}
   if(f>=1)over();};
 })(window.W);

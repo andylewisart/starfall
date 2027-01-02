@@ -47,13 +47,13 @@ const full=(()=>{const d=document,r=d.documentElement,ask=r.requestFullscreen||r
   const go=async()=>{try{if(at()){await(d.exitFullscreen||d.webkitExitFullscreen).call(d);return;}await ask.call(r,{navigationUI:'hide'});if(touch)await screen.orientation?.lock?.('landscape');}catch{}};
   b.addEventListener('click',()=>{b.blur();go();});return go;})();
 // ---- Controls: keys, or an Xbox controller --------------------------------------------------------------------
-const keys={},hit={},map={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump',KeyX:'cast',KeyJ:'cast',Enter:'cast',KeyE:'pip',KeyQ:'next',Tab:'next',Digit1:'d0',Digit2:'d1',Digit3:'d2',Digit4:'d3',Digit5:'d4',KeyH:'help',KeyF:'full',Backquote:'fps'};
-addEventListener('keydown',e=>{const k=map[e.code];if(!k||(e.target?.closest?.('#tally')&&e.code==='Enter'))return;if(!e.ctrlKey&&!e.metaKey)e.preventDefault();if(e.ctrlKey||e.metaKey)return;if(k==='full'){if(!e.repeat)full();return;}if(!e.repeat){keys[k]=true;hit[k]=true;}document.body.classList.remove('pad');wake();});addEventListener('keyup',e=>{const k=map[e.code];if(k)keys[k]=false;});addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});addEventListener('pointerdown',()=>{wake();G.vidPlay();});const wake=()=>G.wake();
+const keys={},hit={};G.press1=k=>{hit[k]=true;};const map={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump',KeyX:'cast',KeyJ:'cast',Enter:'cast',KeyE:'pip',KeyQ:'next',Tab:'next',Digit1:'d0',Digit2:'d1',Digit3:'d2',Digit4:'d3',Digit5:'d4',KeyH:'help',KeyF:'full',Backquote:'fps'};
+addEventListener('keydown',e=>{const k=map[e.code];if(!k||(e.target?.closest?.('#tally')&&e.code==='Enter'))return;if(!e.ctrlKey&&!e.metaKey)e.preventDefault();if(e.ctrlKey||e.metaKey)return;if(k==='full'){if(!e.repeat)full();return;}if(!e.repeat){keys[k]=true;hit[k]=true;}document.body.classList.remove('pad','touch');wake();});addEventListener('keyup',e=>{const k=map[e.code];if(k)keys[k]=false;});{const none=()=>{for(const k in keys)keys[k]=false;};addEventListener('blur',none);addEventListener('contextmenu',none);document.addEventListener('visibilitychange',none);document.addEventListener('fullscreenchange',none);}addEventListener('pointerdown',()=>{wake();G.vidPlay();});const wake=()=>G.wake();
 let was={};const pad={x:0};
 const buzz=(ms,a,b)=>{try{for(const p of navigator.getGamepads?.()||[])p?.vibrationActuator?.playEffect?.('dual-rumble',{duration:ms,strongMagnitude:a,weakMagnitude:b})?.catch?.(()=>{});}catch{}};
 const readPad=()=>{let l=[];try{l=navigator.getGamepads?.()||[];}catch{}const now={};pad.x=0;pad.jump=pad.pip=pad.cast=false;for(const p of l){if(!p?.connected||p.mapping!=='standard')continue;const b=i=>p.buttons[i]?.pressed||p.buttons[i]?.value>.4;const ax=p.axes[0]||0;if(Math.abs(ax)>.28)pad.x=Math.sign(ax)*clamp((Math.abs(ax)-.1)/.5,0,1);if(b(14))pad.x=-1;if(b(15))pad.x=1;
     now.jump=now.jump||b(0);now.cast=now.cast||b(2)||b(7);now.pip=now.pip||b(1);now.prev=now.prev||b(4);now.next=now.next||b(5);now.help=now.help||b(8);}
-  pad.jump=!!now.jump;pad.pip=!!now.pip;pad.cast=!!now.cast;for(const k in now)if(now[k]&&!was[k]){hit[k]=true;document.body.classList.add('pad');wake();}if(pad.x){document.body.classList.add('pad');wake();}was=now;};
+  pad.jump=!!now.jump;pad.pip=!!now.pip;pad.cast=!!now.cast;for(const k in now)if(now[k]&&!was[k]){hit[k]=true;document.body.classList.add('pad');document.body.classList.remove('touch');wake();}if(pad.x){document.body.classList.add('pad');document.body.classList.remove('touch');wake();}was=now;};
 
 const play=G.sfx;G.buzz=buzz;
 
@@ -73,18 +73,18 @@ const stepGirl=dt=>{if(G.trip){girl.py=girl.y;girl.air+=dt;G.enterPlace(girl.x,g
   g.hid=caved;g.fear=damp(g.fear,shade>.35&&!caved?1:0,shade>.35?9:1.5,dt);
   const top=RUN*(G.rush?1.18:1)*(g.ground&&pl&&g.y<pl.level-.25?.72:1)*(1-.72*g.fear)*(g.cast>.25&&g.ground?.45:1)*(g.floating?.74:1)*(g.swim>0?.6:1);if(g.rib){G.ribbonStep(g,want,dt);G.enterPlace(g.x,g.y);return;}if(mode==='film')moveFilm(g,want,top,wet,dt);else{g.vx=damp(g.vx,want*top,g.ground?(want?11:15):(want?6:2.2),dt);if(want&&g.cast<=0)g.face=Math.sign(want);}
   // Swinging forgives: a press that comes a little early still counts, and so does a held button, or a jump in mid-air beside a moon.
-  g.miss=Math.max(0,(g.miss||0)-dt);g.sw=hit.cast?G.D.swing:Math.max(0,(g.sw||0)-dt);g.swim=Math.max(0,(g.swim||0)-dt);if(g.flail>0)g.flail-=dt;
+  g.miss=Math.max(0,(g.miss||0)-dt);g.sw=hit.cast&&!G.handAt?.(g)||hit.jump&&G.flood?.rib&&(g.ground?!want:g.coyote<=0)?G.D.swing:Math.max(0,(g.sw||0)-dt);g.swim=Math.max(0,(g.swim||0)-dt);if(g.flail>0)g.flail-=dt;
   {const up=!g.ground,again=up&&hit.jump&&g.coyote<=0&&g.air>.12&&g.y-G.floor(g.x,g.y,g.y)>.8;if(!(g.stun>0)&&(g.sw>0||again||(keys.cast||pad.cast)&&(up||G.rush)&&g.vy<7)&&G.ribbon(g)){g.sw=g.buf=0;return;}}
   if(hit.jump&&!(g.stun>0))g.buf=G.D.buf;g.buf-=dt;g.coyote=g.ground?G.D.coyote:g.coyote-dt;
   if(mode==='film'&&g.buf>0&&g.coyote>0){FM.next=Math.abs(g.vx)>1.6||want&&FM.s==='turn'?'leap':'hop';}
-  if(g.buf>0&&g.coyote>0){g.go=false;if(g.swim>0){g.inv=Math.max(g.inv,.4);splash(.8);}g.vy=JUMP*(g.swim>0?1.13:wet?G.poolAt(g.x,g.y,.3)?.cliff?1.04:.88:1);g.ground=false;g.swim=g.flail=0;g.coyote=0;g.buf=0;g.held=true;g.y+=.02;if(wet)splash(1);}
+  if(g.buf>0&&g.coyote>0){g.go=false;if(g.swim>0){g.inv=Math.max(g.inv,.4);splash(.8);}g.vy=JUMP*(g.swim>0?1.13:wet?G.poolAt(g.x,g.y,.3)?.cliff?1.04:.88:1);g.ground=false;g.swim=g.flail=0;g.coyote=0;g.buf=0;g.held=true;g.y+=.02;if(wet)splash(1);else G.foot(kindOf(g),.42,1.22);}
   if(g.held&&!(keys.jump||pad.jump)){g.held=false;if(g.vy>4)g.vy*=.52;}
   // Held in the air, Pip wraps her in a bubble and they drift.
   if(g.auto>0){g.auto-=dt;g.wantFloat=true;if(g.ground)g.auto=0;}const pipDown=keys.pip||pad.pip||g.auto>0,can=!g.ground&&!wet&&g.air>.10&&g.floatT>0&&pipDown&&(G.who===0&&!(G.pip.away>0)||g.auto>0)&&(g.floating||hit.pip||g.wantFloat);if(!pipDown)g.wantFloat=false;else if(hit.pip&&!g.ground)g.wantFloat=true;
   if(can&&!g.floating){play('float',.30,1);play('bubble',.30,1.25);}g.floating=can;if(g.ground)g.floatT=G.D.float;else if(g.floating)g.floatT-=dt;const lift=g.auto>0?null:G.draft?.(g.x,g.y+.8);if(g.floating&&lift&&lift[1]>0)g.floatT=Math.max(g.floatT,1.2);g.bounced=Math.max(0,(g.bounced||0)-dt);
   const oldY=g.y,ox=g.x;g.x+=g.vx*dt;if(g.floating&&lift)g.x+=lift[0]*dt;const bx=G.block(g.x,g.y,ox);if(bx!==g.x){g.x=bx;g.vx*=.2;}
   if(g.floating){const to=lift&&lift[1]>0?lift[1]:-1.05;g.vy=damp(g.vy,to,g.vy>to?4.2:2.4,dt);}else if(!g.ground){g.vy-=GR*dt*(g.vy<0?1.22:g.vy<1.8&&g.held?.72:1)*(wet?.55:1);if(wet)g.vy*=Math.exp(-3*dt);}if(!g.ground){g.y+=g.vy*dt;const rf=G.roof(g.x,g.y);if(g.y+1.62>rf&&g.vy>0){g.vy=0;g.y=rf-1.62;}g.air+=dt;
-    const f=G.floor(g.x,g.y,oldY+(g.vy<1?.24:0));if(g.y<=f&&g.vy<=1){if(g.vy>0)g.vy=0;const hard=-g.vy;g.hit=hard;g.kick=clamp((hard-5)/9,0,1);if(mode==='film'&&!wet&&hard>3){const s=clamp(hard/11,.25,1);U.uHit.value.set(g.x,f,0,s);kickUp(g.x-.2,f,Math.round(5*s),-1,s*1.5);kickUp(g.x+.2,f,Math.round(5*s),1,s*1.5);G.foot(kindOf(g)==='snow'?'landsnow':'land',.55+.5*s,G.rnd(.94,1.05));if(kindOf(g)==='grass')G.foot('stone',.3*s,G.rnd(.8,.9));}g.y=f;g.ground=true;g.vy=0;g.land=clamp(hard/16,0,1);g.air=0;if(!wet&&hard>5)for(let i=0;i<(mode==='film'?14:5);i++)G.spark(g.x+G.rnd(-.25,.25),g.y+.05,.3,G.rnd(-1,1),G.rnd(.2,.8),[.13,.12,.08],.5,-1,2);}}
+    const f=G.floor(g.x,g.y,oldY+(g.vy<1?.24:0));if(g.y<=f&&g.vy<=1){if(g.vy>0)g.vy=0;const hard=-g.vy;g.hit=hard;g.kick=clamp((hard-5)/9,0,1);if(mode==='film'&&!wet&&hard>3){const s=clamp(hard/11,.25,1);U.uHit.value.set(g.x,f,0,s);kickUp(g.x-.2,f,Math.round(5*s),-1,s*1.5);kickUp(g.x+.2,f,Math.round(5*s),1,s*1.5);G.foot(kindOf(g)==='snow'?'landsnow':'land',.28+.25*s,G.rnd(.94,1.05));if(kindOf(g)==='grass')G.foot('stone',.3*s,G.rnd(.8,.9));}g.y=f;g.ground=true;g.vy=0;g.land=clamp(hard/16,0,1);g.air=0;if(!wet&&hard>5)for(let i=0;i<(mode==='film'?14:5);i++)G.spark(g.x+G.rnd(-.25,.25),g.y+.05,.3,G.rnd(-1,1),G.rnd(.2,.8),[.13,.12,.08],.5,-1,2);}}
   else{const f=G.floor(g.x,g.y,g.y);if(g.swim>0){}else if(f<g.y-.34){g.ground=false;g.vy=0;}else g.y=damp(g.y,f,Math.abs(f-g.y)>.02?24:60,dt);}
   // Water: she pushes it, drags it and splashes into it.
   const inW=!!pl&&g.y<pl.level;if(inW&&!g.wasW)splash(clamp(-g.vy/7+Math.abs(g.vx)*.06,.25,1.5));if(!inW&&g.wasW&&pl&&g.y>pl.level-.2)splash(.5);g.wasW=inW;
@@ -237,11 +237,11 @@ const render=()=>{
 Object.assign(G,{mOut,mShaft,step,render,setMode:()=>{},size,cam,R,keys,hit,pad,W,scene,FL,time:()=>time,at:(x,y)=>{girl.x=x;girl.y=y;girl.vx=girl.vy=0;girl.ground=false;camX=x;camY=y+2.15;G.teamAt(x,y);G.enterPlace(x,y);}});
 
 // ---- Touch: a thumb on each side ---------------------------------------------------------------------------------------------
-{const on=()=>document.body.classList.add('touch');if(touch)on();addEventListener('touchstart',on,{passive:true,once:true});
+{const on=()=>{document.body.classList.add('touch');document.body.classList.remove('pad');};if(touch)on();addEventListener('touchstart',on,{passive:true});
   const st=$('stick'),kn=st.firstElementChild;let id=null,x0=0;const mv=x=>{const d=clamp((x-x0)/46,-1,1);kn.style.transform=`translateX(${d*38}px)`;keys.left=d<-.28;keys.right=d>.28;},end=e=>{if(e.pointerId!==id)return;id=null;kn.style.transform='';keys.left=keys.right=false;};
   st.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;const b=st.getBoundingClientRect();x0=clamp(e.clientX,b.left+b.width*.3,b.right-b.width*.3);try{st.setPointerCapture(id);}catch{}mv(e.clientX);});st.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e.clientX);});for(const n of ['pointerup','pointercancel','lostpointercapture'])st.addEventListener(n,end);
   document.querySelectorAll('#pads button,#who button').forEach(b=>{const k=b.dataset.k,face=/^d\d$/.test(k),up=()=>{keys[k]=false;if(!face)b.classList.remove('on');};b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;hit[k]=true;if(!face)b.classList.add('on');});for(const n of ['pointerup','pointercancel','pointerleave'])b.addEventListener(n,up);});
-  addEventListener('contextmenu',e=>{if(document.body.classList.contains('touch'))e.preventDefault();});}
+  addEventListener('contextmenu',e=>e.preventDefault());}
 
 vh=clamp((13.2/Math.max(.5,cam.aspect)),VH0,11.6);for(let i=0;i<90;i++)step(1/60);loaded(93);
 // Draw every place once behind the curtain, so nothing has to be prepared while playing.
@@ -256,6 +256,7 @@ const loop=now=>{requestAnimationFrame(loop);if(G.hold)return;let dt=Math.min(.0
   if(raw>21&&raw<200&&now>6000){if(++bad>45&&resK>.5){resK*=.86;bad=0;size();}}else bad=Math.max(0,bad-.25);};
 mOut.uniforms.fade.value=1;requestAnimationFrame(loop);
 // If the device takes the picture away, start again rather than leave a dead page.
+R.debug.onShaderError=(gl,p)=>{console.error('The picture could not be made',gl.getError(),gl.getProgramInfoLog(p));if(!G.noPicture){G.noPicture=true;canvas.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));}};
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();G.hold=true;const l=$('load');l.classList.remove('gone');l.innerHTML='<p>This device ran out of room for the picture.</p><p><a href="" style="color:#ffb648">Start again</a></p>';});
 // The rest of the vale arrives while she is already playing.
 const nap=()=>new Promise(r=>setTimeout(r,G.hold?0:30));

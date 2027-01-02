@@ -13,7 +13,9 @@ void main(){float ang=atan(v.y,v.x),r=length(v)*(1.+b.y*.05*sin(ang*3.+uT*9.));i
   vec2 h=(v-vec2(-.42,.50))*mat2(.8,.6,-.6,.8);c+=air*1.5*smoothstep(1.,.45,length(h/vec2(.24,.13)));vec2 h2=(v-vec2(.44,-.56))*mat2(.8,.6,-.6,.8);c+=air*.5*smoothstep(1.,.3,length(h2/vec2(.15,.06)));
   // A captured star.
   c+=vec3(1.25,.56,.13)*b.x*(exp(-r*r*2.4)*.42+fr*.60);
-  float body=smoothstep(.55,1.,r)*.85;gl_FragColor=vec4((bg.rgb*body+c)*aa*b.z,(bg.a*body*.9+fr*.16)*aa*b.z);}`;
+  // A darker rim, so the bubble is seen before a bright wall too.
+  float rim=smoothstep(.86,.955,r);float bright=dot(bg.rgb,vec3(.3,.6,.1));c=mix(c,c*.35+vec3(.34,.03,.20),rim*.62*smoothstep(.10,.55,bright));
+  float body=smoothstep(.55,1.,r)*.85;gl_FragColor=vec4((bg.rgb*body+c)*aa*b.z,(bg.a*body*.9+fr*.16+rim*.42*smoothstep(.10,.55,bright))*aa*b.z);}`;
 G.bubbleBuild=scene=>{
   const geo=new T.PlaneGeometry(2,2),mk=order=>{const u={...U,...G.mural,lit:G.lit,scr:G.scr,b:{value:new T.Vector4(0,0,1,0)}};delete u.scr;u.scr=G.scr;const m=new T.Mesh(geo,new T.ShaderMaterial({uniforms:u,transparent:true,depthTest:false,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,vertexShader:'varying vec2 v,vP;varying vec3 vWp;void main(){v=position.xy;vec4 w=modelMatrix*vec4(position,1.);vP=w.xy;vWp=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:FS()}));m.frustumCulled=false;m.renderOrder=order;m.visible=false;scene.add(m);
       const s=new T.Sprite(new T.SpriteMaterial({map:G.glowTex,color:0xffd890,blending:T.AdditiveBlending,transparent:true,depthTest:false,depthWrite:false}));s.renderOrder=order+.05;s.visible=false;scene.add(s);return {m,u,s};};

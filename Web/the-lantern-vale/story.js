@@ -5,13 +5,14 @@ const T=THREE,{U,clamp,sstep,damp}=G,$=id=>document.getElementById(id),PI=Math.P
 const [PIP,BLAZE,SPLASH,LUCKY]=G.team,ID={blaze:BLAZE,splash:SPLASH,lucky:LUCKY},FILM={blaze:'cap',splash:'lily',lucky:'cock'},TREE=['troot','theart','thigh','tcrown'];
 const S=G.story={ph:'title',t:0,seeds:new Set(),quiet:0,films:true};
 const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch{return null;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}},del(k){try{localStorage.removeItem(k);}catch{}}};
-const WHO=G.players,SAVE=WHO.key('starfall-ch1'),SET=WHO.key('starfall-ch1-set'),opt=Object.assign({mode:'gentle',music:1,sound:1},store.get(SET)||{});G.mode=G.MODES[opt.mode]?opt.mode:'gentle';
+const WHO=G.players,SAVE=WHO.key('starfall-ch1'),SET=WHO.set,opt=WHO.opt(1);G.mode=G.MODES[opt.mode]?opt.mode:'gentle';
 const setOpt=()=>{G.mode=opt.mode;G.volM=opt.music;G.volS=opt.sound;store.set(SET,opt);};setOpt();
 G.tally=Object.assign(G.tally||{},{hits:0,falls:0,lost:0,t:0});
 
 // ---- What she still has to do, kept between visits -------------------------------------------------------------------------
-const save=()=>{if(S.free||S.test||/^(title|intro)$/.test(S.ph))return;store.set(SAVE,{v:1,ph:S.ph==='end'?'crown':S.ph,found:Object.keys(ID).filter(k=>!ID[k].post),lights:Object.fromEntries(G.lights.map(l=>[l.id,/^(home|homing)$/.test(l.state)?'home':l.state==='carried'||l.state==='away'&&!l.hid?'free':'away'])),cap:G.capNow.open,gate:G.gateNow.open,wheel:G.wheelNow.done,seeds:[...S.seeds],tally:{hits:G.tally.hits,lost:G.tally.lost,t:G.tally.t}});keep();};const keep=end=>{const d=store.get(SAVE);if(d)WHO.keep(1,d,end);};S.save=save;
-const has=()=>{const d=store.get(SAVE);return d&&d.v===1&&d.ph?d:null;};
+const save=()=>{if(S.free||S.test||/^(title|intro)$/.test(S.ph))return;store.set(SAVE,{v:1,at:G.check?[G.check.x,G.check.y]:null,ph:S.ph==='end'?'crown':S.ph,found:Object.keys(ID).filter(k=>!ID[k].post),lights:Object.fromEntries(G.lights.map(l=>[l.id,/^(home|homing)$/.test(l.state)?'home':l.state==='carried'||l.state==='away'&&!l.hid?'free':'away'])),cap:G.capNow.open,gate:G.gateNow.open,wheel:G.wheelNow.done,seeds:[...S.seeds],tally:{hits:G.tally.hits,lost:G.tally.lost,t:G.tally.t}});keep();};const keep=end=>{const d=store.get(SAVE);if(d)WHO.keep(1,d,end);};S.save=save;
+// Saved while the third light was still flying home: then the tree wakes.
+const has=()=>{const d=store.get(SAVE);if(!d||d.v!==1||!d.ph)return null;if(d.ph==='quest'&&Object.values(d.lights||{}).filter(s=>s==='home').length===3)d.ph='wake';return d;};
 
 // ---- The friends -------------------------------------------------------------------------------------------------------------
 const send=(p,to,lair)=>{p.post=to;p.lair=!!lair;p.away=0;p.act=null;p.trick=0;p.tag=0;if(lair){[p.x,p.y]=to;p.vx=p.vy=0;}G.pickHud();};
@@ -39,13 +40,15 @@ const fetchFilm=n=>{const c=G.CINE?.[n];if(!c||pre[n])return pre[n];return pre[n
 let now=null;const wait=ms=>new Promise(r=>setTimeout(r,ms));
 // n: which film. then: what has changed when it is over; it happens while the picture is still dark.
 const cine=S.cine=async(n,then)=>{if(now)return;const c=G.CINE?.[n];S.seen=S.seen||[];S.seen.push(n);if(!c||!vid||!S.films){then?.();return;}
-  const me=now={n,skip:false};G.lock=true;body.add('film');cineE.classList.remove('up');void cineE.offsetWidth;cineE.classList.add('dark');G.quiet?.(true);await wait(420);G.hold=true;
+  const me=now={n,skip:false},caps=WHO.caps(c.cap);G.lock=true;body.add('film');cineE.classList.remove('up');void cineE.offsetWidth;cineE.classList.add('dark');G.quiet?.(true);await wait(420);G.hold=true;
   let url=null;const slow=setTimeout(()=>{if(now===me&&!cineE.classList.contains('up')){capE.innerHTML='One moment…';capE.classList.add('on');}},1400);try{url=await Promise.race([fetchFilm(n),(async()=>{while(!me.skip)await wait(120);return null;})()]);}catch{}clearTimeout(slow);capE.classList.remove('on');
-  if(url&&!me.skip){vid.src=url;vid.volume=clamp(opt.sound,0,1);vid.muted=false;try{await vid.play();}catch{vid.muted=true;try{await vid.play();}catch{me.skip=true;}}
-    cineE.classList.add('up');let stuck=0,last=-1;while(!me.skip&&!vid.ended){const t=vid.currentTime,l=c.cap?.find(q=>t>=q[0]&&t<q[1]);const w=l?l[2]:'';if(capE.dataset.w!==w){capE.dataset.w=w;capE.innerHTML=w;capE.classList.toggle('on',!!w);}stuck=t===last&&!vid.paused&&!document.hidden?stuck+1:0;last=t;if(vid.paused&&!vid.ended&&!document.hidden)vid.play().catch(()=>{});if(stuck>90)break;await wait(66);}}
-  cineE.classList.remove('up');capE.classList.remove('on');capE.dataset.w='';skipE.classList.remove('sure');await wait(me.skip?120:320);vid.pause();vid.removeAttribute('src');vid.load();if(url){URL.revokeObjectURL(url);delete pre[n];}
-  now=null;G.hold=false;G.lock=false;then?.();G.quiet?.(false);await wait(60);cineE.classList.remove('dark');body.remove('film');};
+  if(url&&!me.skip){vid.src=url;vid.volume=clamp(opt.sound,0,1);vid.muted=!opt.sound;try{await vid.play();}catch{vid.muted=true;try{await vid.play();}catch{me.skip=true;}}
+    cineE.classList.add('up');let stuck=0,last=-1;while(!me.skip&&!vid.ended){if(me.rest){await wait(80);continue;}const t=vid.currentTime,left=vid.duration-t;if(left<.34)vid.volume=clamp(opt.sound,0,1)*clamp(left/.34,0,1);const l=caps?.find(q=>t>=q[0]&&t<q[1]);const w=l?l[2]:'';if(capE.dataset.w!==w){capE.dataset.w=w;capE.innerHTML=w;capE.classList.toggle('on',!!w);}stuck=t===last&&!vid.paused&&!document.hidden?stuck+1:0;last=t;if(vid.paused&&!vid.ended&&!document.hidden)vid.play().catch(()=>{});if(stuck>90)break;await wait(66);}}
+  if(me.skip)WHO.hush(vid);cineE.classList.remove('up');capE.classList.remove('on');capE.dataset.w='';skipE.classList.remove('sure');await wait(me.skip?260:320);vid.pause();vid.removeAttribute('src');vid.load();if(url){URL.revokeObjectURL(url);delete pre[n];}
+  now=null;G.hold=false;G.lock=false;G.hush=false;then?.();G.quiet?.(false);await wait(60);cineE.classList.remove('dark');body.remove('film');};
 const skip=S.skip=sure=>{if(!now)return;if(sure||skipE.classList.contains('sure'))now.skip=true;else{skipE.classList.add('sure');clearTimeout(skip.t);skip.t=setTimeout(()=>skipE.classList.remove('sure'),2600);}};
+// A film can wait, too.
+const rest=S.filmRest=(on,out)=>{if(!now||!vid||on===!!now.rest||on&&(now.skip||!cineE.classList.contains('up')))return;now.rest=on;if(on){vid.pause();menu('filmrest');}else{menu(null);document.activeElement?.blur?.();if(out)now.skip=true;else vid.play().catch(()=>{});}};
 skipE?.addEventListener('click',e=>{e.stopPropagation();skip(true);});cineE?.addEventListener('pointerdown',()=>skip(false));
 
 // ---- Scenes ---------------------------------------------------------------------------------------------------------------------------
@@ -71,6 +74,8 @@ S.enterTree=()=>{if(!treeIn()){if(sayT<=0)say('wait');return;}tone('float',.6,1)
 const finish=()=>{S.done=true;const t=store.get(SAVE)||{};store.set(SAVE,{...t,ph:'done',seeds:[...S.seeds],tally:{hits:G.tally.hits,lost:G.tally.lost,t:G.tally.t}});keep(true);G.hold=true;G.finished=true;fillCard();menu('card');};
 const fillCard=()=>{const q=G.tally,m=Math.floor(q.t/60),s=String(Math.floor(q.t%60)).padStart(2,'0'),set=(n,v)=>{const e=document.querySelector('#card [data-n='+n+']');if(e)e.textContent=v;};set('time',m+':'+s);set('seeds',S.seeds.size+' of '+G.seedSpots.length);set('hits',q.hits+q.lost);};
 // Everything as it was when she last rested.
+// Where she rested, and which part of the vale that is. A lantern behind something that is still shut doesn't count.
+const partAt=([x,y])=>G.places.find(p=>!p.tree&&y>=p.yo[0]&&y<p.yo[1]&&x>=p.own[0]&&x<p.own[1])?.id,restAt=d=>{const a=d.at;if(!a||!isFinite(a[0]+a[1]))return null;const p=partAt(a);return !p||/^(hollow|pool)$/.test(p)&&!d.cap||p==='court'&&!d.gate?null:a;};
 const restore=d=>{S.seeds=new Set(d.seeds||[]);for(const s of G.seeds)if(S.seeds.has(s.n)){s.got=1;s.m.visible=s.h.visible=false;}Object.assign(G.tally,d.tally||{});
   const late=/^(wake|door|tree|race|crown|done|free)$/.test(d.ph);
   if(d.ph==='window'){go('window');return;}if(/^(tag|cheer|king)$/.test(d.ph)){put(-.9,TOP);go('tag');return;}
@@ -78,7 +83,7 @@ const restore=d=>{S.seeds=new Set(d.seeds||[]);for(const s of G.seeds)if(S.seeds
     if(/^(wake|door)$/.test(d.ph)||d.ph==='free'||d.ph==='done'){put(-.9,TOP);go(/^(wake|door)$/.test(d.ph)?'door':'free');}else if(d.ph==='crown'){put(-6.4,TY+44.42);go('crown');}else{put(-8.4,TY);go('tree');}return;}
   hideAll();G.thingsSet({dark:1,cap:d.cap,gate:d.gate,wheel:d.wheel});for(const k of d.found||[])if(ID[k])join(ID[k],true);
   for(const l of G.lights){const s=d.lights?.[l.id]||'away';if(s==='home')G.setLight(l.id,'home');else if(s==='free'){G.setLight(l.id,'away',true);l.state='carried';l.t=0;l.px=0;l.py=2;}else G.setLight(l.id,'away',l.id==='green'?d.cap:l.id==='gold'?d.wheel:d.gate);}
-  put(4.4,TOP,-1);G.pickHud();G.hud();if(G.homeN()===2)S.kingT=20;go('quest');};S.restore=restore;
+  {const a=restAt(d);a?put(a[0],a[1],1):put(4.4,TOP,-1);}G.pickHud();G.hud();if(G.homeN()===2)S.kingT=20;go('quest');};S.restore=restore;
 
 // ---- Every moment -----------------------------------------------------------------------------------------------------------------------
 const STEP={
@@ -102,16 +107,16 @@ const STEP={
 const SAY={wait:'The next part is still loading. One moment.',
  'dart-lucky':'Lucky darts away! Again!','dart-blaze':'Blaze darts away! Again!','dart-splash':'Splash darts away! Again!','got-lucky':'Got you, Lucky!','got-blaze':'Got you, Blaze!','got-splash':'Got you, Splash!',tagged:'All caught! Best tag ever.',
  wellshut:'A bubble pushes her back out. Not now!',wellfull:'A bubble pushes her back out. The light wants to go home first!',turning:'It moves! Blow again!',warm:'Warm air rises. Jump in, and let Pip’s bubble carry you.',spout:'Whoosh! Up and out!',
- cover:'Under the roots! The dragons know the way.',caught:'He saw her! The dragons flee, but they will be back.',safe:'He is gone.',last:'All the dragons have fled. Hurry!','lost-dragons':'Back to the last lantern. The dragons are all here again.',
- owl:'The king’s brass owl! Out of its light, or it dives.',bubfoe:'The owl is stuck in a bubble!',hotowl:'Too hot! It dashes for the water.',wetowl:'Water in its eyes! It can’t see her.','hit-dragons':'That dragon took fright. It will be back soon.',seeds:'You found every wish seed!'};
+ cover:'Under the roots! The dragons know the way.',caught:'He saw us! They had to flee. But they will be back.',safe:'He is gone.',last:'They have all fled! Quick, hurry!','lost-dragons':'Back at the last lantern. And everybody is here again.',
+ owl:'The king’s brass owl! Stay out of its light, or it dives.',bubfoe:'The owl is stuck in a bubble!',hotowl:'Too hot! It dashes for the water.',wetowl:'Water in its eyes! It can’t see her.','hit-dragons':'Oh no, what a fright! Come back soon, little one.',seeds:'We found every single wish seed!'};
 // These are Pip's, and she says them aloud.
 const PIPS={start:'Look, a blue moon! Swing on it!',tag:'Tag! Let’s catch all three!',hide:'The king! Quick, under the roots!',lost:'The lantern’s gone dark. And nobody’s coming out. Let’s go and find them!',cave:'Ooh, it’s dark down here. Shh… who’s giggling?',
  'found-blaze':'Blaze can make things warm!','found-splash':'Splash can make water jump!','found-lucky':'Lucky can make a wind!','green-out':'It was only cold!','gold-out':'It’s turning! Look, a light!','silver-out':'The door is rolling away!',
  'got-light':'We’ve got a light! Let’s take it to the big lantern!','home-1':'One light’s home! Two to go!','home-2':'Two! Only one more!',all:'All three! It’s waking up!',coming:'Wings! Hide!',door:'The tree opened a door! Come on!',inside:'Wow. We’re inside the tree.',back:'He’s coming back! Climb!',
  moons:'Swing! Swing!',crown:'We made it!',crown2:'Frost isn’t here yet. Let’s go right to the top and call!',wash:'Whoops! Up, up, up!',h_cap:'That mushroom’s shivering. Who could warm it up?',h_mill:'The mill’s stuck. Who could make a wind?',h_gate:'An empty bowl. Who could fill it?',h_ember:'Those stones are cold. Who could warm them up?',
  h_pool:'It’s so high up. Who could make a fountain?',h_feather:'His feathers are on our moons! Who could blow them off?',h_spring:'It’s too high! Who could make the water jump?',float:'Jump, and hold on to me!',h_vane:'The mill’s stuck. Shh… someone’s giggling, up on the balcony!','gold-up':'The light’s up on the balcony! Swing on the blue moon!'};
-let sayT=0;const ONCE=/^(gold-up|warm|float|wellshut|spout|turning|owl|bubfoe|hotowl|wetowl|hit-dragons|cover|wash|h_)/,once={};
-const say=G.say=k=>{const e=$('say');if(/^got-(green|gold|silver)$/.test(k))k='got-light';const p=PIPS[k],w=p||SAY[k];if(!e||!w||S.ph==='title')return;if(k==='owl'&&sayT>.8&&PIPS[S.saidNow])return;if(ONCE.test(k)){if(once[k]&&G.time()-once[k]<(k[1]==='_'?50:9999))return;once[k]=G.time()||1;}e.textContent=w;e.classList.toggle('pip',!!p);e.classList.add('on');body.add('saying');sayT=G.rush?2.8:k==='h_vane'?6.6:Math.max(4.2,w.length*.075);S.saidNow=k;(S.log=S.log||[]).push(k);if(p)G.voice?.(k);};S.lines=Object.keys(PIPS);
+const TOLD=new Set(['hit-dragons', 'lost-dragons', 'last', 'seeds', 'owl', 'cover', 'caught', 'safe', 'warm']);const MORE={'lk_small':['luc','You found me. And I was curled up so very small.'],'lk_breath':['luc','That was only a little breath.']},AFTER={'found-lucky':'lk_small','gold-out':'lk_breath'};let sayT=0;S.said=d=>{if(sayT>0)sayT=Math.max(sayT,d+.3);};const ONCE=/^(gold-up|warm|float|wellshut|spout|turning|owl|bubfoe|hotowl|wetowl|hit-dragons|cover|wash|h_)/,once={};
+const say=G.say=k=>{const m=MORE[k];const e=$('say');if(/^got-(green|gold|silver)$/.test(k))k='got-light';const p=m?m[1]:PIPS[k],w=p||SAY[k];if(!e||!w||S.ph==='title')return;if(k==='owl'&&sayT>.8&&PIPS[S.saidNow])return;if(ONCE.test(k)){if(once[k]&&G.time()-once[k]<(k[1]==='_'?50:9999))return;once[k]=G.time()||1;}e.textContent=w;e.classList.toggle('luc',!!m);e.classList.toggle('pip',!!p&&!m);if(TOLD.has(k))e.classList.add('lor');else if(!p)e.classList.remove('lor');e.classList.add('on');body.add('saying');sayT=G.rush?2.8:k==='h_vane'?6.6:Math.max(4.2,w.length*.075);S.saidNow=k;(S.log=S.log||[]).push(k);if(p||TOLD.has(k))G.voice?.(k);};S.lines=[...Object.keys(PIPS),...Object.keys(MORE)];
 
 // ---- Where to go next: shown only when nothing has happened for a while ----------------------------------------------------------------------------
 const down=(x,y,g)=>{const under=y<-20,am=g.y<-20;if(am===under)return [x,y];if(under){const w=x>23?G.wells[1]:G.wells[0];return [w.x,w.y+1];}return !SPLASH.post&&g.x>23?[G.spoutAt.x,-3.4+HY]:[G.wells[0].sx,G.wells[0].up];};
@@ -140,45 +145,45 @@ const near={};const riddle=dt=>{const g=G.girl,y=g.y,at=(k,on,gentle=4,brave=12)
     at('gold-up',atMill()&&!LUCKY.post&&y<5&&!G.focus,2.5,8);at('h_ember',!BLAZE.post&&y<-20&&Math.abs(g.x-4.45)<3&&Math.abs(y-HY-3.92)<1&&cold('e3')&&G.capNow.open);at('h_pool',!SPLASH.post&&y<-20&&g.x>24&&g.x<30&&G.gateNow.open);}
   at('float',G.live&&G.wantNow()===0&&!g.floating&&/^(quest|race)$/.test(S.ph));
   if(S.ph==='race'){at('h_spring',y-TY<4&&F.t>5);at('h_feather',y-TY>23.8&&y-TY<30&&!G.plumes.every(p=>p.off));}};
-const tipE=$('tip');let tipK='';const WORD=['Bubble','Fire','Water','Wind'];const tipStep=()=>{if(!tipE)return;const g=G.girl;let k='',x=0,y=0,word='';const w=G.wantNow(),front=w>=0&&G.who===w&&!(G.team[w].away>0)&&!G.team[w].act,q=F.rib;
+const tipE=$('tip'),castE=document.querySelector('#pads [data-k=cast]'),jumpE=document.querySelector('#pads [data-k=jump]');tipE?.addEventListener('pointerdown',e=>{const k=tipE.dataset.k;if(!tipE.classList.contains('on'))return;e.preventDefault();e.stopPropagation();if(k==='q'){if(hinted>=0)G.choose(hinted);}else G.press1?.(k==='x'?'cast':k==='j'?'jump':'pip');});let tipK='';const WORD=['Bubble','Fire','Water','Wind'];const tipStep=()=>{if(!tipE)return;const g=G.girl;let k='',x=0,y=0,word='';const w=G.wantNow(),front=w>=0&&G.who===w&&!(G.team[w].away>0)&&!G.team[w].act,q=F.rib;
   if(G.live&&!G.trip&&!now&&!F.fly&&S.ph!=='title'){
     if(front&&w===0&&!g.floating){k='e';x=g.x;y=g.y+2.9;word=g.ground?'Jump, then hold':'Hold';}else if(front&&w!==0){k='e';x=g.x;y=g.y+2.9;word=WORD[w];}
     else if(hinted>=0&&!(G.chose&&!G.D.soft)){k='q';x=g.x;y=g.y+2.9;word=(body.contains('touch')?'Tap ':'Choose ')+G.team[hinted].name;}
-    else if(q){k='x';x=q.pos.x;y=q.pos.y+1.05;word='Swing';}}
+    else if(q){k='j';x=q.pos.x;y=q.pos.y+1.05;word='Swing';}}
   if(k){V3.set(x,y,0).project(G.cam);const X=clamp((V3.x+1)/2*innerWidth,Math.max(76,innerWidth*.08),innerWidth-Math.max(76,innerWidth*.08)-(innerWidth>innerHeight&&(1-V3.y)/2<.2?110:0));let Y=clamp((1-V3.y)/2,.10,.84)*innerHeight;tipE.style.transform=`translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-50%)`;const id=k+word;if(id!==tipK){tipK=id;tipE.dataset.k=k;tipE.querySelector('b').textContent=word;}tipE.classList.add('on');}else if(tipK){tipK='';tipE.classList.remove('on');}
-  body.toggle('swing',!!q);body.toggle('press',k==='e');};
+  {const c=k==='x'?word:'';if(castE&&castE.textContent!==c)castE.textContent=c;}{const j=k==='j'?'Swing':'Jump';if(jumpE&&jumpE.textContent!==j)jumpE.textContent=j;}body.toggle('hand',k==='x');body.toggle('swing',k==='j');body.toggle('press',k==='e');};
 
-const lampsStep=g=>{if(!G.live||G.trip||!g.ground)return;const r=G.rush?2.6:.95;for(const q of G.lamps)if(q.post&&Math.abs(q.x-g.x)<r&&Math.abs(q.y-g.y)<.7){if(!q.on&&!q.coming){G.light(q);tone('star',.34,.9);G.burst({x:q.pos.x,y:q.pos.y,z:.1},18);}if(!G.rush||!G.check||q.y>G.check.y-.1)G.check={x:q.x,y:g.y};}};
+const lampsStep=g=>{if(!G.live||G.trip||!g.ground)return;const r=G.rush?2.6:G.D.soft?1.8:.95;for(const q of G.lamps)if(q.post&&Math.abs(q.x-g.x)<r&&Math.abs(q.y-g.y)<.7){if(!q.on&&!q.coming){G.light(q);tone('star',.34,.9);G.burst({x:q.pos.x,y:q.pos.y,z:.1},18);}if(!G.rush||!G.check||q.y>G.check.y-.1)G.check={x:q.x,y:g.y};}};
 let saveT=0;G.levelStep=(dt,time,g)=>{if(!now){S.t+=dt;if(G.live&&S.ph!=='title')G.tally.t+=dt;}if(G.focus&&(G.focus.t-=dt)<=0)G.focus=null;
   // Whatever happens, she never falls out of the world.
   if(!G.trip&&G.live&&(g.y<G.zone(g.y).y0-2.2||!isFinite(g.x+g.y))){G.trip={k:'back',t:0};S.saved=(S.saved||0)+1;g.vy=0;if(!isFinite(g.x+g.y)){g.x=G.start.x;g.y=G.start.y;}}
   G.frame=atMill()?{vh:11.8,y:3.0}:null;G.thingStep(dt,time,g);if(!now)STEP[S.ph]?.(dt,g);lampsStep(g);G.awayHud?.();hintStep(dt);riddle(dt);tipStep();stepWay(dt);
-  if(sayT>0&&(sayT-=dt)<=0){$('say')?.classList.remove('on');body.remove('saying');}
+  if(sayT>0&&(sayT-=dt)<=0){$('say')?.classList.remove('on');body.remove('saying');const a=AFTER[S.saidNow];if(a&&!now&&!G.finished&&!/^(title|intro)$/.test(S.ph)){S.saidNow='';say(a);}}
   if((saveT+=dt)>8){saveT=0;save();}
   // At the edge of what has arrived so far.
   if(G.live&&!S.all&&g.y>-20&&g.y<30&&sayT<=0&&(g.x<G.bounds.top.min+.3||g.x>G.bounds.top.max-.3)&&!(got('mill')&&got('court')))say('wait');};
 G.tune=()=>{const p=S.ph,g=G.girl;if(p==='race')return 'chase';if(p==='crown'||p==='wake'||p==='door'||p==='tree')return 'home';if(p==='king'||K.t>1&&K.why!=='last')return 'king';if(p==='quest'||p==='free')return g.y<-20?'deep':g.y>30?'home':g.x>27?'mill':'calm';return 'glade';};
 
 // ---- Menus: title, pause and the card at the end. Arrow keys, a controller, a mouse or a finger. --------------------------------------------------------------------
-let open=null;const btns=()=>open?[...$(open).querySelectorAll('button')].filter(b=>!b.hidden&&b.offsetParent!==null):[];
+let open=null;const btns=()=>open?[...$(open).querySelectorAll('button,input')].filter(b=>!b.hidden&&b.offsetParent!==null):[];
 const names={gentle:'Gentle',brave:'Brave'},paintOpts=()=>{for(const b of document.querySelectorAll('[data-o]')){const k=b.dataset.o;b.innerHTML=k==='mode'?'<span>Adventure</span><b>'+names[opt.mode]+'</b>':k==='music'?'<span>Music</span><b>'+(opt.music?'On':'Off')+'</b>':'<span>Sounds</span><b>'+(opt.sound?'On':'Off')+'</b>';}for(const e of document.querySelectorAll('.modewhy'))e.textContent=opt.mode==='gentle'?'Extra footholds, slower wings, dragons come back quickly':'Fewer footholds, faster night, dragons stay away longer';};
-const menu=G.menu=n=>{if(open)$(open).classList.remove('on');open=n;body.toggle('menu',!!n);if(n){$(n).classList.add('on');paintOpts();setTimeout(()=>btns()[0]?.focus({preventScroll:true}),40);}};
-const pause=G.pause=()=>{if(now||open||G.live===false||S.ph==='title')return;G.hold=true;G.quiet?.(true);WHO.rest(S.free);menu('pause');},resume=()=>{menu(null);G.quiet?.(false);G.hold=false;};
+const menu=G.menu=n=>{if(open)$(open).classList.remove('on');open=n;body.toggle('menu',!!n);if(n){$(n).classList.add('on');paintOpts();setTimeout(()=>btns().find(b=>b.tagName==='BUTTON')?.focus({preventScroll:true}),40);}};
+const pause=G.pause=()=>{if(now||open||G.live===false||S.ph==='title')return;G.hold=true;G.quiet?.(true);save();WHO.rest(S.free);menu('pause');},resume=()=>{menu(null);G.quiet?.(false);G.hold=false;};
 const begin=d=>{G.wake?.();menu(null);S.ph='intro';if(!d){S.free=false;store.del(SAVE);cine('open',()=>go('window'));return;}
   // Rested in the tree: wait until it is here.
-  const need=/^(tree|race|crown)$/.test(d.ph);const start=()=>{G.lock=false;$('soon').classList.remove('on');restore(d);};if(!need||treeIn()){start();return;}$('soon').classList.add('on');const z=setInterval(()=>{if(treeIn()){clearInterval(z);start();}},200);};
+  const need=/^(tree|race|crown)$/.test(d.ph),at=d.ph==='quest'&&restAt(d),part=at&&partAt(at),here=()=>need?treeIn():!part||part==='hub'||got(part);const start=()=>{G.lock=false;$('soon').classList.remove('on');restore(d);};if(here()){start();return;}$('soon').classList.add('on');const z=setInterval(()=>{if(here()){clearInterval(z);start();}},200);};
 const anew=()=>WHO.fresh(1,SAVE);const ACT={...WHO.act,play:()=>has()?anew():begin(null),cont:()=>begin(has()),resume,mode:()=>{opt.mode=opt.mode==='gentle'?'brave':'gentle';setOpt();paintOpts();},music:()=>{opt.music=opt.music?0:1;setOpt();paintOpts();},sound:()=>{opt.sound=opt.sound?0:1;setOpt();paintOpts();},
  lantern:()=>{resume();if(!G.trip&&!now&&K.t<0)G.trip={k:'lost',t:0};},title:()=>{save();location.reload();},again:anew,next:()=>{WHO.next();location.href='../snowbell-mountain/';},free:()=>{const d=store.get(SAVE)||{};store.set(SAVE,{...d,v:1,ph:'free'});try{sessionStorage.setItem('starfall-go','1');}catch{}location.reload();}};
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-do]');if(!b)return;e.stopPropagation();tone('star',.2,1.2);ACT[b.dataset.do]?.(b);});
 WHO.init(menu,()=>open);
 S.title=()=>{const d=has();G.lock=true;S.ph='title';G.live=true;if(d)S.free=/^(done|free)$/.test(d.ph);WHO.title(d,'Explore the vale',begin);};
-const move=d=>{const b=btns();if(!b.length)return;const i=b.indexOf(document.activeElement);b[(i+d+b.length)%b.length].focus({preventScroll:true});tone('bubble',.10,1.8);};
-addEventListener('keydown',e=>{const c=e.code;if(now){e.stopImmediatePropagation();e.preventDefault();if(!e.repeat)skip(c==='Escape');return;}
+S.save=save;const move=(x,y,tab)=>{if(!open)return;WHO.walk(btns(),x,y,tab);tone('bubble',.10,1.8);};
+addEventListener('keydown',e=>{const c=e.code;if(now&&!now.rest){if(c==='KeyF')return;e.stopImmediatePropagation();e.preventDefault();if(!e.repeat){if(c==='Escape'||c==='KeyP')rest(true);else skip(false);}return;}
   if(open&&WHO.typing(e,move))return;
   if(!open){if((c==='Escape'||c==='KeyP')&&!e.repeat){e.stopImmediatePropagation();e.preventDefault();pause();}return;}
-  if(e.ctrlKey||e.metaKey||c==='KeyF')return;e.stopImmediatePropagation();G.wake?.();const d={ArrowUp:-1,ArrowLeft:-1,KeyW:-1,ArrowDown:1,ArrowRight:1,KeyS:1,Tab:e.shiftKey?-1:1}[c];if(d){e.preventDefault();move(d);}else if(c==='Enter'||c==='Space'||c==='KeyX'){e.preventDefault();if(!e.repeat)document.activeElement?.closest?.('#'+open)&&document.activeElement.click();}else if((c==='Escape'||c==='KeyP')&&open==='pause'){e.preventDefault();resume();}else if(c==='Escape'&&WHO.up(open))e.preventDefault();},true);
-let was={};const padMenu=()=>{requestAnimationFrame(padMenu);let l=[];try{l=navigator.getGamepads?.()||[];}catch{}const n={};for(const p of l){if(!p?.connected||p.mapping!=='standard')continue;const b=i=>p.buttons[i]?.pressed,y=p.axes[1]||0;n.up=n.up||b(12)||y<-.6;n.dn=n.dn||b(13)||y>.6;n.a=n.a||b(0)||b(2);n.b=n.b||b(1);n.s=n.s||b(9);}
-  const hit=k=>n[k]&&!was[k];if(now){if(hit('a')||hit('b')||hit('s'))skip(false);}else if(open){if(hit('up'))move(-1);if(hit('dn'))move(1);if(hit('a')||hit('s')&&open!=='pause'){body.add('pad');G.wake?.();document.activeElement?.closest?.('#'+open)&&document.activeElement.click();}else if((hit('b')||hit('s'))&&open==='pause')resume();else if(hit('b'))WHO.up(open);}else if(hit('s'))pause();was=n;};requestAnimationFrame(padMenu);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!now&&!open&&G.live&&S.ph!=='title'&&!S.test)pause();});
+  if(e.ctrlKey||e.metaKey||c==='KeyF')return;e.stopImmediatePropagation();G.wake?.();const d={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0],Tab:[0,e.shiftKey?-1:1,true]}[c];if(d){e.preventDefault();move(...d);}else if(c==='Enter'||c==='Space'||c==='KeyX'){e.preventDefault();if(!e.repeat)document.activeElement?.closest?.('#'+open)&&document.activeElement.click();}else if((c==='Escape'||c==='KeyP')&&open==='pause'){e.preventDefault();resume();}else if(c==='Escape'&&WHO.up(open))e.preventDefault();},true);
+let was={};const padMenu=()=>{requestAnimationFrame(padMenu);let l=[];try{l=navigator.getGamepads?.()||[];}catch{}const n={};for(const p of l){if(!p?.connected||p.mapping!=='standard')continue;const b=i=>p.buttons[i]?.pressed,x=p.axes[0]||0,y=p.axes[1]||0;n.up=n.up||b(12)||y<-.6;n.dn=n.dn||b(13)||y>.6;n.lf=n.lf||b(14)||x<-.6;n.rt=n.rt||b(15)||x>.6;n.a=n.a||b(0)||b(2);n.b=n.b||b(1);n.s=n.s||b(9);}
+  const hit=k=>n[k]&&!was[k];if(now&&!now.rest){if(hit('s'))rest(true);else if(hit('a')||hit('b'))skip(false);}else if(open){if(hit('up'))move(0,-1);if(hit('dn'))move(0,1);if(hit('lf'))move(-1,0);if(hit('rt'))move(1,0);if(hit('a')||hit('s')&&open!=='pause'){body.add('pad');body.remove('touch');G.wake?.();document.activeElement?.closest?.('#'+open)&&document.activeElement.click();}else if((hit('b')||hit('s'))&&open==='pause')resume();else if(hit('b'))WHO.up(open);}else if(hit('s'))pause();was=n;};requestAnimationFrame(padMenu);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&now&&!S.test)rest(true);if(document.hidden&&!now&&!open&&G.live&&S.ph!=='title'&&!S.test)pause();});
 S.menuOpen=()=>open;S.filming=()=>now?.n;S.reset=()=>store.del(SAVE);
 })(window.W);

@@ -84,7 +84,7 @@ const poseOther=(p,dt)=>{const F=p.film,m=p.m,w=F.M.clips;if(!F.now.c)F.go('fly'
 G.teamPose=(dt,girl,time)=>{const L=lead();team.forEach((p,n)=>{const F=p.film;if(!F)return;(p.id==='pip'?posePip:poseOther)(p,dt);F.u.blow.value=U.uGust.value*22-p.vx*1.5;F.u.unit.value=F.M.unit*p.k;
     const dx=(p.x-girl.x)/.62,over=p.mood==='hide'||p.mood==='act'||p!==L?0:.70*Math.exp(-dx*dx)*clamp(1-(p.y-girl.y-1.35)/.8,0,1);p.over=damp(p.over||0,over,14,dt);const hop=p.trick>0&&p.m.s!=='loop'?Math.sin(p.trick/1.15*PI)*.5:0;
     F.put(p.x,p.y+p.over+hop,p.z,p.m.face,dt,p!==L);const lk=p.act?.to,aim=lk&&p.act.t<.7?clamp(Math.atan2(lk.y-p.y,Math.abs(lk.x-p.x)+.4),-.7,.7)*sstep(.05,.18,p.act.t)*(1-sstep(.55,.75,p.act.t)):0;p.tilt=damp(p.tilt||0,p.act?.down?-1.15:aim,18,dt);
-    F.o.rotation.z=clamp(p.vy*.06,-.22,.22)*p.m.face-clamp(p.vx*.03,-.14,.14)+p.tilt*p.m.face+(p.trick>0&&p.id!=='pip'&&p.m.s!=='power'?-p.m.face*sstep(0,1,1-p.trick/1.15)*PI*2:0);F.o.renderOrder=p.order||(p.lair?2.35:p===L||p.mood==='act'?3.02:2.7+n*.01);if(p.gone){F.o.visible=false;if(F.shadow)F.shadow.visible=false;}else F.o.visible=true;});};
+    F.o.rotation.z=clamp(p.vy*.06,-.22,.22)*p.m.face-clamp(p.vx*.03,-.14,.14)+p.tilt*p.m.face+(p.trick>0&&p.id!=='pip'&&p.m.s!=='power'?-p.m.face*sstep(0,1,1-p.trick/1.15)*PI*2:0);F.o.renderOrder=G.inWater?.(p.x,p.y)&&!p.lair?4.88+n*.002:p.order||(p.lair?2.35:p===L||p.mood==='act'?3.02:2.7+n*.01);if(p.gone){F.o.visible=false;if(F.shadow)F.shadow.visible=false;}else F.o.visible=true;});};
 })(window.W);
 // The picker: five faces, and what the one in front can do.
 (function(G){

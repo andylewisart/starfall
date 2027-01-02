@@ -4,7 +4,7 @@
 const TOP=-.42,HY=-40,TY=60;Object.assign(G,{LOW:TOP,TOP,HY,TY});G.XW=36;G.YH=14.4;
 // ---- Gentle or brave ----------------------------------------------------------------------------------------------------
 // away: how long a frightened dragon stays away. see: how quick the owl is. pace, near, far: how fast the sea climbs. ram: how fast the beetle runs. moth: how long the furnace stands the moths. hot: how long a chain glows. hold: how much longer ice lasts.
-G.MODES={gentle:{away:4,pace:.62,near:.22,far:.55,coyote:.17,buf:.22,float:5.2,see:1.25,dive:7.6,rest:5,hint:.45,swing:.7,ice:1.6,ram:.68,moth:4,hot:2.3,soft:true},brave:{away:9,pace:1.0,near:.48,far:.85,coyote:.10,buf:.13,float:3.6,see:.62,dive:10.5,rest:2.6,hint:1,swing:.4,ice:1,ram:1,moth:1,hot:1}};
+G.MODES={gentle:{away:8,pace:.62,near:.22,far:.55,coyote:.17,buf:.22,float:5.2,see:1.25,dive:7.6,rest:5,hint:.45,swing:.7,ice:1.6,ram:.68,moth:4,hot:2.3,soft:true},brave:{away:14,pace:1.0,near:.48,far:.85,coyote:.10,buf:.13,float:3.6,see:.62,dive:10.5,rest:2.6,hint:1,swing:.4,ice:1,ram:1,moth:1,hot:1}};
 G.mode='gentle';Object.defineProperty(G,'D',{get:()=>G.MODES[G.mode]});
 // ---- Places. Each has its own painting; `own` and `yo` say which part of the world it draws. Neighbours share a strip that is the same in both. ----
 // Three storeys: roofs and towers above, the harbour, and the caves under the sand.

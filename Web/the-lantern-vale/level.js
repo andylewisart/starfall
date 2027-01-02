@@ -4,7 +4,7 @@
 const LOW=-3.02,TOP=-.25,HY=-40,TY=60;Object.assign(G,{LOW,TOP,HY,TY});G.XW=36;G.YH=14.4;
 // ---- Gentle or brave ----------------------------------------------------------------------------------------------------
 // away: how long a frightened dragon stays away. pace: how fast the night climbs. near: how much it holds back at her heels. see: how quick the owl is.
-G.MODES={gentle:{away:4,pace:.62,near:.22,far:.55,coyote:.17,buf:.22,float:5.2,see:1.25,dive:7.6,rest:5,hint:.45,swing:.7,soft:true},brave:{away:9,pace:1.0,near:.48,far:.85,coyote:.10,buf:.13,float:3.6,see:.62,dive:10.5,rest:2.6,hint:1,swing:.4}};
+G.MODES={gentle:{away:8,pace:.62,near:.22,far:.55,coyote:.17,buf:.22,float:5.2,see:1.25,dive:7.6,rest:5,hint:.45,swing:.7,soft:true},brave:{away:14,pace:1.0,near:.48,far:.85,coyote:.10,buf:.13,float:3.6,see:.62,dive:10.5,rest:2.6,hint:1,swing:.4}};
 G.mode='gentle';Object.defineProperty(G,'D',{get:()=>G.MODES[G.mode]});
 // ---- Places. Each has its own painting; `own` and `yo` say which part of the world it draws. Neighbours share a strip that is the same in both. ----
 const land=[
@@ -21,7 +21,7 @@ const tree=[
 G.places=[...land,...tree].map(p=>({dim:0,yo:[-99,999],...p}));for(const p of G.places)if(p.id!=='troot'&&!p.tree)p.yo=p.under?[-99,-20]:[-20,30];
 const F={x0:-43.6,x1:53.6,y0:-5.4,y1:9};
 G.bounds={far:F,top:{x0:-13,x1:23,y0:-5.4,y1:9,min:-12.55,max:22.5},hollow:{x0:-13,x1:23,y0:-5.4+HY,y1:9+HY,min:-12.5,max:22.2},
- tree:{x0:-12,x1:12,y0:TY-3,y1:TY+55,min:-10.6,max:10.4},crown:{x0:-12,x1:12,y0:TY-3,y1:TY+55,min:-11.7,max:11.7}};
+ tree:{x0:-11.65,x1:11.65,y0:TY-3,y1:TY+55,min:-10.6,max:10.4},crown:{x0:-11.65,x1:11.65,y0:TY-3,y1:TY+55,min:-11.7,max:11.7}};
 G.zone=y=>y<-20?G.bounds.hollow:y<30?G.bounds.top:y<TY+43.6?G.bounds.tree:G.bounds.crown;
 G.placeAt=(x,y)=>G.tiles.find(q=>y>=q.def.yo[0]&&y<q.def.yo[1]&&x>=q.def.own[0]&&x<q.def.own[1])||G.here;
 // H: how high Splash's fountain lifts her there.

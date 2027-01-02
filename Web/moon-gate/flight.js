@@ -66,6 +66,7 @@ const ID=id=>G.team.find(p=>p.id===id),needs=x=>{const o=OB.find(o=>o.need&&!o.g
 const once=k=>{if(R.told[k])return;R.told[k]=1;G.say(k);};
 // Little lanterns on his back: a mistake puts one out, three rings in a row light one again. When all are dark he has to begin again.
 const luckE=document.getElementById('luck');const luck=(n,add)=>{R.luck=clamp(n,0,R.most);if(!luckE)return;while(luckE.children.length>R.most)luckE.lastChild.remove();while(luckE.children.length<R.most)luckE.append(document.createElement('i'));[...luckE.children].forEach((e,i)=>{e.className=i<R.luck?(add&&i===R.luck-1?'new':''):'out';});};
+const THIRD=[0,226,430];
 R.start=(x=0,again=0)=>{const g=G.girl;R.on=true;R.over=false;R.out=0;R.tries=again;R.row=0;R.most=Math.min(8,G.D.luck+again);luck(R.most);document.body.classList.add('sledge','flight');G.trip=null;G.focus=null;G.rush=false;for(const o of OB){o.good=o.past=o.hit=o.told=false;o.wait=o.t=o.k2=0;o.m=0;}for(const o of OB)if(o.x+o.w<x)o.past=true;R.sung=false;R.told={};R.woke=0;R.t=0;R.v=5;R.boost=0;R.bub=0;R.slow=1;R.rot=.2;R.loop=0;R.up=0;R.red=0;R.ret={};R.last=null;
   g.x=x;g.y=RY+Math.max(2.4,floorAt(x));g.vx=0;g.vy=2;g.face=1;g.ground=false;g.air=1;g.inv=0;g.stun=0;g.floating=false;g.floatT=g.auto=0;g.held=false;fr.value=x-14;R.fr=x+4;R.den=.10;R.cx=x+4;R.cy=RY+2.6;R.px=g.x;R.py=g.y;for(const p of G.team){p.away=0;p.act=null;p.blow=null;p.tuck=0;}G.elemsClear();for(const q of G.bubbles)if(!q.dead)G.popBubble(q,true);G.teamAt(g.x,g.y);G.choose(4,true);G.pickHud();G.after(.9,()=>once(again?'fly_again':'fly_go'));};
 R.stop=()=>{R.on=false;document.body.classList.remove('sledge','flight');for(const m of all)m.visible=false;G.bigBubble(0,0,0,0,0);for(const a of S.moth||[])a.m.visible=a.s.visible=false;for(const q of S.sign||[]){q.h.visible=false;for(const m of q.c)m.visible=false;}for(const q of S.ring||[])q[2].visible=false;for(const q of [...(S.fire||[]),...(S.fl||[])])q.visible=false;if(S.di)S.di.visible=false;G.pickHud?.();if(G.FL)G.FL.o.visible=true;G.loopVol.flywind=0;};
@@ -99,7 +100,7 @@ R.girl=(dt,g,keys,pad,hit)=>{R.t+=dt;g.py=g.y;g.face=1;g.still=0;g.inv=1;g.hid=f
   if(!R.out&&(R.loop||g.x>=LEN)){if(!R.loop){R.loop=.001;R.lx=g.x;R.ly=y;R.rot=clamp(R.rot,-.3,.3);sfx('wings',.6,.8);sfx('cheer',.5,1);sfx('swoop',.5,.7);}R.loop+=dt;R.ly=damp(R.ly,2.1,2.6,dt);R.rot=damp(R.rot,0,7,dt);g.x=R.lx+R.loop*3.2;g.y=RY+R.ly;if(!R.over&&R.loop*21>=G.FOE.fly.ring.n-1)R.over=true;cam(dt,g,3.2*dt);return;}
   g.x+=R.v*q*dt;
   // All lanterns out: he sinks, tired, it grows dark, and they begin once more, with one lantern more than before.
-  if(R.out>0){R.out+=dt;R.v=damp(R.v,2.5,1.6,dt);G.veil=sstep(.7,1.7,R.out);if(R.out>2.1){R.out=0;R.start(0,(R.tries||0)+1);G.unveil=.8;G.tally.lost++;return;}}
+  if(R.out>0){R.out+=dt;R.v=damp(R.v,2.5,1.6,dt);G.veil=sstep(.7,1.7,R.out);if(R.out>2.1){R.out=0;R.start(THIRD.filter(z=>z<=g.x).pop()||0,(R.tries||0)+1);G.unveil=.8;G.tally.lost++;return;}}
   let v=((keys.jump||pad.jump)?1:0)-(keys.down?1:0)-(Math.abs(pad.y)>.2?pad.y:0)+(pad.t?1:0);v=clamp(v,-1,1);if(R.stun>0)v*=.3;if(R.out>0)v=-.35;
   // Left alone he only glides: the rings have to be flown to.
   let to=v>0?v*6.4:v*7.2;if(!v)to=y>2.2?-1.15:0;

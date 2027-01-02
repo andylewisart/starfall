@@ -60,7 +60,7 @@ const leave=()=>{if(!G.ride?.map)return;G.ride=RIM;off();girl(true);document.bod
 const still=(g)=>{g.vx=g.vy=0;g.ground=true;g.inv=1;g.py=g.y;g.still=0;g.floating=false;};
 // ---- The giant: Gold leads her, and she holds the islands apart -----------------------------------------------------------------------------------------
 G.giant={start(){const v=view();const S=this.S={t:0,x:MX,y:MY-2,vx:0,vy:0,X:MX,Y:MY-2,Vx:0,Vy:0,r:0,end:0,k:0,P:v.home.map(([x,y],i)=>({x:MX+(x-MX)*.93,y:MY+(y-MY)*.97,vx:0,vy:0,c:0,a:0,w:0}))};
-  const R=mapRide({seat:(j,t)=>{const q=S.tr?.[Math.min(S.tr.length-1,6+j*7)]||[S.x,S.y];return [q[0]+.5*Math.sin(t*2+j*2),q[1]+.5*Math.cos(t*1.7+j)];}});S.tr=[];G.beatOff();enter(R);G.story.talk(['giant_1','giant_2','giant_3']);sfx('hornrise',.9,1);
+  const R=mapRide({seat:(j,t)=>{const q=S.tr?.[Math.min(S.tr.length-1,6+j*7)]||[S.x,S.y];return [q[0]+.5*Math.sin(t*2+j*2),q[1]+.5*Math.cos(t*1.7+j)];}});S.tr=[];G.beatOff();enter(R);G.story.talk(['giant_2','giant_gold','giant_3']);sfx('hornrise',.9,1);
   R.girl=(dt,g,keys,pad)=>{still(g);const v=view();R.vh=v.vh;S.t+=dt;const sp=G.D.soft?17:19,dx=clamp((keys.right?1:0)-(keys.left?1:0)+(pad.x||0),-1,1),dy=clamp((keys.up||pad.t||keys.jump||pad.jump?1:0)-(keys.down||pad.y>.45?1:0)+(pad.y<-.35?1:0),-1,1),n=Math.hypot(dx,dy)>1?.72:1;
     S.vx=damp(S.vx,dx*sp*n,6,dt);S.vy=damp(S.vy,dy*sp*n,6,dt);S.x=clamp(S.x+S.vx*dt,MX-v.X*.93,MX+v.X*.93);S.y=clamp(S.y+S.vy*dt,MY-v.Y*.86,MY+v.Y*.84);g.x=S.x;g.y=S.y-1;S.tr.unshift([S.x,S.y]);if(S.tr.length>60)S.tr.pop();
     // She is heavy and follows slowly.
@@ -83,7 +83,7 @@ const ang=(x,y)=>Math.atan2(y-MY,x-MX),turn=(a,b)=>((b-a+PI*3)%(2*PI))-PI;
 G.beam6={start(){const S=this.S={t:0,lit:0,k:0,a:2.2,av:0,ans:[0,0,0,0],n:0,ph:0,pt:0,fl:0,idle:0,out:0,star:0};const gold=G.team[5];
   const press=p=>{if(S.ph===0&&p===gold&&S.t>1){S.ph=1;S.pt=0;p.trick=1.15;sfx('goldrise',.9,.8);sfx('lensson',.8,1);G.shake=.3;G.buzz?.(400,.6,.4);return true;}
     if(S.ph===2&&S.pt>1.2&&p===gold){if(S.fl<2&&!(S.fp>.35)){S.fl++;S.fp=1;sfx('lampflash',.9,1);sfx('star',.5,S.fl===1?1:1.335);G.buzz?.(120,.5,.3);if(S.fl===2){S.ph=3;S.pt=0;}}return true;}p.trick=1.15;return true;};
-  const R=mapRide({press,needs:()=>S.ph===0&&S.t>1||S.ph===2&&S.pt>1.2?{need:'gold',u:0,w:1}:null,seat:(j,t)=>{const v=view(),a=t*.5+j*1.05;return [MX+Math.cos(a)*v.ww*.30,MY+v.ww*.04+Math.sin(a)*v.ww*.22];}});enter(R);G.story.talk(['beacon_1']);
+  const R=mapRide({press,needs:()=>S.ph===0&&S.t>1||S.ph===2&&S.pt>1.2?{need:'gold',u:0,w:1}:null,seat:(j,t)=>{const v=view(),a=t*.5+j*1.05;return [MX+Math.cos(a)*v.ww*.30,MY+v.ww*.04+Math.sin(a)*v.ww*.22];}});enter(R);G.story.talk(['beacon_1','beacon_gold']);
   const free=()=>{const v=view();return ang(MX+v.X*.06,MY+v.Y*.9);};
   R.girl=(dt,g,keys,pad)=>{still(g);const v=view();R.vh=v.vh;S.t+=dt;S.pt+=dt;g.x=MX;g.y=MY+v.ww*.20;S.lit=damp(S.lit,S.ph>0?1:0,1.6,dt);S.k=damp(S.k,S.ph>0?S.ph===2?.42:S.ph>2?0:1:0,S.ph>1?3:2,dt);S.fp=Math.max(0,(S.fp||0)-dt*2.1);
     if(S.ph===1){const w=(keys.left||keys.up||pad.t?1:0)-(keys.right||keys.down?1:0)-(Math.abs(pad.x||0)>.3?pad.x:0);S.idle=w?0:S.idle+dt;

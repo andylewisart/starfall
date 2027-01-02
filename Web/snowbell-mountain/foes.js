@@ -124,7 +124,7 @@ G.foesHome=()=>{for(const f of foes){if(f.q){f.q.foe=null;f.q=null;}if(f.kind===
 // ---- What a hit costs -----------------------------------------------------------------------------------------------------------------------------
 // The dragon in front takes fright and is gone for a while. No hearts, no game over: with all five gone she is back at the last lantern.
 const tally=G.tally={hits:0,falls:0,lost:0,t:0};
-const lose=G.lose=()=>{tally.lost++;G.trip={k:'lost',t:0};sfx('fall',.4,1);G.say('lost-dragons');};
+const lose=G.lose=()=>{tally.lost++;G.trip={k:'lost',t:0};sfx('lostall',.5,1);G.say('lost-dragons');};
 G.hurt=(dir,why)=>{const g=G.girl;const free=g.inv>0;if((free&&why!=='coal')||G.trip||G.finished)return false;g.inv=1.8;g.stun=.36;why==='coal'?tally.falls++:tally.hits++;g.vx=dir*6;g.vy=6.6;g.y+=.03;g.ground=false;g.air=.2;g.floating=false;g.floatT=0;g.auto=0;g.held=false;g.go=false;g.cast=0;g.bounced=.3;g.red=1;if(G.FM){G.FM.next='hop';G.FM.s='idle';}
   sfx('swoop',.30,1.7);sfx('leap',.35,.62);G.buzz?.(260,.7,.6);G.shake=.6;for(let i=0;i<14;i++){const a=i/14*6.28;G.spark(g.x,g.y+.9,.2,Math.cos(a)*2.6,Math.sin(a)*2.6,[2.,.9,.5],rnd(.3,.6),0,2.5);}
   let out=false;if(!free){const p=G.team[G.who];if(!(p.away>0))G.scare(p,g,dir,G.D.away);const n=[1,2,3,4].map(k=>(G.who+k)%5).find(i=>!(G.team[i].away>0)&&!G.team[i].post);if(n===undefined)out=true;else{G.choose(n,true);if(!G.seenHit){G.seenHit=true;G.say('hit-dragons');}}}

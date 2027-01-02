@@ -1,59 +1,85 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Starfall</title>
-<link rel="stylesheet" href="title.css">
+<meta name="description" content="Lorelei and her small dragons fly against the king of the quiet sky. An adventure in six chapters, to play in the browser.">
+<meta name="theme-color" content="#0d0a16">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<meta property="og:type" content="website"><meta property="og:title" content="Starfall">
+<meta property="og:description" content="Lorelei and her small dragons fly against the king of the quiet sky. An adventure in six chapters, to play in the browser.">
+<meta property="og:image" content="https://andylewisart.github.io/starfall/share.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="preload" as="image" href="front/front.webp">
 <style>
-*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0d0a16;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;color:#f4ead8;font:500 clamp(15px,2vh,30px)/1.45 "Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 [hidden]{display:none!important}
-body{margin:0;background:#091933;height:100dvh;display:grid;place-items:center}
-main{width:min(100vw,177.777778dvh);aspect-ratio:16/9;position:relative;container-type:inline-size}
-button{display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:7cqw;touch-action:manipulation}
-svg{width:2cqw;height:2cqw;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-:root{--buttons:url('buttons.png');--charms:url('charms.png')}
-/*controls*/
+#pic{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:28% 30%}
+#shade{position:fixed;inset:0;background:radial-gradient(ellipse 52% 60% at 8% 96%,#0d0a16b8,transparent)}
+#logo{display:none}
+#stars i{position:fixed;width:var(--s);height:var(--s);border-radius:50%;background:#fff3cf;box-shadow:0 0 8px 2px #ffd98a80;opacity:0;animation:tw var(--t) infinite ease-in-out;animation-delay:var(--d);pointer-events:none}@keyframes tw{50%{opacity:.9}}
+.sheet{position:fixed;inset:0;z-index:4;display:grid;opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s;box-sizing:border-box;padding:max(20px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}.sheet.on{opacity:1;visibility:visible}
+.sheet button{all:unset;box-sizing:border-box;display:block;width:100%;min-height:50px;margin-top:10px;padding:0 20px;border-radius:25px;text-align:center;font:600 17px/50px "Segoe UI",system-ui,sans-serif;background:#ffb648;color:#201405;cursor:pointer;touch-action:manipulation;transition:box-shadow .15s,transform .15s;-webkit-tap-highlight-color:transparent}.sheet button.quiet{background:#120d20c0;box-shadow:inset 0 0 0 1px #ffffff48;color:#fff3dc}.sheet button b{color:#ffcf7a}.sheet button:focus,.sheet button:hover{box-shadow:0 0 0 3px #fff;transform:scale(1.015)}
+#gate,#title{align-items:end;justify-items:start;padding-left:max(4.5vw,env(safe-area-inset-left),20px);padding-bottom:max(7vh,env(safe-area-inset-bottom))}#gate>div,#title>div{width:min(400px,88vw)}
+.sheet button.go{min-height:66px;border-radius:33px;padding:10px 26px;line-height:1.2;font-size:21px}.sheet button.go small{display:block;font-weight:600;font-size:14.5px;opacity:.82;margin-top:2px}.sheet button.go small:empty{display:none}
+#gate button{animation:br 1.7s infinite alternate ease-in-out}@keyframes br{to{box-shadow:0 0 0 7px #ffb64838}}
+#title h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#corner{position:fixed;z-index:5;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));display:flex;gap:10px}#corner button{all:unset;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#120d2080;box-shadow:inset 0 0 0 1px #ffffff48;cursor:pointer;-webkit-tap-highlight-color:transparent}#corner button:hover{background:#120d20d0}#corner button:focus-visible{box-shadow:inset 0 0 0 2px #ffb648}#corner svg{width:21px;height:21px;fill:none;stroke:#fff3dc;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}#corner .off{display:none}#corner .mute .on{display:none}#corner .mute .off{display:inline}
+#chapters{place-items:center;background:#0d0a16d8}#chapters>div{width:min(1020px,94vw);max-height:calc(94vh/var(--z,1));overflow:auto;padding:4px;box-sizing:border-box}#chapters h2{margin:0 0 12px;text-align:center;font:600 27px/1.2 Georgia,serif;color:#ffe3ae}
+#six{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.sheet button.card{position:relative;margin:0;padding:0;min-height:0;border-radius:18px;overflow:hidden;background:#171126;box-shadow:0 0 0 1px #ffffff30;text-align:left;color:#fff3dc;line-height:1.25}.card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#1c1530}.card div{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 10px;background:linear-gradient(transparent,#0d0a16e6 62%)}.card em{display:block;font-style:normal;font-size:12.5px;opacity:.85}.card strong{display:block;font-size:18px}.card span{display:block;font-size:13px;font-weight:600;color:#ffcf7a}.sheet button.card:focus,.sheet button.card:hover{box-shadow:0 0 0 4px #ffb648}.card.here::after{content:'You are here';position:absolute;left:10px;top:10px;padding:3px 10px;border-radius:11px;background:#ffb648;color:#201405;font-size:12.5px;font-weight:700}
+#chapters .back{width:min(300px,70vw);margin:16px auto 4px}
+@media (max-height:480px){.sheet button{min-height:40px;line-height:40px;margin-top:7px;font-size:15px}.sheet button.go{min-height:52px;font-size:18px}#gate,#title{padding-bottom:max(14px,env(safe-area-inset-bottom))}#gate>div,#title>div{width:min(330px,44vw)}#chapters h2{font-size:20px;margin-bottom:8px}#six{gap:9px}.card strong{font-size:15px}.card em,.card span{font-size:11.5px}.card div{padding:16px 10px 6px}#chapters .back{margin-top:8px}#title>div{display:block!important;width:min(290px,37vw)!important}.card img{aspect-ratio:auto;height:calc((100vh - 136px)/2)}.sheet button.go small{white-space:nowrap;font-size:13px}}
+@media (max-aspect-ratio:5/4){#pic{height:max(64%,104vw);object-position:83% 50%}#shade{background:linear-gradient(transparent 30%,#0d0a16 62%)}#logo{display:block;position:fixed;left:50%;bottom:calc(40% + 8px);width:min(86vw,58vh,560px);translate:-50% 0;height:auto;filter:drop-shadow(0 4px 18px #0d0a16)}#gate,#title{place-items:start center;padding:0}#gate>div,#title>div{margin-top:61vh}#gate>div{margin-top:66vh}#six{grid-template-columns:repeat(2,1fr);gap:10px}#chapters h2{font-size:22px}}
+@media (max-aspect-ratio:5/4) and (min-width:600px){#pic{object-position:100% 50%}#shade{background:linear-gradient(transparent 40%,#0d0a16 70%)}}
+.deep #corner{display:none!important}#corner{zoom:var(--z,1)}
+@media (max-width:430px){.card strong{font-size:14.5px}.card em,.card span{font-size:11.5px}.card div{padding:16px 9px 7px}}
+@media (prefers-reduced-motion:reduce){#stars,#gate button{animation:none}#stars{display:none}}
 </style>
-<main>
-<!--menu-->
-</main>
-<audio src="title.mp3" loop preload="metadata"></audio>
+</head>
+<body>
+<img id="pic" src="front/front.webp" alt="Lorelei with her star wand, and Pip, Frost, Blaze, Splash and Lucky flying around her"><div id="shade"></div><div id="stars" aria-hidden="true"></div><img id="logo" src="logo.webp" alt="" width="900" height="470">
+<div id="corner"><button id="mute" aria-label="Music" title="Music (M)"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="on" d="M15.500 9c1.600 1.700 1.600 4.300 0 6M18 6.500c3 3.100 3 7.900 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button><button id="full" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+<div id="gate" class="sheet"><div><button class="go" data-do="begin">Press to begin</button></div></div>
+<div id="title" class="sheet" role="dialog" aria-label="Starfall"><div><h1>Starfall</h1><button class="go" data-do="go"><span></span><small></small></button><button data-do="chapters" class="quiet">All chapters</button><button data-do="players" data-who="1" class="quiet"></button></div></div>
+<div id="chapters" class="sheet" role="dialog" aria-label="All chapters"><div><h2>All chapters</h2><div id="six"></div><button data-do="shut" class="quiet back">Back</button></div></div>
+<audio src="title.mp3" loop preload="none"></audio>
+<script>window.W={home:true,faces:'front/faces.webp'};</script>
+<script>/*players*/</script>
 <script>
-const byId = id => document.getElementById(id);
-const begin = byId('begin'), play = byId('newGame'), sound = byId('titleAudio');
-const theme = document.querySelector('audio');
-theme.volume = .35;
-for(let n=0;n<42;n++){
-  const spark=document.createElement('i');
-  spark.style.cssText='left:'+((n*37.41)%99)+'%;top:'+((n*17.7)%97)+'%;--size:'+(n%5*.22+.38)+'cqw;--speed:'+(1.3+n%7*.32)+'s;--delay:-'+n*.73+'s';
-  byId('starlight').append(spark);
-}
-begin.onclick = () => {
-  begin.hidden = true;
-  play.hidden = sound.hidden = false;
-  theme.play().catch(()=>{});
-  play.focus({preventScroll:true});
-};
-byId('titleScreen').onclick = e => {
-  if (!begin.hidden && e.target === e.currentTarget) begin.click();
-};
-sound.onclick = () => {
-  theme.muted = !theme.muted;
-  byId('titleMute').toggleAttribute('hidden',!theme.muted);
-  sound.setAttribute('aria-label',theme.muted?'Play music':'Mute music');
-  if(!theme.muted) theme.play().catch(()=>{});
-};
-play.onclick = () => location.assign('the-lantern-vale/');
-window.addEventListener('keydown', e => {
-  if (e.altKey || e.ctrlKey || e.metaKey) return;
-  if (['Enter','Space','ArrowUp','KeyW'].includes(e.code)) {
-    e.preventDefault();
-    if(!e.repeat) (begin.hidden ? (e.target===sound ? sound : play) : begin).click();
-  } else if (e.code==='KeyM' && !sound.hidden && !e.repeat) sound.click();
-  else if (e.code==='KeyG' && !e.repeat) {
-    if(document.fullscreenElement) document.exitFullscreen();
-    else document.documentElement.requestFullscreen?.().catch(()=>{});
-  }
-});
+'use strict';
+const P=W.players,$=id=>document.getElementById(id),body=document.body.classList,theme=document.querySelector('audio'),NUM=['One','Two','Three','Four','Five','Six'];
+for(let n=0;n<26;n++){const s=document.createElement('i');s.style.cssText=`left:${(n*37.41)%99}%;top:${(n*17.7)%60}%;--s:${1+n%3}px;--t:${3+n%7}s;--d:-${(n*.73).toFixed(2)}s`;$('stars').append(s);}
+
+// ---- Which page is open. Keys, a controller, a mouse or a finger. ----------------------------------------------------------
+let open=null;const btns=()=>open?[...$(open).querySelectorAll('button,input')].filter(b=>!b.hidden&&b.offsetParent!==null):[];
+const menu=n=>{if(open)$(open).classList.remove('on');open=n;body.toggle('deep',n!=='title'&&n!=='gate');if(n==='title')fill();if(n){$(n).classList.add('on');setTimeout(()=>(n==='chapters'&&document.querySelector('.card.here')||btns().find(b=>b.tagName==='BUTTON'))?.focus({preventScroll:true}),40);}};
+let to=null;const fill=()=>{to=P.where();const c=P.CH[to.n-1],b=document.querySelector('#title .go');b.firstChild.textContent=to.fresh?'Play':to.all?'Play again':'Continue';P.tag();b.lastChild.textContent='Chapter '+NUM[to.n-1]+' · '+c[1];paintMute();};
+const visit=n=>{P.note('starfall-in','1');location.href=P.CH[n-1][0]+'/';};
+const cards=()=>{const S=P.mine();$('six').replaceChildren(...P.CH.map((c,i)=>{const s=S[i],b=document.createElement('button');b.className='card'+(i+1===to.n&&!to.fresh&&!to.all?' here':'');b.dataset.do='card';b.dataset.n=i+1;
+  b.innerHTML=`<img src="front/ch${i+1}.webp" alt=""><div><em>Chapter ${NUM[i]}</em><strong>${c[1]}</strong><span>${s.done||s.on?(s.done?'✓ ':'')+'★ '+s.seeds+' of '+c[2]:''}</span></div>`;return b;}));};
+const ACT={...P.act,begin:()=>{P.note('starfall-met','1');sing();if(P.many()&&!P.asked())P.show();else menu('title');},
+  go:()=>{if(to.on)P.note('starfall-go','1');visit(to.n);},chapters:()=>{cards();menu('chapters');},card:b=>visit(+b.dataset.n),shut:()=>menu('title')};
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-do]');if(b){e.stopPropagation();ACT[b.dataset.do]?.(b);}else if(open==='gate'&&!e.target.closest('#corner'))ACT.begin();});
+P.init(menu,()=>open,()=>{set=P.opt(1);menu('title');sing();});
+const move=(x,y,tab)=>P.walk(btns(),x,y,tab);
+addEventListener('keydown',e=>{const c=e.code;if(P.typing(e,move))return;if(e.ctrlKey||e.metaKey||e.altKey)return;body.remove('pad');
+  const d={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0],Tab:[0,e.shiftKey?-1:1,true]}[c];
+  if(d){e.preventDefault();move(...d);}else if(c==='Enter'||c==='Space'||c==='KeyX'){e.preventDefault();if(!e.repeat)press();}else if(c==='Escape'){if(!back())return;e.preventDefault();}else if(c==='KeyM'&&!e.repeat)$('mute').click();else if((c==='KeyF'||c==='KeyG')&&!e.repeat)$('full').click();});
+const press=()=>{const a=document.activeElement;if(a&&open&&a.closest('#'+open)||a?.closest?.('#corner'))a.click();else btns()[0]?.click();},back=()=>{if(open==='chapters'){menu('title');return true;}return P.up(open);};
+let was={};const poll=()=>{requestAnimationFrame(poll);let l=[];try{l=navigator.getGamepads?.()||[];}catch{}const n={};for(const p of l){if(!p?.connected||p.mapping!=='standard')continue;const b=i=>p.buttons[i]?.pressed,x=p.axes[0]||0,y=p.axes[1]||0;n.up=n.up||b(12)||y<-.6;n.dn=n.dn||b(13)||y>.6;n.lf=n.lf||b(14)||x<-.6;n.rt=n.rt||b(15)||x>.6;n.a=n.a||b(0)||b(2)||b(9);n.b=n.b||b(1);}
+  const hit=k=>n[k]&&!was[k];for(const k in n)if(hit(k))body.add('pad');if(hit('up'))move(0,-1);if(hit('dn'))move(0,1);if(hit('lf'))move(-1,0);if(hit('rt'))move(1,0);if(hit('a'))press();else if(hit('b'))back();was=n;};requestAnimationFrame(poll);
+
+// ---- Music, as loud as this player has it in the chapters ------------------------------------------------------------------------
+let set=P.opt(1);theme.volume=.35;const paintMute=()=>{$('mute').classList.toggle('mute',!set.music);$('mute').setAttribute('aria-label',set.music?'Turn the music off':'Turn the music on');};
+const sing=()=>{set=P.opt(1);paintMute();theme.muted=!set.music;if(set.music)theme.play().catch(()=>{});else theme.pause();};
+$('mute').onclick=()=>{P.setting('music',set.music?0:1);sing();$('mute').blur();};
+if(!document.documentElement.requestFullscreen)$('full').hidden=true;
+$('full').onclick=()=>{$('full').blur();if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{});};
+addEventListener('pointerdown',()=>{if(open!=='gate'&&theme.paused)sing();});document.addEventListener('visibilitychange',()=>{if(document.hidden)theme.pause();else if(open!=='gate')sing();});
+paintMute();
+// Coming back from a chapter: straight to the choice.
+let met=null;try{met=sessionStorage.getItem('starfall-met')||sessionStorage.getItem('starfall-in');}catch{}
+if(met){if(P.many()&&!P.asked())P.show();else menu('title');sing();}else menu('gate');
 </script>
+</body>
 </html>

@@ -184,6 +184,12 @@
  "giggle1.mp3": "Web/the-lantern-vale/sound/giggle1.mp3",
  "giggle2.mp3": "Web/the-lantern-vale/sound/giggle2.mp3",
  "giggle3.mp3": "Web/the-lantern-vale/sound/giggle3.mp3",
+ "v-hit-dragons.mp3": "Web/the-lantern-vale/sound/v-hit-dragons.mp3",
+ "v-last.mp3": "Web/the-lantern-vale/sound/v-last.mp3",
+ "v-lost-dragons.mp3": "Web/the-lantern-vale/sound/v-lost-dragons.mp3",
+ "v-owl.mp3": "Web/the-lantern-vale/sound/v-owl.mp3",
+ "v-seeds.mp3": "Web/the-lantern-vale/sound/v-seeds.mp3",
+ "lostall.mp3": "Web/the-lantern-vale/sound/lostall.mp3",
  "m-square.mp3": "Windfall/Source/audio/river.mp3",
  "m-home.mp3": "Windfall/Source/audio/title.mp3"
 }

@@ -25,8 +25,8 @@ G.well={a:998,b:999,x:998.5,top:0};
 // 1 under the open sky, 3 the pit under the wheel, 5 the sea
 G.part=(y,x)=>y<-4.2?x>-31&&x<29?3:x>33&&x<92.5?5:1:1;
 // Near the edge of the pit the picture may look down into it.
-const edge={...F,y0:-9.5},zs={1:F,3:G.bounds.pit,5:G.bounds.sea};
-G.zone=(y,x)=>{x=x??G.girl?.x??0;const p=G.part(y,x);return p===1&&x>-21&&x<20&&y<8?edge:zs[p];};
+const crane={...F,y1:49.4},edge={...F,y0:-9.5},zs={1:F,3:G.bounds.pit,5:G.bounds.sea};
+G.zone=(y,x)=>{x=x??G.girl?.x??0;const p=G.part(y,x);return p===1&&x>-21&&x<20&&y<8?edge:p===1&&x<-82&&y>42.5?crane:zs[p];};
 G.placeAt=(x,y)=>G.tiles.find(q=>y>=q.def.yo[0]&&y<q.def.yo[1]&&x>=q.def.own[0]&&x<q.def.own[1])||G.here;
 // Which place, painted or not yet: the one whose picture really shows this spot, if there is a choice.
 G.roomAt=(x,y)=>{let r='';for(const p of G.places)if(y>=p.yo[0]&&y<p.yo[1]&&x>=p.own[0]&&x<p.own[1]){if(x>=p.x0&&x<p.x0+36&&y<p.y1+.2&&y>p.y1-14.6)return p.id;r=r||p.id;}return r;};
